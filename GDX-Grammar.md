@@ -1,8 +1,8 @@
 # GDX Standard Form — Grammar Specification
 
-- **Status:** Draft v0.18 (companion to GDX Core Specification v0.32.0, working draft)
-- **Date:** 2026-10-20
-- **Companion to:** GDX Core Specification v0.32.0
+- **Status:** Draft v0.19 (companion to GDX Core Specification v0.34.0, working draft)
+- **Date:** 2026-11-30
+- **Companion to:** GDX Core Specification v0.34.0
 - **Authors:** Julian Mussi
 
 
@@ -23,7 +23,9 @@ Changes from v0.5 (revision v0.6): conformance with Core Specification v0.10.0. 
 Changes from v0.6 (this revision, v0.7): conformance with Core Specification v0.11.0. (1) **§5.6 reference literal grammar normatively specifies path-mode and key-mode.** The placeholder `PathExpression ::= (* reserved; grammar deferred *)` is replaced by a forward reference to the companion GDX Path Expressions Specification (`GDX-Path.md`). Five `ReferenceLiteral` productions are recognized: `NameReference` (`@Base`), `PathReference` (`$PathExpression`), `AnchorReference` (`&AnchorToken`), `NamePathReference` (`@Base$PathExpression`), and `NameAnchorReference` (`@Base&AnchorToken`). The `AnchorReference` and `NameAnchorReference` forms address an element by its location-stable `Anchor` anchor, scoped per Core Specification §4.4.5. The `Base` production extends the identifier portion of `@`-references with an optional `BaseRole` keyword drawn from the closed prefix vocabulary (`OBJ`, `REL`, `DEFOBJ`, `PKG`, etc.) followed by `:`, disambiguating the role of the resolved element. Default anchor role in composed references is `OBJ`. (2) **§6 identifier grammar narrows.** `NameStartChar` no longer admits `/`. Identifiers may continue to contain `/` (`NameContChar` unchanged); only the leading-`/` form is removed. This change is a breaking change for documents conforming to v0.6 or earlier; the migration is mechanical (drop the leading `/` or move to a path-mode reference). (3) Appendix A updated to reflect the new reference-literal productions, the `Base` production, and the narrowed identifier grammar. (4) Cross-references to Core Specification updated to v0.11.0.
 
 
-Changes from v0.17 (this revision, v0.18): conformance with Core Specification v0.32.0. **No production changes.** §5.6 no longer says a parser MUST reject an "unknown role keyword": under `Base ::= (BaseRole ":")? IdToken` a bareword before `:` that is not a `BaseRole` keyword is a CURIE prefix and part of the Id, which the same paragraph already said (Core Spec v0.32.0, entry 81). It now says that a parser MUST reject a `BaseRole` marker with no Id token after its `:`.
+Changes from v0.18 (this revision, v0.19): conformance with Core Specification v0.34.0. **The Node family is rebuilt around a bare `N`.** `N` is a base in its own right as well as the Node modifier letter: the valueless Node element is spelled `N` in both canonical and minified form, and `NREC` and its minified `NR` are removed, not kept as aliases. `NodeComposition ::= "N" PropertyBase | "N" RecordBase` is replaced by `NodeComposition ::= "N" ("STR" | "INT" | "FLOAT" | "BOOL" | "BYTE")? | "N" ("S" | "I" | "F" | "L" | "B")?`, and the `RecordBase` production, which only `NodeComposition` used, is removed. This reverses an earlier revision's migration of `<N>` to `<NREC>`. Node Sets (`NSTR*` and the other Node forms with the `*` suffix, and `%NSTR*`) are removed: `SetSuffix` does not combine with `NodeComposition`. Because `N` is now a base, §7.1 refuses by name the compositions the pattern would otherwise suggest: `NN`, `.N`, `_N`, `N*`, `@N` and `DEFN`. The REF form `%N` is admitted. §5.6 notes the name-and-ordinal path segment (`name[n]`) added by GDX Path Expressions v0.13. The binary prefix codes are unchanged (Core Spec v0.34.0).
+
+Changes from v0.17 (v0.18): conformance with Core Specification v0.32.0. **No production changes.** §5.6 no longer says a parser MUST reject an "unknown role keyword": under `Base ::= (BaseRole ":")? IdToken` a bareword before `:` that is not a `BaseRole` keyword is a CURIE prefix and part of the Id, which the same paragraph already said (Core Spec v0.32.0, entry 81). It now says that a parser MUST reject a `BaseRole` marker with no Id token after its `:`.
 
 Changes from v0.16 (v0.17): conformance with Core Specification v0.31.0. **Terminology rename, and two documentation productions corrected; the §7.1 `Prefix` productions are unchanged.** The value an @-Edge or a REF element carries in its Resource is a *target*, and its literal a *target literal* (Core Spec v0.31.0, entry 80); "reference" names only the `%KIND` REF family. The production `ReferenceLiteral` is renamed `TargetLiteral` (§4.4, §4.5, §5.6, Appendix A), §5.6 is retitled "Target Literals", and its prose calls the five forms the root, path and Id forms and the composed forms. The productions `RootReference`, `PathReference`, `IdReference`, `RootPathReference` and `RootIdReference` keep their names: they name the forms a target literal takes. No §7.1 production's shape changes, and every document parses as before. The §3.1 documentation alias `ReferenceElement` (`"<" "@" ModifierBase SetSuffix? …`), left over from before Core v0.13.0, named the @-edge a reference and admitted `@` on any base with a Set suffix; it is replaced by `EdgeElement` (`EdgeSigil` with the canonical `OBJ`, `REL` or `HEAD`, no minified form and no Set suffix) and a new `RefElement` (`RefSigil RolePrefix`), matching §7.1 and Core Spec §5.3 and §6.16, the §3.1 note that called `@STR*` a reference to a Set and the §7.1 comment that had references produced by `@` are corrected. These are documentation aliases of `Element`; the `Prefix` productions of §7.1, which a parser uses, are unchanged.
 
@@ -160,6 +162,10 @@ QualifierElement  ::= "<" WS? QualifierComposition ElementBody WS? ">"
 ExtensionElement  ::= "<" WS? ExtensionComposition ElementBody WS? ">"
 EmbeddedElement   ::= "<" WS? EmbeddedComposition ElementBody WS? ">"
 NodeElement       ::= "<" WS? NodeComposition ElementBody WS? ">"
+                      (* N, NSTR, NINT, NFLOAT, NBOOL, NBYTE; every Node
+                         element carries a Name, its kind (Core Spec §3.2,
+                         §7.3), a composition rule checked outside this
+                         grammar *)
 
 (* Declaration roles *)
 TemplateElement   ::= "<" WS? TemplatePrefix ElementBody WS? ">"
@@ -434,7 +440,7 @@ IdToken         ::= IdStartChar NameContChar*   (* Core Spec §4.4.3; = §4.1 *)
 
 **Root form** (`@Base`) is normatively defined. The `@` sigil MUST be immediately followed by the base Id with no intervening whitespace. The `Base` is the Id of a root element (Core Specification §4.2.6, §6.4.1), written as an `IdToken`, so it may be in any of the forms permitted by §6 (CURIEs, GUIDs, IRIs, local names, or hierarchical local names), including a leading digit. It never matches an element's Name. The optional `BaseRole` prefix carries a role-disambiguation keyword from the closed Core Specification §5.2 vocabulary.
 
-**Path form** (`$PathExpression`) is normatively defined by the companion GDX Path Expressions Specification (`GDX-Path.md`). The `$` sigil introduces a path expression addressing an element by its structural location in the document tree. The `$` sigil MUST be immediately followed by the `/` of the path with no intervening whitespace.
+**Path form** (`$PathExpression`) is normatively defined by the companion GDX Path Expressions Specification (`GDX-Path.md`). The `$` sigil introduces a path expression addressing an element by its structural location in the document tree. Its segments are a Name, a Predicate (`#pred`), an ordinal (`[n]`), or a Name with an ordinal counted among the children carrying that Name (`para[2]`, GDX-Path §4.5), the form that selects one of several Node siblings sharing a Name. The `$` sigil MUST be immediately followed by the `/` of the path with no intervening whitespace.
 
 **Id form** (`&IdToken`) uses the `IdToken` grammar defined in §4.1 (authority: Core Spec §4.4.3); its resolution semantics are defined by `GDX-Path.md`. The `&` sigil introduces an id lookup within the current document, searching outward from the reference to the document root (Core Specification §4.4.5); it never reaches another document. The `&` sigil MUST be immediately followed by the Id token with no intervening whitespace.
 
@@ -515,13 +521,24 @@ Layer 2 (REF wrapper):  "%" + [layer-1 role-prefix]
 Where (layer 1):
 - `@` is the optional @-Edge sigil; restricted to `@OBJ`, `@REL`, and `@HEAD` (Core Spec §6.4 axiom E5)
 - `refinement-modifier` is one of `.`, `_`, `N`, `DEF` (at most one); VAL is a base prefix, not a modifier
+- `N` is also a base in its own right: the bare `N` is the valueless Node element, and `N` followed by a value base is a scalar Node element (the Node family, below)
 - `base` is a core role name
 - `*` is the optional Set suffix
 
 Where (layer 2):
 - `%` is the REF sigil; wraps any layer-1 role-prefix to produce a `%KIND` REF (Core Spec §6.16)
 
-Three composition prohibitions: `@@KIND` (no @-edge to @-edge), `@OBJ*`/`@REL*`/`@HEAD*` (no Set of @-edges, per E5), `%%KIND` (no REF to REF, per R6), `@%KIND` (no @-edge to REF, per E5).
+Composition prohibitions: `@@KIND` (no @-edge to @-edge), `@OBJ*`/`@REL*`/`@HEAD*` (no Set of @-edges, per E5), `%%KIND` (no REF to REF, per R6), `@%KIND` (no @-edge to REF, per E5).
+
+**The Node family** is `N` (no value) and `NSTR`, `NINT`, `NFLOAT`, `NBOOL`, `NBYTE` (minified `N`, `NS`, `NI`, `NF`, `NL`, `NB`); `N` is spelled the same in both forms. The literal type decides only the value, and all six compose by the one Node row (Core Spec §7.1). Because `N` is a base as well as a modifier letter, the following compositions are refused by name, although the general pattern would otherwise suggest them (Core Spec §7.2 rules 12 to 14):
+
+- `NN` — the Node modifier does not apply to the Node base (Core Spec §7.2 rule 12).
+- `.N`, `_N` — a Qualifier or Extension takes a value base; a valueless Node element is not one.
+- `N*`, and every Node form with the Set suffix (`NSTR*`, `NS*`, …) — there are no Node Sets; repeated Names give multiplicity under a Node parent (Core Spec §7.2 rule 13, §4.4.4).
+- `@N` — an @-edge composes only with `OBJ`, `REL` and `HEAD` (Core Spec §7.2 rule 14, §6.4 E5).
+- `DEFN` — there is no Node Template.
+
+The REF form `%N` is admitted, as are `%NSTR`, `%NINT`, `%NFLOAT`, `%NBOOL` and `%NBYTE`. The spellings `NREC` and `NR` are not prefixes.
 
 Prefix recognition is case-insensitive. The grammar productions below show prefixes in their uppercase canonical case for clarity; conforming parsers MUST accept the same tokens in any combination of upper and lower case (`STR`, `Str`, `str`, `sTR` are all valid). Identifiers (Name, Id, Predicate) remain case-sensitive (§6).
 
@@ -554,8 +571,10 @@ ModifierBase         ::= RefinementBase
 
 SetSuffix            ::= "*"
                         (* Restricted: does not combine with EdgeSigil
-                           (no @OBJ* / @REL* per E5) or with ValPrefix
-                           (no VAL* per §7.11 axiom 6). *)
+                           (no @OBJ* / @REL* per E5), with ValPrefix
+                           (no VAL* per §7.11 axiom 6), or with
+                           NodeComposition (no N*, NSTR*: there are no
+                           Node Sets). *)
 
 (* Refinement-modifier composition with bases. At most one refinement
    modifier may appear; refinement modifiers do not stack with each other. *)
@@ -568,8 +587,15 @@ QualifierComposition ::= "." PropertyPrefix
 
 ExtensionComposition ::= "_" PropertyPrefix
 
-NodeComposition      ::= "N" PropertyBase
-                       | "N" RecordBase
+NodeComposition      ::= "N" ( "STR" | "INT" | "FLOAT" | "BOOL" | "BYTE" )?   (* canonical *)
+                       | "N" ( "S" | "I" | "F" | "L" | "B" )?                   (* minified *)
+                        (* The Node family. The bare "N" is the valueless
+                           Node element and is the same in both forms.
+                           Restricted: does not combine with EdgeSigil (no @N)
+                           or with SetSuffix (no N*, NSTR*). NN, .N, _N and
+                           DEFN are not produced: QualifierComposition,
+                           ExtensionComposition and TemplatePrefix take no
+                           "N" base. NREC and NR are not prefixes. *)
 
 (* VAL (element-as-value slot) — canonical | minified.
    VAL is a base prefix in its own right; the occupant is the VAL's
@@ -600,8 +626,6 @@ PropertyBase         ::= "STR"   | "S"
                        | "FLOAT" | "F"
                        | "BOOL"  | "L"
                        | "BYTE"  | "B"
-
-RecordBase           ::= "REC"   | "R"
 
 (* The EDGE/E prefix used through Core Spec v0.11.0 is removed in v0.12.0;
    the @-Edge family (@OBJ, @REL — see Core Spec §6.4) replaces it. The
@@ -652,15 +676,16 @@ Compositions of `@` with other ModifierBase forms (e.g., `@REC`, `@DEFOBJ`, `@.S
 
 - `%OBJ`, `%REC`, `%BLK` — REF to an Object, Record, Block
 - `%STR`, `%INT`, `%FLOAT`, `%BOOL`, `%BYTE` — REF to a value Property
-- `%.STR`, `%_INT`, `%NSTR` — REF to a Qualifier, Extension, Node-zone element
+- `%.STR`, `%_INT` — REF to a Qualifier, Extension
+- `%N`, `%NSTR`, `%NINT`, etc. — REF to a Node element
 - `%DEFOBJ`, `%DEFSTR`, etc. — REF to a Template
 - `%VAL` — REF to a VAL slot
 - `%@OBJ`, `%@REL` — REF to an @-edge (reification)
-- `%STR*`, `%DEFOBJ*`, `%@OBJ*` — REF to a Set of the named role
+- `%STR*`, `%DEFOBJ*`, `%@OBJ*` — REF to a Set of the named role (there is no `%N*` or `%NSTR*`: Node Sets do not exist)
 
 The REF sigil does not stack with itself (no `%%KIND`) and does not compose under `@` (no `@%KIND`).
 
-**Recognition note.** Implementations MUST match the longest valid prefix at prefix position. When both `STR` and `S` could match (because `S` is a valid prefix and `STR` extends it), the longer match wins: `<STRangle>` is invalid (no element separator after `STRangle`), but `<STR angle>` parses with prefix `STR` and identifier `angle`. Similarly, when both `STR*` and `STR` could match at prefix position, the longer match (`STR*`) wins. The two-sigil case (`%@OBJ`) is parsed left-to-right: the leading `%` is recognized first, then the wrapped role-prefix follows.
+**Recognition note.** Implementations MUST match the longest valid prefix at prefix position. When both `STR` and `S` could match (because `S` is a valid prefix and `STR` extends it), the longer match wins: `<STRangle>` is invalid (no element separator after `STRangle`), but `<STR angle>` parses with prefix `STR` and identifier `angle`. Similarly, when both `STR*` and `STR` could match at prefix position, the longer match (`STR*`) wins. The two-sigil case (`%@OBJ`) is parsed left-to-right: the leading `%` is recognized first, then the wrapped role-prefix follows. A bare `N` in prefix position is the Node prefix; the same letter in Name position (`<STR N : "x">`, `<N N>`) is a Name, because only the first token after `<` is in prefix position.
 
 A token in prefix position not matching the above is malformed.
 
@@ -859,8 +884,6 @@ PropertyBase         ::= "STR"   | "S"
                        | "BOOL"  | "L"
                        | "BYTE"  | "B"
 
-RecordBase           ::= "REC"   | "R"
-
 BasePrefix           ::= ObjectPrefix
                        | RecordPrefix
                        | PropertyPrefix
@@ -869,8 +892,10 @@ BasePrefix           ::= ObjectPrefix
 
 QualifierComposition ::= "." PropertyPrefix
 ExtensionComposition ::= "_" PropertyPrefix
-NodeComposition      ::= "N" PropertyBase
-                       | "N" RecordBase
+NodeComposition      ::= "N" ( "STR" | "INT" | "FLOAT" | "BOOL" | "BYTE" )?   // canonical
+                       | "N" ( "S" | "I" | "F" | "L" | "B" )?                   // minified
+                       // N is the same in both forms; no @N, no N* (no Node
+                       // Sets); NN, .N, _N, DEFN are not produced
 
 RefinementBase       ::= QualifierComposition
                        | ExtensionComposition
@@ -930,8 +955,8 @@ RefSigil             ::= "%"        // wraps any layer-1 role-prefix
 // EdgeSigil composes only with ObjectPrefix | RelPrefix | HeadPrefix; other
 // combinations (@REC, @DEFOBJ, @.STR, etc.) are malformed — those targets
 // are reached via RefSigil instead.
-// SetSuffix does not combine with EdgeSigil (no @OBJ*/@REL*) or with VAL
-// (no VAL*).
+// SetSuffix does not combine with EdgeSigil (no @OBJ*/@REL*), with VAL
+// (no VAL*), or with NodeComposition (no N*, NSTR*).
 
 RolePrefix           ::= EdgeSigil? ModifierBase SetSuffix?
 

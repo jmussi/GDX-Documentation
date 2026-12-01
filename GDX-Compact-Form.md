@@ -1,8 +1,8 @@
 # GDX Compact Form — Grammar Specification
 
-- **Status:** Draft v0.13 (companion to GDX Core Specification v0.31.0, working draft)
-- **Date:** 2026-10-19
-- **Companion to:** GDX Core Specification v0.31.0, GDX Standard Grammar v0.17, GDX Path Expressions v0.11
+- **Status:** Draft v0.14 (companion to GDX Core Specification v0.34.0, working draft)
+- **Date:** 2026-11-30
+- **Companion to:** GDX Core Specification v0.34.0, GDX Standard Grammar v0.19, GDX Path Expressions v0.13
 - **Authors:** Julian Mussi
 
 
@@ -18,6 +18,8 @@ This document does not address the Standard Form, the Binary Form, semantic vali
 ## Status of This Document
 
 This is the v0.3 working draft. The grammar, indentation model, and Standard Form mapping are stable. The conversion algorithm in §6 is sketched at the structural level; a future revision may include a more detailed algorithmic treatment if implementer experience reveals ambiguities.
+
+Changes from v0.13 to v0.14: conformance with Core Specification v0.34.0, Standard Grammar v0.19 and GDX Path Expressions v0.13. **No Compact Form production changes.** The prefix vocabulary is inherited from the Standard Grammar, so its new Node family applies here unchanged: the valueless Node element is `N`, the same in both forms, `NREC` and `NR` are no longer prefixes, there are no Node Sets, and `NN`, `.N`, `_N`, `N*`, `@N` and `DEFN` are refused. A Node element line carries a Name, its kind, and Node lines under a Node parent may repeat a Name (Core Spec §4.4.4). A path in a target literal may use the name-and-ordinal segment `para[2]` (GDX Path Expressions §4.5).
 
 Changes from v0.12 to v0.13: conformance with Core Specification v0.31.0. **Terminology rename, and one grammar correction.** The value an @-edge or a REF carries in its Resource is a *target*, and its literal a *target literal* (Core Spec v0.31.0, entry 80); "reference" names only the `%KIND` REF family. The `Resource` production's `ReferenceLiteral` alternative is renamed `TargetLiteral`, §4.1 calls the five forms the root, path and Id forms and the composed forms, and the metadata block admits "no target literals", and a Type is called a Type claim. Appendix A's `Prefix ::= ReferencePrefix? ModifierBase SetSuffix?` with `ReferencePrefix ::= "@"`, left over from before Core v0.13.0, named the @-edge sigil a reference and had no `%`, so it could not produce a REF prefix; it is replaced by the Standard Grammar's form (`Prefix ::= RefSigil? RolePrefix`, `RolePrefix ::= EdgeSigil? ModifierBase SetSuffix?`, Standard Grammar §7.1). A parser that followed the Standard Grammar, as this appendix's inheritance comments direct, parses every document as before.
 
@@ -1022,7 +1024,8 @@ SetSuffix       ::= "*"
 
 // ModifierBase and the sub-prefix vocabulary (ObjectPrefix, RecordPrefix,
 // PropertyPrefix, BlockPrefix, RefinementBase including
-// QualifierComposition/ExtensionComposition/NodeComposition, ValPrefix,
+// QualifierComposition/ExtensionComposition/NodeComposition (the Node
+// family N, NSTR … NBYTE; minified N, NS … NB), ValPrefix,
 // TemplatePrefix, RelPrefix, HeadPrefix, AnnotationPrefix, PackagePrefix, GroupPrefix)
 // are inherited from the Standard Grammar (Appendix A, §7.1).
 // The EDGE/E prefix is removed in Core v0.12.0; @-Edge elements are

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Node family follows Core Specification v0.34.0 (Grammar v0.19): a bare `N` (and `%N`) highlights as a prefix, and `NREC`/`NR` no longer do. `NSTR` … `NBYTE` and their minified forms are unchanged. Node prefixes take no Set suffix, so `N*`, `NSTR*` and the like no longer highlight as prefixes.
+
 ## 0.2.0
 
 - **Breaking (scope rename):** the Rel field's TextMate scopes are renamed, following the Core Specification v0.27.0 rename of the `Rel` field to `Predicate` (entry 66):

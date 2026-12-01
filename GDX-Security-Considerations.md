@@ -1,7 +1,7 @@
 # GDX — Security Considerations
 
-- **Status:** Draft v0.16.0 (companion to GDX Core Specification v0.24.0, working draft, pre-1.0)
-- **Date:** 2026-06-09
+- **Status:** Draft v0.17.0 (companion to GDX Core Specification v0.34.0, working draft, pre-1.0)
+- **Date:** 2026-11-30
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -12,6 +12,10 @@ This document is a non-normative companion to the GDX Core Specification. It dis
 
 
 ## Status of This Document
+
+This is the v0.17.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.34.0. v0.17.0 adds §9 (Node Content Is Not Inert): from Core v0.34.0 a Node element may hold @-edges and REFs, so markup converted into Node content can carry links and graph statements. The former §9 (Document-Level Considerations) is now §10.
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.15.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.23.0. It was previously published as Appendix C of the Core Specification through v0.10.0; it is now a separate companion document for clearer separation of normative and non-normative content.
 
@@ -138,7 +142,22 @@ Considerations:
 
 - **Stripping is safe.** Because metadata is out-of-model, a defensive consumer processing untrusted input MAY strip every metadata block on ingress without affecting the data model it recovers. Stripping is the most conservative posture for consumers that have no need of the carriage annotation.
 
-## 9. Document-Level Considerations
+## 9. Node Content Is Not Inert
+
+Node elements (Core Spec §6.12) carry semi-structured content: imported records, a document's body, markup converted from another format. Before Core v0.34.0 a Node element could hold only Node elements and Annotations, so Node content could not point anywhere. It now admits @-edges, REFs, Qualifiers and Extensions as well (Core Spec §7.2 rule 5). A run of text can state a graph statement (`<@OBJ #cite:supports : @study-12>`, whose subject is the run and whose context is the root that holds it; Core Spec §6.4, axiom E7), and a REF in a paragraph can reach any element a target literal can reach, in this document or, through a root form, in another. Node content is therefore not inert, and a consumer cannot treat it as opaque text.
+
+The risk is greatest where untrusted markup (HTML, Markdown, a word-processor file, a pasted fragment) is converted into Node content by an importer. Whatever links and statements the source carries, or an attacker places in it, become @-edges and REFs that stored GDX asserts on the importer's behalf, and that later readers may resolve.
+
+Considerations:
+
+- **Allow edges and REFs by policy.** An importer converting untrusted markup MUST decide which @-edge predicates and which REF forms it writes, and drop or neutralise the rest. A default of "no edges, no REFs" with an allowlist of the predicates and target forms a format needs is the conservative posture. An edge whose predicate the importer did not choose is a statement the importer did not mean to make.
+- **Bound the targets.** A REF's target literal may name a root in another document or a globally-resolvable IRI (Core Spec §6.4.1). An importer SHOULD restrict the targets it writes (for example, to roots of the same document, or to an allowlisted set of authorities), so that converted content cannot make a reader resolve an attacker's choice of resource. When a reader does resolve such targets, the network-resolution mitigations of §4 apply.
+- **Check link schemes.** Where a format carries a link's address as a value (a URL in an `NSTR`, a Qualifier or an Extension), an importer MUST accept only the URL schemes the format allows (typically `https`, and `mailto` where wanted) and refuse `javascript:`, `data:`, `file:` and any scheme it does not know. A renderer that turns such a value into a live link SHOULD apply the same check, since it cannot assume the importer did.
+- **Extensions are statements too.** An Extension on a Node element (display formatting, provenance) is ignored by a consumer that does not know its vocabulary, but a consumer that does know it acts on it. An importer SHOULD write only the Extensions its format defines.
+- **Sanitise once, at the boundary.** Sanitising at import, before the content is stored, is the reliable place: after that the edges and REFs are ordinary GDX, and every later reader would have to repeat the check. Content that arrives already as GDX from an untrusted source is untrusted input in the same way and is checked on the same terms.
+- **Repeated names amplify nothing new.** Node siblings may share a Name (Core Spec §4.4.4), so a path segment under a Node parent may match several children (GDX Path Expressions §6.2). This changes how many elements a query or path may visit, not what they may reach; the §1 element-count limits bound it.
+
+## 10. Document-Level Considerations
 
 A few practices apply across the categories above:
 
