@@ -9,8 +9,8 @@
   ],
   "repository": {
     "element": {
-      "comment": "Element with a prefix from the closed vocabulary (GDX-Grammar.md §7.1). Composition pattern: %? @? [._N|DEF]? base *?. Prefix recognition is case-insensitive; the prefix is positional (first token after <).",
-      "begin": "(<)\\s*(?i:(%)?(@)?((?:DEF)?(?:OBJ|REC|STR|INT|FLOAT|BOOL|BYTE)|[._N](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)?)(?=[\\s>:]|$)",
+      "comment": "Element with a prefix from the closed vocabulary (GDX-Grammar.md §7.1). Composition pattern: %? @? [._N|DEF]? base *?; the Node family is N (no value, both forms) or N plus a value base (NSTR/NS … NBYTE/NB), NREC/NR are not prefixes, and Node prefixes take no Set suffix. Prefix recognition is case-insensitive; the prefix is positional (first token after <).",
+      "begin": "(<)\\s*(?i:(%)?(@)?((?:DEF)?(?:OBJ|REC|STR|INT|FLOAT|BOOL|BYTE)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*)|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)?)(?=[\\s>:]|$)",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.element.begin.gdx" },
         "2": { "name": "keyword.operator.ref.gdx" },

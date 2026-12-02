@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.22.0 (companion to GDX Core Specification v0.31.0, working draft, pre-1.0)
-- **Date:** 2026-10-19
+- **Status:** Draft v0.23.0 (companion to GDX Core Specification v0.34.0, working draft, pre-1.0)
+- **Date:** 2026-11-30
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.23.0 working draft of the Cookbook, companion to the GDX Core Specification v0.34.0. v0.23.0 follows the Node-element revision of Core Spec v0.34.0: the valueless Node element is spelled `N` (`NREC` is gone), every Node element carries a Name that says its kind, Node siblings may share a Name, and Node elements may hold @-edges, REFs, Qualifiers and Extensions. Pattern 18 is rewritten as "Semi-Structured Content (Node Elements)", and Pattern 23 adds the name-and-ordinal path segment (`para[2]`).
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.22.0 working draft of the Cookbook, companion to the GDX Core Specification v0.31.0, whose wording it follows: the value an edge or a reference carries is its *target*, written as a target literal (Core Spec v0.31.0, entry 80). v0.22.0 aligns the patterns with link-by-Id (Core Spec v0.30.0, entries 71–77): every link and reference binds to an Id, and a Name is a label that no reference resolves (a path segment aside). Roots and edges that examples link to now carry the Ids the links resolve to (`<OBJ &bob>`, `<REL &gdx:knows>`, `<DEFOBJ &CustomerV2>`); @-edges carry only a plain `@root` Resource; REFs to Templates are written `@Template`; the identity of an identified edge is its Id (`&employment-1`), not a Name; a composed reference's unmarked base matches a root of any role; and the reference productions are named `RootRef`, `PathRef`, `IdRef`, `RootPathRef` and `RootIdRef`. Alongside that pass: every example is now a complete document (Records and Properties that stood at the root are placed inside an Object; Patterns 6, 9, 11 and 35 no longer root a document in a `REC`, and Pattern 32 no longer roots one in Properties); the `--` and `//` "comments" in Patterns 22 and 28 are replaced by prose, since GDX has no comments; `...` elisions are replaced by valid content; the vocabulary document of Pattern 26 gives its Templates their own Ids (`acme:PersonShape`), since root Ids share one document scope; path examples use Names without `/`, since a path segment cannot contain one; the Abstract notes that stored data carries authorities, not aliases; and a new Pattern 37 shows a persistent aggregate (`HEAD`, Core Spec §6.17), appended so that no other pattern is renumbered.
 
@@ -47,7 +51,7 @@ The Cookbook is organized by pattern type:
 - **Basic Shapes** (1–9): named Objects, composites, sets, edges, embedded values, qualifiers.
 - **Schema and Constraints** (10–16): Templates, semantic types, validation, refinement, layered conformance, parallel constraint vocabularies.
 - **Predicates and Vocabulary** (17): REL declarations.
-- **Node-Zone, Annotation, and Adjunct Extensions** (18–20): semi-structured material, free-text notes, vocabulary-keyed adjunct statements.
+- **Node Content, Annotation, and Adjunct Extensions** (18–20): semi-structured content, free-text notes, vocabulary-keyed adjunct statements.
 - **References and Vocabularies** (21–27): identifier schemes, typed pointers, path-mode addressing, id references, vocabulary metadata, complete vocabulary documents, version chains.
 - **Property State** (28): null, absent, and present.
 - **Transport** (29–31): packaging, grouping, vocabulary export.
@@ -459,26 +463,58 @@ Mechanical rule: would a validator/reasoner act on it? → Extension. Is it for 
 
 REL declarations may appear at the document root or within vocabulary documents.
 
-## 18. Schema-Less Subtree
+## 18. Semi-Structured Content (Node Elements)
 
-Use Nodes when material does not fit GDX's structured kinds — imported audit data, ad-hoc payloads, or schema-less metadata.
+Use Node elements when material does not fit GDX's structured kinds: imported data whose shape is not known in advance, ad-hoc payloads, or running content such as a document's body. A Node element's `Name` says what kind of element it is, Node siblings may repeat that Name, and their order is kept (Core Spec §6.12).
 
 ```
 <OBJ Import427
     <STR source : "legacy-system-v3">
     <INT recordCount : 4521>
-    <NREC rawAuditData
+    <N rawAuditData
         <NSTR originalFormat : "csv">
         <NINT columnCount : 12>
-        <NREC row1
+        <N row
             <NSTR field1 : "value">
             <NINT field2 : 42>
+        >
+        <N row
+            <NSTR field1 : "other">
+            <NINT field2 : 7>
         >
     >
 >
 ```
 
-Once a Node appears, its subtree is uniformly Node-typed. Structured kinds cannot mix in. Use this pattern when you need to carry data whose shape is not known in advance or not worth modeling.
+`N` is the Node element with no value; `NSTR`, `NINT`, `NFLOAT`, `NBOOL` and `NBYTE` carry a value of that kind. Every Node element MUST carry a `Name`, its kind: `row` here, which repeats. Two Node elements may share a Name only when their parent is a Node element. Under a structured parent every named child is unique, Node elements included (`<N rawAuditData>` names one slot of its Object), and under a Node parent the named Qualifiers, Extensions, REFs and @-edges are still unique (Core Spec §4.4.4).
+
+Node content is not isolated. A Node element's children are Node elements, @-edges, REFs, Qualifiers, Extensions and Annotations (Core Spec §7.2 rule 5), so running content can carry links, interpretation and display formatting:
+
+```
+<OBJ &notes/2026-11-30
+    <N body
+        <NSTR heading : "Findings">
+        <N para
+            <.STR lang : "en">
+            <NSTR text : "The second run ">
+            <NSTR text : "confirms"
+                <_BOOL em : true>
+            >
+            <NSTR text : " the earlier result."
+                <@OBJ #cite:supports : @study-12>
+            >
+        >
+    >
+>
+```
+
+- The Qualifier `<.STR lang>` is part of what the paragraph means (Core Spec §6.9); removing it changes the data.
+- The Extension `<_BOOL em>` is display formatting (Core Spec §6.10). A consumer that does not know its vocabulary ignores it, and a tool that wants plain text drops every `_` child without knowing the format.
+- The @-edge states `cite:supports(run, study-12)`. Its source, the `text` run that holds it, is the subject of the statement; the root `notes/2026-11-30` is only its context, where it is stated (Core Spec §6.4, axiom E7). A query for "which notes cite study-12" reads edges and their context roots.
+
+An `N` carries no `--type`: there is no Node Template, and a format's content rules are a profile over Node content. A scalar Node element MAY claim the Property Template of its value kind, as a Property does (`<NSTR code : "{…}" --gdx:json>`; Core Spec §8.2.2).
+
+A path reaches into Node content like any other (GDX Path Expressions §10.1). Where Node siblings share a Name, `@notes/2026-11-30$/body/para/text` matches three elements and is unresolved as a REF's target; `@notes/2026-11-30$/body/para/text[2]` selects the second run (Pattern 23).
 
 ## 19. Annotation for Provenance
 
@@ -554,7 +590,7 @@ In each case, GDX records the Extension as a well-formed element; nothing in GDX
 
 **Extension vs Annotation.** Annotations (Pattern 19) are free-text without a vocabulary identifier; Extensions are vocabulary-keyed and typed. Use Annotation for human commentary that doesn't need machine interpretation; use Extension when a specific consumer needs to recognize the metadata by identifier and act on it programmatically.
 
-**Extension vs Qualifier.** Qualifiers (Pattern 8) are *constitutive* refinements of the parent's value — removing a Qualifier changes what the parent means. Extensions are *adjunct* — removing an Extension does not change the parent's identity, value, or validity. Use Qualifier when the metadata is part of the value's meaning (a unit on a measurement); use Extension when the metadata is an assertion alongside the value (a provenance claim about the measurement).
+**Extension vs Qualifier.** Qualifiers (Pattern 8) are *constitutive*: they refine how their parent is read (Core Spec §6.9), and removing a Qualifier changes what the parent means. Extensions are *adjunct* — removing an Extension does not change the parent's identity, value, or validity. Use Qualifier when the metadata is part of the value's meaning (a unit on a measurement); use Extension when the metadata is an assertion alongside the value (a provenance claim about the measurement).
 
 ## 21. Target with Custom Identifier Scheme
 
@@ -689,6 +725,7 @@ Path segments select by different fields depending on the segment's first charac
 - A bareword (`shipping`, `addresses`) matches by `Name`. It cannot contain `/`.
 - A `#`-prefixed token (`#gdx:knows`) matches by `Predicate`.
 - A bracketed numeral (`[1]`, `[3]`) matches the *N*-th child in document order, 1-based.
+- A bareword followed by a bracketed numeral (`para[2]`) matches the *N*-th child carrying that `Name`, 1-based. It is the way to select one of several Node siblings that share a Name (Pattern 18); a bare `para` that matches more than one of them is unresolved.
 
 A path used as a REF's Resource MUST resolve to exactly one element of the matching role; zero matches, multiple matches, and matches of the wrong role all leave the target unresolved. The GDX Path Expressions Specification (`GDX-Path.md`) gives the full grammar and resolution rules.
 

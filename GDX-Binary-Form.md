@@ -1,8 +1,8 @@
 # GDX Binary Form — Specification
 
-- **Status:** Draft v0.1 (companion to GDX Core Specification v0.31.0, working draft). Sections 1 and 2 only.
-- **Date:** 2026-10-12
-- **Companion to:** GDX Core Specification v0.31.0
+- **Status:** Draft v0.2 (companion to GDX Core Specification v0.34.0, working draft). Sections 1 and 2 only.
+- **Date:** 2026-11-30
+- **Companion to:** GDX Core Specification v0.34.0
 - **Authors:** Julian Mussi
 
 
@@ -24,6 +24,10 @@ normative. Sections 3 to 6 are placeholders.
 The encoding replaces the unspecified binary encodings of the reference implementation, none of which has been
 released. When this specification is released, the form is marked **v1**, and its registry codes and field
 layout never change after that.
+
+Changes from v0.1 to v0.2: conformance with Core Specification v0.34.0, which spells the valueless Node element
+`N` (formerly `NREC`) and its REF `%N` (formerly `%NREC`), and removes Node Sets. No section of this draft changes
+in substance; §4 records that the codes the interim encodings use for these two prefixes keep their values.
 
 
 ## Table of Contents
@@ -192,6 +196,12 @@ metadata, so a frame's bytes are not an identity.
 
 *To be written.* The prefix codes (a base form plus modifier bits that mirror the text grammar), value-kind codes
 and representation-tag codes. None of them is tied to the numbering of any implementation's types.
+
+Until the registry is written, the reference implementation's interim binary encodings (v4 and GDXB) write each
+prefix as the byte value of its prefix enumeration. The Core Specification v0.34.0 renaming of the Node family
+does not move those values: byte 20, which was `NREC`, is now `N`, and byte 122, which was `%NREC`, is now `%N`.
+No value is renumbered or reused. Node Sets were never given a code, so none is withdrawn. A binary frame written
+before the renaming therefore reads back unchanged; only the text spelling of the prefix differs.
 
 ## 5. Framing and Features
 
