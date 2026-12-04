@@ -64,7 +64,7 @@ Terms used in this document:
 
 A GDoc body is a tree of Node elements. Each element's `Name` is its kind; the Node-element children of one element may share a kind and keep their order (Core Spec §4.4.4). Whether an element carries a value (an `NSTR`, or another scalar Node element where a kind admits one), Node children, or both, is fixed by its kind (§5): a `para` is a value or runs, never both, while an `NSTR entry` carries its text and may hold fields.
 
-Kinds share one sibling namespace with the Names of Qualifiers, REFs and @-edges (Core Spec §4.4.4), so GDoc uses none of `href`, `src`, `syntax` and `header` as a kind.
+Kinds share one sibling namespace with the Names of Qualifiers, REFs and @-edges (Core Spec §4.4.4), so GDoc uses none of `href`, `xref`, `src`, `syntax` and `header` as a kind.
 
 Besides its Node children, a GDoc element may carry what any Node element may (Core Spec §6.12):
 
@@ -90,7 +90,7 @@ The **text** of a GDoc body is the values of the `NSTR` elements reached from th
 
 So a tool that knows GDX but not GDoc extracts a body's text by this rule alone, and a tool that drops every `_` child has removed all display formatting and nothing else.
 
-How the pieces are joined is a reader's choice. A reader that writes plain text SHOULD join the runs of one paragraph with nothing between them; put each title, content kind, entry, row and field on its own lines, with a blank line between them; join the cells of a row with a tab; write a field as its key and its values (`Status: open`); and keep a `\n` inside a value. Data values (a field's typed `val`) MAY be written as their literal.
+How the pieces are joined is a reader's choice. A reader that writes plain text SHOULD join the runs of one paragraph with nothing between them; put each title, content kind, entry, row and field on its own lines, with a blank line between them; join the cells of a row with a tab; write a field as its label and its values (`Status: open`); and keep a `\n` inside a value. Data values (a field's typed `val`) MAY be written as their literal.
 
 
 ## 4. The Vocabulary and the Holding Type
@@ -154,8 +154,8 @@ Version 0.1 defines the kinds in the table. *Value* is the element's value when 
 | `cell` | `NSTR` or `N` | its text | runs (the `N` form) |
 | `media` | `N` | — | fields, then an optional `description`; a `src` REF (§7.3) |
 | `description` | `NSTR` or `N` | its text | runs (the `N` form) |
-| `field` | `N` | — | an optional `key`, then one or more `val`s (§8) |
-| `key` | `NSTR` | the field's label | nothing |
+| `field` | `N` | — | an optional `label`, then one or more `val`s (§8) |
+| `label` | `NSTR` | the words a reader sees for the field | nothing |
 | `val` | `NSTR`, `NINT`, `NFLOAT`, `NBOOL`, `NBYTE` or `N` | one value of the field | content kinds (the `N` form) |
 
 The runs are `text` and `code`. A `code` element is a code block where a content kind may sit, and inline code among a paragraph's runs; the two are told apart by their parent.
@@ -164,7 +164,7 @@ The runs are `text` and `code`. A `code` element is a code block where a content
 
 **Sections.** A body and a section hold their content before their subsections. A heading opens a `section`, and its depth is the section's depth, so the structure of a document is the nesting of its sections. A section without a `title` is allowed: it is how a document that skips a heading level, or groups content without naming it, is written.
 
-**Whitespace.** A value is kept exactly as written. A `\n` in the text of a `para` with `_BOOL preserve` (§6.2) is a line break, and a `code` value is always shown exactly. Anywhere else (a `para` without `preserve`, a title, cell, entry, description, key or `val`) a renderer MAY show a `\n` as a space.
+**Whitespace.** A value is kept exactly as written. A `\n` in the text of a `para` with `_BOOL preserve` (§6.2) is a line break, and a `code` value is always shown exactly. Anywhere else (a `para` without `preserve`, a title, cell, entry, description, label or `val`) a renderer MAY show a `\n` as a space.
 
 **Lists and tables.** A `list`'s entries are bulleted unless `_STR numbering` says `decimal` (§6.2). Every `row` of a `table` holds the same number of cells; a table is rectangular. A row whose `.BOOL header` is `true` is a header row; only the first row of a table may be one.
 
@@ -211,17 +211,17 @@ Only `http`, `https` and `mailto` are admitted (§12).
 
 ### 7.2 A link inside the document
 
-A run links to another element of the same document (a section, as a Markdown link to a heading does) with a Node REF named `href` whose target is that element's `&Id`:
+A run links to another element of the same document (a section, as a Markdown link to a heading does) with a Node REF named `xref` (a cross-reference) whose target is that element's `&Id`:
 
 ```
-<NSTR text : "the plan" <%N href : &s-plan>>
+<NSTR text : "the plan" <%N xref : &s-plan>>
 ```
 
 The target MUST be a Node element in the same Id scope, named by the Id form (`&Id`, GDX-Path §5). The REF is written `%N` whatever the target's Node prefix (an `NSTR para` is reached by `%N` too). Other target forms are reserved.
 
-A run has at most one `href`: the Core Specification already forbids two named Qualifier or REF children of one Node element sharing a Name (Core Spec §4.4.4), so a run links to an address or to an element, never both.
+A run has at most one link: an `href` to an address or an `xref` to an element, never both. The two have different Names because they are different things: an `href` is hypertext, an address outside the document, while an `xref` reaches inside it. The Core Specification already forbids two `href`s or two `xref`s on one run (Core Spec §4.4.4); C11 forbids one of each.
 
-A REF named `href` sits only on a run, and one named `src` only on a `media` element. Any other REF on a GDoc element is another vocabulary's: it is kept, and a GDoc renderer does not resolve it.
+A REF named `xref` sits only on a run, and one named `src` only on a `media` element. Any other REF on a GDoc element is another vocabulary's: it is kept, and a GDoc renderer does not resolve it.
 
 ### 7.3 A picture's source
 
@@ -241,7 +241,7 @@ An @-edge on a GDoc element is a graph statement whose subject is that element a
 <NSTR text : "last year's report" <@OBJ &l-1 #ex:references : @ex:report-2025>>
 ```
 
-Because the edge sits on its run, removing the run removes the statement, and a link cannot drift away from its words. An edge on a section is a statement about the section (`<@OBJ #ex:about : @ex:topic>`). This version defines no predicate for links; a holding type's application chooses its own. An @-edge MAY sit on any GDoc element except a `key` or `val` (§8.3). Where a link's words differ in formatting, they are several runs, and each run carries the link: the same `href`, or its own @-edge with the same predicate and target.
+Because the edge sits on its run, removing the run removes the statement, and a link cannot drift away from its words. An edge on a section is a statement about the section (`<@OBJ #ex:about : @ex:topic>`). This version defines no predicate for links; a holding type's application chooses its own. An @-edge MAY sit on any GDoc element except a `label` or `val` (§8.3). Where a link's words differ in formatting, they are several runs, and each run carries the link: the same `href` or `xref`, or its own @-edge with the same predicate and target.
 
 
 ## 8. Fields
@@ -250,16 +250,16 @@ A **field** states something about the element that holds it, as an @-edge does,
 
 ```
 <N #ex:status field
-    <NSTR key : "Status">
+    <NSTR label : "Status">
     <NSTR val : "open">
 >
 ```
 
 ### 8.1 Identity and label
 
-- A field's **`Predicate`** is its identity: a REL, the shared definition of what the field means. Two fields with one predicate say the same kind of thing, whatever their keys.
-- Its **`key`** is the field's visible label, and is text under the reading rule, so a reader without the vocabulary still reads "Status open".
-- A field carries a predicate, a `key`, or both, and MUST carry at least one. A field with a `key` and no predicate is a field whose meaning is not yet tied to a definition, as an @-edge with an empty predicate is (Core Spec §6.4.2); the predicate is filled in later, on the same field, so such a field SHOULD carry an `&Id`.
+- A field's **`Predicate`** is its identity: a REL, the shared definition of what the field means. Two fields with one predicate say the same kind of thing, whatever their labels.
+- Its **`label`** is the words a reader sees for the field, and is text under the reading rule, so a reader without the vocabulary still reads "Status open".
+- A field carries a predicate, a `label`, or both, and MUST carry at least one. A field with a `label` and no predicate is a field whose meaning is not yet tied to a definition, as an @-edge with an empty predicate is (Core Spec §6.4.2); the predicate is filled in later, on the same field, so such a field SHOULD carry an `&Id`.
 
 ### 8.2 Values
 
@@ -272,7 +272,7 @@ An `NSTR val` is text under the reading rule; a value of another type is data.
 
 ### 8.3 A field is a statement
 
-A field states predicate(*subject*, *value*) for each of its `val`s, where the subject is the element that holds the field. A value that is another root is not a field: it is an @-edge on the subject, which already states it (`<@OBJ #ex:attendee : @p-1>`). So a `val` holds no REF and no @-edge, and neither does a `key`.
+A field states predicate(*subject*, *value*) for each of its `val`s, where the subject is the element that holds the field. A value that is another root is not a field: it is an @-edge on the subject, which already states it (`<@OBJ #ex:attendee : @p-1>`). So a `val` holds no REF and no @-edge, and neither does a `label`.
 
 This is GDoc's reading, not core's. To the Core Specification a `#predicate` on anything but an @-edge aligns its element and asserts nothing (Core Spec §6.16, R4), so a core query for statements (E7) finds a body's edges and not its fields. A GDoc library reports fields as statements beside them.
 
@@ -304,8 +304,8 @@ A GDoc body conforms to this version when every element of a known kind follows 
 - **C7.** A `quote` holds zero or more `field`s, then one or more content kinds.
 - **C8.** A `table` holds zero or more `field`s, then one or more `row`s, each holding one or more `cell`s; every row holds the same number of cells, and only the first row may carry `.BOOL header : true`.
 - **C9.** A `media` holds zero or more `field`s, then at most one `description`, and carries exactly one REF named `src` whose target is an `&Id` (§7.3).
-- **C10.** A `field` carries a `Predicate`, holds a `key`, or both; it holds at most one `key`, then one or more `val`s. A `key` is an `NSTR` with no Node children. A `val` is a scalar Node element with no Node children, or an `N` holding one or more content kinds. Neither a `key` nor a `val` carries a REF or an @-edge.
-- **C11.** A GDoc Qualifier or Extension (§6) sits only on the kinds its row names, and takes only the values its row admits. An `href` REF targets a Node element of the same root by `&Id` (§7.2).
+- **C10.** A `field` carries a `Predicate`, holds a `label`, or both; it holds at most one `label`, then one or more `val`s. A `label` is an `NSTR` with no Node children. A `val` is a scalar Node element with no Node children, or an `N` holding one or more content kinds. Neither a `label` nor a `val` carries a REF or an @-edge.
+- **C11.** A GDoc Qualifier or Extension (§6) sits only on the kinds its row names, and takes only the values its row admits. An `xref` targets a Node element of the same root by `&Id` (§7.2), and a run carries at most one of `href` and `xref`.
 - **C12.** A known kind is written only with the Node prefixes its row of §5 lists (two for `title`, `para`, `entry`, `cell` and `description`, six for `val`, one for every other kind); any other prefix is a break.
 - **C13.** A body is a bare `N` (§4.2).
 
@@ -335,7 +335,7 @@ An Extension a reader does not know is ignored and kept. A Qualifier it does not
 | Inline code | a `code` run |
 | Code block | `code`, with `.STR syntax` when the fence names a language |
 | Link to a URL | a `text` run with `.STR href` |
-| Link to a heading of the same document | a `text` run with `%N href : &{section id}` |
+| Link to a heading of the same document | a `text` run with `%N xref : &{section id}` |
 | Link to another document | a `text` run with an @-edge (§7.4), when the application has one for it |
 | Image of a file the document holds, alone in its paragraph | `media` with a `src` REF and a `description` (its alt text) |
 | Bullet or numbered list | `list` of `entry`s; `_STR numbering : "decimal"`, and `_INT start` when it is not 1 |
@@ -364,7 +364,7 @@ GDoc content is Node content and is not inert (GDX Security Considerations §9).
 - **An importer makes no statement the source did not ask for.** It writes an @-edge or a REF only for a link its application has decided to make one (a link to another document the person chose, a heading of the same document), and never for an address found in the source alone.
 - **An importer writes only GDoc's Extensions** (§6.2), and no Qualifier, Extension or kind of another vocabulary from the source.
 - **Link schemes are checked twice.** An importer admits only `http`, `https` and `mailto` in `.STR href`, compared without regard to case, and drops the link (keeping its words) otherwise; a renderer applies the same check before it makes a value a live link.
-- **Targets are bounded.** An `href` REF and a `src` REF name an element of the same Id scope by `&Id` (§7.2, §7.3); a renderer MUST NOT resolve another form. The targets of @-edges an importer writes are bounded by its application (the documents a person chose, for example), as Security Considerations §9 says.
+- **Targets are bounded.** An `xref` and a `src` REF name an element of the same Id scope by `&Id` (§7.2, §7.3); a renderer MUST NOT resolve another form. The targets of @-edges an importer writes are bounded by its application (the documents a person chose, for example), as Security Considerations §9 says.
 - **Few free strings reach a renderer.** GDoc's Extensions take closed values (§6.2); a renderer SHOULD bound `start` to what it can show. The free strings are `href`, which is checked as above, and `syntax`, a name a renderer looks up and never writes out as markup or a class name. HTML from a source is text (§11).
 - **Unknown kinds are drawn as text.** A renderer draws an unknown kind's `NSTR` values as text and does not act on its Extensions.
 - **GDX from outside is untrusted too.** A body that arrives as GDX from an untrusted source is checked on the same terms as one an importer wrote: its content rules (§9), its schemes and its targets.
@@ -376,7 +376,7 @@ GDoc content is Node content and is not inert (GDX Security Considerations §9).
 - **Kinds:** `excerpt` with `attribution` and `citation` edges, notes, labelled lists, admonitions, transclusion, procedures, formulas, a flat `heading`.
 - **Definitions that tag:** a definition naming the fields an element it tags should have, and a way for an element to say it is tagged.
 - **Tables:** cells spanning rows or columns, column alignment.
-- **Sources:** a `media` source by URL; `href` and `src` target forms other than `&Id`.
+- **Sources:** a `media` source by URL; `xref` and `src` target forms other than `&Id`.
 - **Specialising a kind:** saying that an unknown kind is a variant of a known one, so an older reader can present it.
 - **A version marker** on a body.
 
@@ -435,7 +435,7 @@ A.1 to A.3 are complete GDX documents, checked with the GDX validator, A.2 and A
                 <NSTR text : "The survey is ">
                 <NSTR text : "late" <_BOOL strong : true>>
                 <NSTR text : "; see ">
-                <NSTR text : "the plan" <%N href : &s-plan>>
+                <NSTR text : "the plan" <%N xref : &s-plan>>
                 <NSTR text : ", the ">
                 <NSTR text : "standard" <.STR href : "https://example.org/std">>
                 <NSTR text : " and ">
@@ -478,7 +478,7 @@ A.1 to A.3 are complete GDX documents, checked with the GDX validator, A.2 and A
 What it shows:
 
 - The body opens with a paragraph before any section (C1). The section `&s-intro` holds a title, content, then its subsection `&s-plan` (C2). The last section has no title: a document that went from no heading straight to a table would be written so.
-- The intro paragraph's runs: strong text, a link inside the document (`%N href`), a link to an address (`.STR href`), a statement whose subject is the run (`@OBJ #ex:references`), and inline code. The `code` after the paragraph is a code block, with its language.
+- The intro paragraph's runs: strong text, a link inside the document (`%N xref`), a link to an address (`.STR href`), a statement whose subject is the run (`@OBJ #ex:references`), and inline code. The `code` after the paragraph is a code block, with its language.
 - A numbered list starting at 3, an entry in the short `NSTR` form and one holding a paragraph and a nested list; a quote whose line break is kept.
 - A table with a header row, and a picture whose `src` names an attachment Record of the same document.
 
@@ -519,11 +519,11 @@ The site plan
     <STR title : "Standup, 2 December">
     <@OBJ #ex:attendee : @p-1>
     <N &n-1 notes
-        <N #ex:status field <NSTR key : "Status"> <NSTR val : "open">>
-        <N #ex:due field <NSTR key : "Due"> <NSTR val : "2026-12-09" --gdx:date>>
-        <N field <NSTR key : "Mood"> <NSTR val : "calm"> <NSTR val : "focused">>
+        <N #ex:status field <NSTR label : "Status"> <NSTR val : "open">>
+        <N #ex:due field <NSTR label : "Due"> <NSTR val : "2026-12-09" --gdx:date>>
+        <N field <NSTR label : "Mood"> <NSTR val : "calm"> <NSTR val : "focused">>
         <N #ex:estimate field <NFLOAT val : 2.5 <.STR unit : "day">>>
-        <N #ex:summary field <NSTR key : "Summary">
+        <N #ex:summary field <NSTR label : "Summary">
             <N val <NSTR para : "Ship the parser."> <N list <NSTR entry : "tests"> <NSTR entry : "docs">>>
         >
         <N list
@@ -538,7 +538,7 @@ The site plan
 What it shows:
 
 - `notes` is a GDoc body because `ex:meeting`'s Template names it with the `body` Extension (§4.2); its Name is not `body`. It carries an `&Id`, since it is the subject of its fields.
-- Five fields on the body, before its content (C1), each about the notes, not the meeting (§8.3): a status (predicate and key), a due date typed by the `gdx:date` Property Template, a field with a key and no predicate yet and two values, a field with a predicate and no key whose value carries a unit, and a field whose value is GDoc content.
+- Five fields on the body, before its content (C1), each about the notes, not the meeting (§8.3): a status (predicate and label), a due date typed by the `gdx:date` Property Template, a field with a label and no predicate yet and two values, a field with a predicate and no label whose value carries a unit, and a field whose value is GDoc content.
 - The attendee is another root and is about the meeting, so it is an @-edge on the meeting's root, not a field (§8.3).
 - Two tasks, one done (§8.4).
 - An unknown kind from another vocabulary, `ex:poll`, kept where it is (§10). Its text, "Lunch?", is read by the reading rule.
@@ -554,7 +554,7 @@ Each of these is well-formed GDX and breaks a GDoc rule:
 <N section <NSTR para : "a"> <NSTR title : "Late">>                  ← C2: the title comes first
 <N list <_STR numbering : "roman"> <NSTR entry : "a">>                 ← C11: not a numbering value
 <N table <N row <NSTR cell : "a"> <NSTR cell : "b">> <N row <NSTR cell : "c">>>   ← C8: rows differ in length
-<N field <NSTR val : "x">>                                            ← C10: neither a predicate nor a key
+<N field <NSTR val : "x">>                                            ← C10: neither a predicate nor a label
 <N #ex:owner field <NSTR val : "x" <%OBJ link : @p-1>>>               ← C10: a val holds no REF
 <NSTR text : "x" <.STR href : "javascript:alert(1)">>                  ← C11, §12: a scheme not admitted
 ```
@@ -565,8 +565,8 @@ Each of these is well-formed GDX and breaks a GDoc rule:
 **v0.1.0 (2026-12-02).** First draft. The format is built on GDX Core v0.34.0, which gave Node elements a valueless `N`, repeated kinds, REFs, @-edges, Qualifiers and Extensions, display formatting as an Extension and an edge's parent as its subject. It holds what Markdown parity needs and fields:
 
 - the vocabulary `spec.gdx.doc`, with the `document` holding type, the `body` Extension and the `done` predicate (§4);
-- the kinds `section`, `title`, `para`, `text`, `code`, `list`, `entry`, `quote`, `table`, `row`, `cell`, `media`, `description`, `field`, `key` and `val` (§5);
-- the Qualifiers `syntax`, `header` and `href`, and the Extensions `em`, `strong`, `del`, `numbering`, `start` and `preserve`, with closed values (§6);
+- the kinds `section`, `title`, `para`, `text`, `code`, `list`, `entry`, `quote`, `table`, `row`, `cell`, `media`, `description`, `field`, `label` and `val` (§5);
+- the Qualifiers `syntax`, `header` and `href`, the REFs `xref` and `src`, and the Extensions `em`, `strong`, `del`, `numbering`, `start` and `preserve`, with closed values (§6);
 - the reading rule (§3), content rules C1 to C12 (§9), unknown kinds kept (§10), the Markdown correspondence (§11) and the security rules (§12).
 
-It departs from the brainstorm draft (v0.4.0, 2026-12-01) where Core v0.34 settled a question: a run is a named `text`, not an unnamed `NSTR`; formatting is `_`, not `.`; an edge's subject is its parent; a run has one `href`; `quote` stands for the draft's `aside` and `excerpt` until attribution is specified.
+It departs from the brainstorm draft (v0.4.0, 2026-12-01) where Core v0.34 settled a question: a run is a named `text`, not an unnamed `NSTR`; formatting is `_`, not `.`; an edge's subject is its parent; a run has one link, and a link inside the document is an `xref`, not a second form of `href`; `quote` stands for the draft's `aside` and `excerpt` until attribution is specified.
