@@ -55,7 +55,8 @@ Terms used in this document:
 - **Body** — the Node element that holds a GDoc document's content: the Node slot of a holding type.
 - **Holding type** — a structured type with a Node slot that holds a GDoc body (§4.2). Where the word could be read otherwise, write *GDoc holding type*.
 - **Kind** — a Node element's `Name`, which says what the element is (Core Spec §6.12).
-- **Content kind** — a kind that sits in a section, a body, an entry, a quote or a field's value: `para`, `code`, `list`, `quote`, `table`, `media`.
+- **Page** — a part of a body that a reader goes to and reads on its own (§5). A body has pages or has none; a body without pages is read as one page. Where the word could be read otherwise, write *GDoc page*.
+- **Content kind** — a kind that sits in a section, a page, a body, an entry, a quote or a field's value: `para`, `code`, `list`, `quote`, `table`, `media`.
 - **Run** — a piece of a paragraph's text: a `text` or a `code` element among a paragraph's children.
 - **Known kind** — a kind this version of GDoc defines (§5). Any other kind is **unknown** (§10).
 
@@ -64,7 +65,7 @@ Terms used in this document:
 
 A GDoc body is a tree of Node elements. Each element's `Name` is its kind; the Node-element children of one element may share a kind and keep their order (Core Spec §4.4.4). Whether an element carries a value (an `NSTR`, or another scalar Node element where a kind admits one), Node children, or both, is fixed by its kind (§5): a `para` is a value or runs, never both, while an `NSTR entry` carries its text and may hold fields.
 
-Kinds share one sibling namespace with the Names of Qualifiers, REFs and @-edges (Core Spec §4.4.4), so GDoc uses none of `href`, `xref`, `src`, `syntax` and `header` as a kind.
+Kinds share one sibling namespace with the Names of Qualifiers, REFs and @-edges (Core Spec §4.4.4), so GDoc uses none of `href`, `xref`, `src`, `syntax` and `header` as a kind, nor `role`, which is reserved (§13).
 
 Besides its Node children, a GDoc element may carry what any Node element may (Core Spec §6.12):
 
@@ -140,7 +141,8 @@ Version 0.1 defines the kinds in the table. *Value* is the element's value when 
 
 | Kind | Element | Value | Holds |
 |---|---|---|---|
-| (the body) | `N` | — | fields, then content kinds, then `section`s |
+| (the body) | `N` | — | fields, then content kinds, then `section`s; or fields, then `page`s |
+| `page` | `N` | — | an optional `title`, then fields, then content kinds, then `section`s |
 | `section` | `N` | — | an optional `title`, then fields, then content kinds, then `section`s |
 | `title` | `NSTR` or `N` | its text | runs (the `N` form) |
 | `para` | `NSTR` or `N` | its text | runs (the `N` form) |
@@ -163,6 +165,22 @@ The runs are `text` and `code`. A `code` element is a code block where a content
 **Value or runs.** A `title`, `para`, `cell` or `description` is either an `NSTR`, whose value is its whole text, or an `N` holding runs; never both. `<NSTR para : "Plain words.">` and `<N para <NSTR text : "Plain words.">>` say the same; a writer SHOULD use the `NSTR` form when no part of the text is formatted, linked or the subject of a statement.
 
 **Sections.** A body and a section hold their content before their subsections. A heading opens a `section`, and its depth is the section's depth, so the structure of a document is the nesting of its sections. A section without a `title` is allowed: it is how a document that skips a heading level, or groups content without naming it, is written.
+
+**Pages.** A body MAY be divided into `page`s, the parts a reader goes to and reads on its own; sections are the outline inside a page. A page holds what a section holds, and pages do not nest: a body holds pages, a page holds sections, and sections nest by depth. A body without pages is read as one page, so a short document never needs one, and a writer SHOULD NOT wrap a whole body in a single page. Where a section sits is its page's position and its depth in that page, so a renderer can list the pages and outline each. A page is not a printed page: pagination is layout, which GDoc leaves to the renderer. A work larger than a body's pages (a set of manuals, a book of parts) is several documents joined by @-edges (§7.4), not a deeper structure inside one.
+
+```
+<N body
+    <N &p-intro page
+        <NSTR title : "Getting started">
+        <NSTR para : "Install the tool.">
+        <N section <NSTR title : "Requirements"> <NSTR para : "Any recent system.">>
+    >
+    <N &p-ref page
+        <NSTR title : "Reference">
+        <N section <NSTR title : "Options"> <NSTR para : "See the list.">>
+    >
+>
+```
 
 **Whitespace.** A value is kept exactly as written. A `\n` in the text of a `para` with `_BOOL preserve` (§6.2) is a line break, and a `code` value is always shown exactly. Anywhere else (a `para` without `preserve`, a title, cell, entry, description, label or `val`) a renderer MAY show a `\n` as a space.
 
@@ -295,8 +313,8 @@ A task is an `entry` with a `spec.gdx.doc:done` field:
 
 A GDoc body conforms to this version when every element of a known kind follows these rules. They are checked by a GDoc library's code, not by a Template (Core Spec §6.12). Where a rule says what an element *holds*, it speaks of its **Node children**; Qualifiers, Extensions, REFs, @-edges and Annotations sit among them in any order and are governed by §6, §7 and the rules that name them. An element of an unknown kind, and everything it holds, is not checked (§10). Where a rule says what a parent holds, an unknown kind is admitted in any position and counts as none of the kinds the rule names.
 
-- **C1.** The body holds, in order: zero or more `field`s, zero or more content kinds, zero or more `section`s.
-- **C2.** A `section` holds, in order: at most one `title`, zero or more `field`s, zero or more content kinds, zero or more `section`s.
+- **C1.** The body holds, in order: zero or more `field`s, zero or more content kinds, zero or more `section`s; or zero or more `field`s, then one or more `page`s and nothing else. A `page` sits only in a body.
+- **C2.** A `page` or a `section` holds, in order: at most one `title`, zero or more `field`s, zero or more content kinds, zero or more `section`s.
 - **C3.** A `title`, `para`, `cell` or `description` is either an `NSTR` with no Node children, or an `N` holding one or more runs (`text`, `code`).
 - **C4.** A `text` is an `NSTR` with no Node children. A `code` is an `NSTR` with no Node children; it is a code block where a content kind may sit and inline code among runs.
 - **C5.** A `list` holds zero or more `field`s, then one or more `entry`s.
@@ -329,6 +347,7 @@ An Extension a reader does not know is ignored and kept. A Qualifier it does not
 
 | Markdown | GDoc |
 |---|---|
+| A Markdown file | a body without pages; a `page`, when a document set of several files is imported as one body |
 | Heading | a `section` with a `title`; the heading's level is the section's depth, so a skipped level opens a `section` with no title |
 | Paragraph | `para` of `text` runs, or `<NSTR para : "…">` when no run is formatted or linked |
 | Emphasis, strong, strikethrough | `text` runs with `_BOOL em`, `_BOOL strong`, `_BOOL del` |
@@ -354,7 +373,7 @@ What version 0.1 does not hold, and an importer turns into words:
 - a heading inside a block quote or a list item: a `para` with the heading's words;
 - a thematic break and a table's column alignment: dropped.
 
-For Markdown that uses only the table's constructs, exporting what was imported gives the same document up to what the dialect treats as equal. A GDoc body may hold what Markdown cannot say (a field other than `done`, an @-edge without an application's link form, an unknown kind); an exporter reports what it could not write rather than dropping it silently (§14).
+For Markdown that uses only the table's constructs, exporting what was imported gives the same document up to what the dialect treats as equal. An exporter writes a body with pages as one file per page; written as one file, the pages' boundaries are lost. A GDoc body may hold what Markdown cannot say (a field other than `done`, an @-edge without an application's link form, an unknown kind); an exporter reports what it could not write rather than dropping it silently (§14).
 
 
 ## 12. Security Considerations
@@ -379,6 +398,7 @@ GDoc content is Node content and is not inert (GDX Security Considerations §9).
 - **Sources:** a `media` source by URL; `xref` and `src` target forms other than `&Id`.
 - **Specialising a kind:** saying that an unknown kind is a variant of a known one, so an older reader can present it.
 - **A version marker** on a body.
+- **Roles:** the Qualifier name `role`, for what a page or section is about or does (an abstract, an appendix, an agenda item). This version defines no values and no rules for it, and a writer MUST NOT put a bare `role` on a GDoc element.
 
 
 ## 14. Conformance
@@ -554,6 +574,7 @@ Each of these is well-formed GDX and breaks a GDoc rule:
 <N section <NSTR para : "a"> <NSTR title : "Late">>                  ← C2: the title comes first
 <N list <_STR numbering : "roman"> <NSTR entry : "a">>                 ← C11: not a numbering value
 <N table <N row <NSTR cell : "a"> <NSTR cell : "b">> <N row <NSTR cell : "c">>>   ← C8: rows differ in length
+<N section <N page>>                                                  ← C1: a page sits only in a body
 <N field <NSTR val : "x">>                                            ← C10: neither a predicate nor a label
 <N #ex:owner field <NSTR val : "x" <%OBJ link : @p-1>>>               ← C10: a val holds no REF
 <NSTR text : "x" <.STR href : "javascript:alert(1)">>                  ← C11, §12: a scheme not admitted
@@ -565,8 +586,9 @@ Each of these is well-formed GDX and breaks a GDoc rule:
 **v0.1.0 (2026-12-02).** First draft. The format is built on GDX Core v0.34.0, which gave Node elements a valueless `N`, repeated kinds, REFs, @-edges, Qualifiers and Extensions, display formatting as an Extension and an edge's parent as its subject. It holds what Markdown parity needs and fields:
 
 - the vocabulary `spec.gdx.doc`, with the `document` holding type, the `body` Extension and the `done` predicate (§4);
-- the kinds `section`, `title`, `para`, `text`, `code`, `list`, `entry`, `quote`, `table`, `row`, `cell`, `media`, `description`, `field`, `label` and `val` (§5);
+- the kinds `section`, `title`, `para`, `text`, `code`, `list`, `entry`, `quote`, `table`, `row`, `cell`, `media`, `description`, `field`, `label`, `val` and `page` (§5);
 - the Qualifiers `syntax`, `header` and `href`, the REFs `xref` and `src`, and the Extensions `em`, `strong`, `del`, `numbering`, `start` and `preserve`, with closed values (§6);
-- the reading rule (§3), content rules C1 to C12 (§9), unknown kinds kept (§10), the Markdown correspondence (§11) and the security rules (§12).
+- the reading rule (§3), content rules C1 to C13 (§9), unknown kinds kept (§10), the Markdown correspondence (§11) and the security rules (§12);
+- the Qualifier name `role` reserved, with no values (§13).
 
 It departs from the brainstorm draft (v0.4.0, 2026-12-01) where Core v0.34 settled a question: a run is a named `text`, not an unnamed `NSTR`; formatting is `_`, not `.`; an edge's subject is its parent; a run has one link, and a link inside the document is an `xref`, not a second form of `href`; `quote` stands for the draft's `aside` and `excerpt` until attribution is specified.
