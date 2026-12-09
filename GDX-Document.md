@@ -1,7 +1,7 @@
 # GDoc — the GDX Document Format — Specification
 
-- **Status:** Draft v0.1.0 (companion to GDX Core Specification v0.34.0, working draft)
-- **Date:** 2026-12-02
+- **Status:** Draft v0.2.0 (companion to GDX Core Specification v0.34.0, working draft)
+- **Date:** 2026-12-09
 - **Companion to:** GDX Core Specification v0.34.0; GDX Path Expressions v0.13
 - **Authors:** Julian Mussi
 
@@ -12,12 +12,12 @@ GDoc is a document format built from GDX Node elements (Core Spec §6.12). It is
 
 A GDoc *body* is the content of one Node slot of a structured type. The format declares one such type, `document`, and any other type can hold a GDoc body by naming its Node slot with the `body` Extension. Inside a body, Node elements name their kind (`section`, `para`, `text`, `list`, …), repeat it as often as the content needs, and keep their order.
 
-This document defines the GDoc vocabulary, the kinds of version 0.1 and the rules for which kind holds which, the reading rule that gives a body's text, *fields* (a statement about an element with a literal or GDoc value), how GDoc corresponds to Markdown, and what an importer and a renderer must check.
+This document defines the GDoc vocabulary, the kinds of version 0.2 and the rules for which kind holds which, the reading rule that gives a body's text, *fields* (a statement about an element with a literal or GDoc value), how GDoc corresponds to Markdown, and what an importer and a renderer must check.
 
 
 ## Status of This Document
 
-This is a working draft, versioned separately from the Core Specification. Version 0.1 holds what Markdown parity needs, plus fields. Other kinds (excerpts with attribution, notes, admonitions, transclusion, procedures, formulas), the GDoc predicates and definitions that say which fields a tagged element should have are reserved (§13).
+This is a working draft, versioned separately from the Core Specification. Version 0.2 holds what Markdown parity needs, plus fields and list titles. Other kinds (excerpts with attribution, notes, admonitions, transclusion, procedures, formulas), the GDoc predicates and definitions that say which fields a tagged element should have are reserved (§13).
 
 
 ## Table of Contents
@@ -137,7 +137,7 @@ A term is stored with its authority, as every stored type, predicate and Extensi
 
 ## 5. Kinds
 
-Version 0.1 defines the kinds in the table. *Value* is the element's value when it has one; *Holds* is what its Node children may be, in order (§9 states the rules normatively).
+Version 0.2 defines the kinds in the table. *Value* is the element's value when it has one; *Holds* is what its Node children may be, in order (§9 states the rules normatively).
 
 | Kind | Element | Value | Holds |
 |---|---|---|---|
@@ -148,7 +148,7 @@ Version 0.1 defines the kinds in the table. *Value* is the element's value when 
 | `para` | `NSTR` or `N` | its text | runs (the `N` form) |
 | `text` | `NSTR` | a run of text | nothing |
 | `code` | `NSTR` | code, kept exactly | nothing |
-| `list` | `N` | — | fields, then one or more `entry`s |
+| `list` | `N` | — | an optional `title`, then fields, then one or more `entry`s |
 | `entry` | `NSTR` or `N` | its text (the `NSTR` form: one paragraph) | fields, then content kinds (the `N` form); fields only (the `NSTR` form) |
 | `quote` | `N` | — | fields, then one or more content kinds |
 | `table` | `N` | — | fields, then one or more `row`s |
@@ -184,7 +184,7 @@ The runs are `text` and `code`. A `code` element is a code block where a content
 
 **Whitespace.** A value is kept exactly as written. A `\n` in the text of a `para` with `_BOOL preserve` (§6.2) is a line break, and a `code` value is always shown exactly. Anywhere else (a `para` without `preserve`, a title, cell, entry, description, label or `val`) a renderer MAY show a `\n` as a space.
 
-**Lists and tables.** A `list`'s entries are bulleted unless `_STR numbering` says `decimal` (§6.2). Every `row` of a `table` holds the same number of cells; a table is rectangular. A row whose `.BOOL header` is `true` is a header row; only the first row of a table may be one.
+**Lists and tables.** A `list`'s entries are bulleted unless `_STR numbering` says `decimal` (§6.2). A list MAY have a `title`, the words that say what its entries are (`Packing`, `Open questions`); the title belongs to the list, so it moves, folds and goes with it, and it is not a heading: it opens no section and takes no place in the document's outline. Every `row` of a `table` holds the same number of cells; a table is rectangular. A row whose `.BOOL header` is `true` is a header row; only the first row of a table may be one.
 
 
 ## 6. Qualifiers and Extensions
@@ -300,7 +300,7 @@ A field matches no Template, as no Node element does (Core Spec §6.12). Whether
 
 ### 8.4 Where fields sit
 
-A field MAY be held by the body, a `section` (after its title), a `list`, an `entry`, a `quote`, a `table` or a `media` element, before that element's other content. A field is not a content kind and does not sit among a paragraph's runs.
+A field MAY be held by the body, a `section` or a `list` (after its title), an `entry`, a `quote`, a `table` or a `media` element, before that element's other content. A field is not a content kind and does not sit among a paragraph's runs.
 
 A task is an `entry` with a `spec.gdx.doc:done` field:
 
@@ -317,7 +317,7 @@ A GDoc body conforms to this version when every element of a known kind follows 
 - **C2.** A `page` or a `section` holds, in order: at most one `title`, zero or more `field`s, zero or more content kinds, zero or more `section`s.
 - **C3.** A `title`, `para`, `cell` or `description` is either an `NSTR` with no Node children, or an `N` holding one or more runs (`text`, `code`).
 - **C4.** A `text` is an `NSTR` with no Node children. A `code` is an `NSTR` with no Node children; it is a code block where a content kind may sit and inline code among runs.
-- **C5.** A `list` holds zero or more `field`s, then one or more `entry`s.
+- **C5.** A `list` holds, in order: at most one `title`, zero or more `field`s, one or more `entry`s.
 - **C6.** An `entry` is either an `NSTR` holding zero or more `field`s, or an `N` holding zero or more `field`s, then zero or more content kinds.
 - **C7.** A `quote` holds zero or more `field`s, then one or more content kinds.
 - **C8.** A `table` holds zero or more `field`s, then one or more `row`s, each holding one or more `cell`s; every row holds the same number of cells, and only the first row may carry `.BOOL header : true`.
@@ -343,7 +343,7 @@ An Extension a reader does not know is ignored and kept. A Qualifier it does not
 
 ## 11. Correspondence with Markdown
 
-*This section is informative.* GDoc version 0.1 holds most of what CommonMark 0.31.2 with the GFM table, strikethrough and task-list extensions can say. An importer and an exporter follow this table, and the losses listed after it.
+*This section is informative.* GDoc version 0.2 holds most of what CommonMark 0.31.2 with the GFM table, strikethrough and task-list extensions can say. An importer and an exporter follow this table, and the losses listed after it.
 
 | Markdown | GDoc |
 |---|---|
@@ -359,6 +359,7 @@ An Extension a reader does not know is ignored and kept. A Qualifier it does not
 | Image of a file the document holds, alone in its paragraph | `media` with a `src` REF and a `description` (its alt text) |
 | Bullet or numbered list | `list` of `entry`s; `_STR numbering : "decimal"`, and `_INT start` when it is not 1 |
 | Task list item | an `entry` with a `spec.gdx.doc:done` field |
+| (no Markdown form) | a `list`'s `title`: an exporter writes it as a paragraph of strong text just before the list, and reports the change; an importer reads that paragraph as a paragraph |
 | Block quote | `quote`, holding content kinds |
 | Table | `table`, `row`, `cell`; the header row has `.BOOL header : true`; column alignment is not kept |
 | Hard line break | a `\n` in a run, in a `para` with `_BOOL preserve`; the paragraph's soft breaks become spaces |
@@ -366,7 +367,7 @@ An Extension a reader does not know is ignored and kept. A Qualifier it does not
 | Thematic break | no kind: dropped |
 | HTML | no kind: imported as the plain text of a `para`, never passed on as HTML |
 
-What version 0.1 does not hold, and an importer turns into words:
+What version 0.2 does not hold, and an importer turns into words:
 
 - an image given by URL, or among a paragraph's words: its alt text, as text;
 - a link whose address has no admitted scheme (a relative URL among them): its words, unlinked;
@@ -392,7 +393,7 @@ GDoc content is Node content and is not inert (GDX Security Considerations §9).
 ## 13. Reserved for Future Revisions
 
 - **GDoc predicates** for links and attribution (`mentions`, `cites`, `about`, `supports`, …) and their mapping to an application's own.
-- **Kinds:** `excerpt` with `attribution` and `citation` edges, notes, labelled lists, admonitions, transclusion, procedures, formulas, a flat `heading`.
+- **Kinds:** `excerpt` with `attribution` and `citation` edges, notes, description lists (a term and its definition), admonitions, transclusion, procedures, formulas, a flat `heading`.
 - **Definitions that tag:** a definition naming the fields an element it tags should have, and a way for an element to say it is tagged.
 - **Tables:** cells spanning rows or columns, column alignment.
 - **Sources:** a `media` source by URL; `xref` and `src` target forms other than `&Id`.
@@ -403,7 +404,7 @@ GDoc content is Node content and is not inert (GDX Security Considerations §9).
 
 ## 14. Conformance
 
-A **GDoc body** conforms to version 0.1 when the document that holds it conforms to the GDX Core Specification and every element of a known kind in the body follows §5 to §9.
+A **GDoc body** conforms to version 0.2 when the document that holds it conforms to the GDX Core Specification and every element of a known kind in the body follows §5 to §9.
 
 A **reader** conforms when it applies the reading rule (§3), keeps unknown kinds, Extensions and Qualifiers (§10), and follows §12 when it renders.
 
@@ -582,6 +583,8 @@ Each of these is well-formed GDX and breaks a GDoc rule:
 
 
 ## Appendix B — Revision History
+
+**v0.2.0 (2026-12-09).** A `list` MAY hold a `title` before its fields and entries (§5, §8.4, C5), the words that say what its entries are; it belongs to the list and is not a heading. A Markdown exporter writes it as a strong paragraph before the list and reports the change (§11). A body that conforms to 0.1 conforms to 0.2. The reserved "labelled lists" is named for what it meant, description lists (§13).
 
 **v0.1.0 (2026-12-02).** First draft. The format is built on GDX Core v0.34.0, which gave Node elements a valueless `N`, repeated kinds, REFs, @-edges, Qualifiers and Extensions, display formatting as an Extension and an edge's parent as its subject. It holds what Markdown parity needs and fields:
 
