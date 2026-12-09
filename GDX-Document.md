@@ -375,6 +375,7 @@ An Extension a reader does not know is ignored and kept. A Qualifier it does not
 | Bullet or numbered list | `list` of `entry`s; `_STR numbering : "decimal"`, and `_INT start` when it is not 1 |
 | Task list item | an `entry` with a `spec.gdx.doc:done` field |
 | (no Markdown form) | a `list`'s `title`: an exporter writes it as a paragraph of strong text just before the list, and reports the change; an importer reads that paragraph as a paragraph |
+| (no Markdown form) | a `field` other than a task's `done`: an exporter writes it where it sits as a paragraph, its label (or, without one, its predicate's own name) in strong text and then its values, `**Decision:** the 19th`, and reports the change; an importer reads that paragraph as a paragraph. The fields of a `list`, `table` or `media` go just before it |
 | Block quote | `quote`, holding content kinds |
 | Table | `table`, `row`, `cell`; the header row has `.BOOL header : true`; column alignment is not kept |
 | Hard line break | a `\n` in a run, in a `para` with `_BOOL preserve`; the paragraph's soft breaks become spaces |
@@ -389,7 +390,7 @@ What version 0.3 does not hold, and an importer turns into words:
 - a heading inside a block quote or a list item: a `para` with the heading's words;
 - a thematic break and a table's column alignment: dropped.
 
-For Markdown that uses only the table's constructs, exporting what was imported gives the same document up to what the dialect treats as equal. An exporter writes a body with pages as one file per page; written as one file, the pages' boundaries are lost. A GDoc body may hold what Markdown cannot say (a field other than `done`, an @-edge without an application's link form, an unknown kind); an exporter reports what it could not write rather than dropping it silently (§14).
+For Markdown that uses only the table's constructs, exporting what was imported gives the same document up to what the dialect treats as equal. An exporter writes a body with pages as one file per page; written as one file, the pages' boundaries are lost. A GDoc body may hold what Markdown cannot say (a field other than `done`, an @-edge without an application's link form, an unknown kind); an exporter reports what it could not write, or wrote as words only, rather than losing it silently (§14).
 
 
 ## 12. Security Considerations
@@ -603,7 +604,7 @@ Each of these is well-formed GDX and breaks a GDoc rule:
 
 ## Appendix B — Revision History
 
-**v0.3.0 (2026-12-09).** A `field` is a content kind: it sits anywhere among the content of a body, page, section, entry, quote or `N val`, where earlier versions had it before that content (§2, §5, §8.4, C1, C2, C6, C7). A field is read in the context where it sits and has no subject of its own, where earlier versions made it a statement about the element holding it; a predicate's definition may give it one, as `done` does (§8.3, §8.5). Fields in a paged body, a `list`, a `table` and a `media` element still come first. A body that conforms to 0.2 conforms to 0.3.
+**v0.3.0 (2026-12-09).** A `field` is a content kind: it sits anywhere among the content of a body, page, section, entry, quote or `N val`, where earlier versions had it before that content (§2, §5, §8.4, C1, C2, C6, C7). A field is read in the context where it sits and has no subject of its own, where earlier versions made it a statement about the element holding it; a predicate's definition may give it one, as `done` does (§8.3, §8.5). Fields in a paged body, a `list`, a `table` and a `media` element still come first. A Markdown exporter writes a field's words where it sits and reports the change (§11). A body that conforms to 0.2 conforms to 0.3.
 
 **v0.2.0 (2026-12-09).** A `list` MAY hold a `title` before its fields and entries (§5, §8.4, C5), the words that say what its entries are; it belongs to the list and is not a heading. A Markdown exporter writes it as a strong paragraph before the list and reports the change (§11). A body that conforms to 0.1 conforms to 0.2. The reserved "labelled lists" is named for what it meant, description lists (§13).
 
