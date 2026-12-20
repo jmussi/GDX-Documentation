@@ -1,7 +1,7 @@
 # GDX — Graph Data eXchange Specification
 
-- **Status:** Draft v0.34.0 (working draft, pre-1.0)
-- **Date:** 2026-11-30
+- **Status:** Draft v0.35.0 (working draft, pre-1.0)
+- **Date:** 2026-12-20
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -18,6 +18,7 @@ This is a pre-1.0 working draft. The specification is under active refinement; r
 
 | Version | Date       |
 |---------|------------|
+| v0.35.0 | 2026-12-20 |
 | v0.34.0 | 2026-11-30 |
 | v0.33.0 | 2026-11-02 |
 | v0.32.0 | 2026-10-20 |
@@ -237,7 +238,7 @@ The following roles, when in named-attribute position, MUST carry at least one o
 
 A **Node element** (§6.12) MUST carry a `Name`, wherever it appears; an `Id` or `Predicate` alone does not satisfy this. Under a Node parent the `Name` says what kind of element the child is (`section`, `para`), so a Node element without one has no kind.
 
-A **Template (`DEF…`) and a REL** at declaration position MUST additionally carry an `Id` (not merely a Name or Predicate): the `Id` is the token that `--type` and predicate tokens resolve to (§8.5.2), so a Template or REL without one cannot be a resolution target. A descriptive `Name` MAY accompany the `Id` but does not satisfy the resolvability requirement. (Migration note: a pre-existing Template or REL whose sole identifier was previously written in Name position is read under this model as carrying that identifier as its `Id`; see Appendix B, v0.26.0.)
+A **Template (`DEF…`) and a REL** at declaration position MUST additionally carry an `Id` (not merely a Name or Predicate): the `Id` is the token that `--type` and predicate tokens resolve to (§8.5.2), so a Template or REL without one cannot be a resolution target. A descriptive `Name` MAY accompany the `Id` but does not satisfy the resolvability requirement: a Template or REL with a Name and no `Id` is malformed, and is never read as though its Name were its `Id`.
 
 Elements appearing as members of a Set (§6.13) are in *positional* rather than named-attribute position. They are not required to carry identifiers; they identify themselves by position and value within the Set. Identifiers on Set members are valid and MAY be used when meaningful (for example, to identify individual Records within a Record Set).
 
@@ -765,7 +766,7 @@ All of the following are valid id values:
 
 The leading-digit relaxation is unambiguous because an Id token never appears in an open lexical position: it is always introduced by the `&` sigil, whether in field position (§4.1) or in a target literal (§4.2.6) — after `&`, or after the `@` of a `Base`, so the digit-start ambiguity with numeric literals that motivates the `NameStartChar` restriction (§4.4.1) cannot arise. Id tokens are opaque: they carry NO numeric interpretation and are compared by case-sensitive ordinal equality like every other identity field (§3.2). An all-digit Id is a token, not a number — `&01` and `&1` are distinct Ids.
 
-The digit-permissive start admits the two id idioms that plain identifiers exclude: sequential tokens (`&1`, `&2`, … for log entries and append-only records) and digit-leading GUID/UUID tokens (`&7f3a2b9c-…`). Named Ids serve semantic identities (named addresses, designated child records), and IRI/CURIE Ids serve globally-resolvable durable identities. The Id is the element's durable machine identity and its location-stable target (§3.1, §4.2.6, §4.4.5): it is what persistence and every link and reference bind to, and — for a root element (§4.4.5) — what an `@Base` target literal resolves to, on an @-edge or a REF (§4.2.6, §6.4). Because Id is durable identity and `Name` is descriptive, the two are independent registers: changing a `Name` renames an element without changing its identity, while changing an Id re-identifies it. Once an Id has been externally referenced or persisted, it SHOULD NOT be changed. Ids are NOT slot positions for Template-instance alignment, and the `Id` field is excluded from the universal claim rule (§8.2.3): alignment uses the `Name` field, and Ids are never Template-declared.
+The digit-permissive start admits the two id idioms that plain identifiers exclude: sequential tokens (`&1`, `&2`, … for log entries and append-only records) and digit-leading GUID/UUID tokens (`&7f3a2b9c-…`). Named Ids serve semantic identities (named addresses, designated child records), and IRI/CURIE Ids serve globally-resolvable durable identities. The Id is the element's durable machine identity and its location-stable target (§3.1, §4.2.6, §4.4.5): it is what persistence and every link and reference bind to, and — for a root element (§4.4.5) — what an `@Base` target literal resolves to, on an @-edge or a REF (§4.2.6, §6.4). Because Id is durable identity and `Name` is descriptive, the two are independent registers: changing a `Name` renames an element without changing its identity, while changing an Id re-identifies it. Once an Id has been externally referenced or persisted, it SHOULD NOT be changed. Ids are NOT slot positions for Template-instance alignment, and the `Id` field is excluded from the universal claim rule (§8.2.3): alignment uses the `Name` field. An Id on a Template's slot identifies that slot within the Template; it is never offered to the slot's instances (§8.2.3).
 
 #### 4.4.4 Identifier Length and Collisions
 
@@ -798,6 +799,7 @@ When an element carries an `Id` field, the Id value participates in a scope-loca
 Id scope is determined by the element's position in the document:
 
 - **Object-scoped.** An element whose nearest enclosing addressable container is an Object has its Id scoped within that Object. Two elements inside the same Object MUST NOT share an Id value.
+- **Template-scoped.** An element whose nearest enclosing addressable container is a Template (a slot, at any depth) has its Id scoped within that Template, as an element inside an Object is within the Object. Two slots of the same Template MUST NOT share an Id value.
 - **Document-scoped.** An element at transport-layer position — a direct child of a Package, Group, or document root — has its Id scoped within the document. Two elements at this level MUST NOT share an Id value.
 
 **Root ids and interior ids.** An Id on a **root-level element** (a document-root Object, REL, HEAD, or Template — §7.2) is a **root id**: it is document-scoped and identifies the element durably, independent of its position or any structural rename, and it is what an `@Base` target literal resolves to from any document (§4.2.6, §6.4.1). An Id on any non-root element (a Property, Record, Block-internal element, edge attribute, or an element nested inside an Object) is an **interior id** (equivalently, a child id): it identifies an interior element within its enclosing scope.
@@ -2419,7 +2421,7 @@ A Template MAY declare values for fields that the instance can also carry: the `
 
 The rule applies independently to each field. An instance MAY satisfy the rule for `Predicate` (case 3 — Template-supplied) while freely supplying its own `Resource` value where the Template declares no default (case 2 — free instance claim), with both outcomes being valid.
 
-**The `Id` field is excluded from the claim rule.** An Id is an instance-level addressing decision, never a Template claim. The exclusion is structural, not stylistic: Ids are scope-unique (§4.4.5) while a Template is a reusable shape, so a Template-declared Id would stamp a scope-unique value onto every instance of the shape — two instances of the same Template within one Object scope would materialize (§8.2.4) colliding Ids, producing a malformed document from conforming inputs. Templates MUST NOT declare an `Id` on a slot; instances freely carry Ids, which are invisible to schema validation (§8.2.1).
+**The `Id` field is excluded from the claim rule.** An Id is an addressing decision of the document it is written in, never a Template claim. A Template is an element like any other, so an Id on one of its slots is that slot's identity within the Template (Template-scoped, §4.4.5): other definitions MAY refer to the slot by it, as a REF reaches any interior id (§6.16), and it stays stable when the slot's Name changes. It is not a claim on the slot's instances: it is not reconciled with an instance's Id, not materialized onto the instance (§8.2.4), and not consulted during schema validation (§8.2.1). The exclusion is structural, not stylistic: Ids are scope-unique (§4.4.5) while a Template is a reusable shape, so a slot's Id offered to every instance would stamp a scope-unique value onto each — two instances of the same Template within one Object scope, or the members of a typed Set, would carry colliding Ids, producing a malformed document from conforming inputs — and would take the instance's own Id, which is what its references bind to. Instances freely carry Ids of their own. Whether a Template may, through vocabulary-defined metadata, offer its slot's Id to an instance in particular situations (for example a slot that occurs once in each instance, so that references to the instance's element survive a rename of the field) is not defined by this specification.
 
 The differing-claims case (the conflict row) MUST be reported as a Layer 2 non-conformance. Implementations MUST NOT silently prefer one side over the other.
 
@@ -3002,6 +3004,8 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Template alignment: instances whose Type claims resolve (by Template Id) and satisfy / fail the Template's declared slot structure (aligned by Name).
 - Resolution keys on Id: a `--type` token resolves against Template Ids, not Names — positive test (token matches a Template Id) and negative test (token matches only a Template's descriptive Name, which MUST NOT resolve). Same for `#predicate` against REL Ids.
 - Rename stability: a Template/REL whose descriptive Name changes while its Id is held fixed continues to resolve; a claim does not break under a Name change.
+- Template identity: a Template or REL with a Name and no `Id` is malformed (negative), and is not resolved by its Name.
+- Slot Ids: a Template whose slots carry Ids is well formed (positive); two slots of one Template sharing an Id are malformed (negative); an instance whose aligned child carries a different Id, or none, conforms, and materialization does not copy a slot's Id onto the instance (positive).
 - Resolution order: tests confirming the §8.5.2 default order is followed (local document first, then loaded vocabularies, then global IRI).
 - Resolution failure: tests confirming unresolved Type claims produce Layer 2 errors per §8.5.3.
 - Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's and makes an instance member's own claim non-conforming (§8.2.1).
@@ -3047,6 +3051,12 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 ## Appendix B — Detailed Revision History
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
+
+### v0.35.0 — A Template must carry an Id; a slot's Id is the Template's own
+
+**(89) A Template or REL with no `Id` is malformed; the Name-as-Id migration note is removed (§7.3, A.7).** §7.3 required a Template and a REL to carry an `Id`, and §8.5.2 resolves a claim on the Id, never the Name, yet the migration note from v0.26.0 read a Template whose sole identifier was in Name position as carrying it as its `Id`. Implementations followed the note and resolved such a Template by its Name, which the A.7 negative test forbids. The note is removed: a Template or REL with a Name and no `Id` is malformed and is never resolved by its Name. Migration: give each such declaration an `Id`, usually its former Name.
+
+**(90) A slot's `Id` identifies the slot within its Template; it is not a claim and is not offered to instances (§4.4.1, §4.4.5, §8.2.3, A.7).** §8.2.3 said Templates MUST NOT declare an `Id` on a slot, because a Template-declared Id stamped onto every instance would collide. That reason holds for offering the Id to instances, not for the Id itself. A Template is an element like any other, so an Id on its slot now means what an Id means anywhere: the slot's identity in the document it is written in, scoped within the Template (a new Template-scoped case in §4.4.5). Other definitions may refer to a slot by it, and it is stable across a rename of the slot. It is excluded from the claim rule as before: never reconciled with an instance's Id, never materialized, never consulted during validation. Whether vocabulary metadata may offer a slot's Id to instances in particular situations is left open. Migration: none for documents. An implementation that refused a slot's Id accepts it; one that reconciled or materialized it as a claim stops doing so.
 
 ### v0.34.0 — Node elements are semi-structured content
 

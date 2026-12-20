@@ -156,12 +156,12 @@ Indentation depth corresponds to nesting depth. An element at indent depth 1 is 
 A Compact Form document MAY contain multiple top-level elements, each at zero indentation. The boundary between top-level elements is the return to zero indentation:
 
 ```
-TDR Customer
+TDR &Customer
   S firstName
   S lastName
   I age
 
-REL gdx:knows
+REL &gdx:knows
   _L gdx:symmetric : true
 
 O alice --Customer
@@ -779,7 +779,7 @@ Standard:
 
 Compact:
 ```
-DEFOBJ Customer
+DEFOBJ &Customer
   S firstName
     _L gdx:required : true
   S email
@@ -788,7 +788,7 @@ DEFOBJ Customer
   I age
     _L gdx:optional : true
 
-REL gdx:knows
+REL &gdx:knows
   _L gdx:symmetric : true
 
 O alice --Customer
@@ -800,7 +800,7 @@ O alice --Customer
 
 Standard:
 ```
-<DEFOBJ Customer
+<DEFOBJ &Customer
     <S firstName
         <_L gdx:required : true>
     >
@@ -813,7 +813,7 @@ Standard:
     >
 >
 
-<REL gdx:knows
+<REL &gdx:knows
     <_L gdx:symmetric : true>
 >
 

@@ -151,7 +151,7 @@ This is why GDX is described as a "graph format with semantic alignment" — pre
 A Template declares the expected shape of conforming instances:
 
 ```
-<DEFOBJ Customer
+<DEFOBJ &Customer
     <STR firstName>
     <STR lastName>
     <INT age>
@@ -164,7 +164,7 @@ A Template declares the expected shape of conforming instances:
 >
 ```
 
-The Template `DEFOBJ Customer` declares that a Customer Object has `firstName`, `lastName`, and `age` fields. The instance Object `alice` claims `--Customer` (it conforms to the Customer Template). A validator checks that the instance has all the declared fields.
+The Template `DEFOBJ &Customer` declares that a Customer Object has `firstName`, `lastName`, and `age` fields. The instance Object `alice` claims `--Customer` (it conforms to the Customer Template). A validator checks that the instance has all the declared fields.
 
 Templates are themselves GDX. They use the same syntax as the data they describe. There's no separate schema language.
 
