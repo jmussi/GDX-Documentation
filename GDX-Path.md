@@ -1,8 +1,8 @@
 # GDX Path Expressions — Specification
 
-- **Status:** Draft v0.13 (companion to GDX Core Specification v0.34.0, working draft)
-- **Date:** 2026-11-30
-- **Companion to:** GDX Core Specification v0.34.0
+- **Status:** Draft v0.14 (companion to GDX Core Specification v0.35.0, working draft)
+- **Date:** 2026-12-20
+- **Companion to:** GDX Core Specification v0.35.0
 - **Authors:** Julian Mussi
 
 
@@ -480,8 +480,8 @@ The "Path" row of the conventional identifier-forms table is removed. Path-style
 
 The `Id` field is a location-stable in-document id mechanism, not a Template-slot alignment mechanism:
 
-- Ids are an opt-in named-id mechanism providing location-stable targets for elements that lack global identifiers. Ids play no role in Template-instance alignment, and (per Core Spec v0.22.0) the `Id` field is excluded from the universal claim rule — a Template MUST NOT declare an Id on a slot.
-- Core Spec §4.4.5 defines Id uniqueness: Ids MUST be unique within the enclosing Object's scope. Elements at transport-layer position (direct children of a Package, Group, or document root) MUST have Ids unique within the document.
+- Ids are an opt-in named-id mechanism providing location-stable targets for elements that lack global identifiers. Ids play no role in Template-instance alignment, and the `Id` field is excluded from the universal claim rule (Core Spec §8.2.3). An Id on a Template's slot identifies that slot within the Template; it is never offered to the slot's instances (Core Spec v0.35.0).
+- Core Spec §4.4.5 defines Id uniqueness: Ids MUST be unique within the nearest enclosing Object, Template, REL or HEAD. Elements at transport-layer position (direct children of a Package, Group, or document root) MUST have Ids unique within the document.
 - **The Id-token grammar is authored by the core, not by this document.** Core Spec §4.4.3 defines `IdToken` as a single grammar — an identifier token whose start set additionally admits a leading digit (`IdToken ::= (ALPHA | DIGIT | "_") NameContChar*`), superseding the former `SegmentName | DIGIT+` split. This admits sequential tokens (`&1`), named ids (`&shippingAddress`), and digit-leading GUID ids (`&7f3a2b9c-…`) under one rule. Id tokens carry no numeric interpretation and compare by ordinal equality (`&01` ≠ `&1`). The grammar blocks in §5 and §8.4 reference the core grammar; this specification no longer originates the `IdToken` production.
 
 ### 8.4 Target Literals (Core Spec §4.2.6)

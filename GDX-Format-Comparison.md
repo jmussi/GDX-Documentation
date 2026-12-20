@@ -157,7 +157,7 @@ For systems that have established local naming conventions and want to add seman
 **GDX (schema and instance in one document):**
 
 ```
-<DEFREC Customer
+<DEFREC &Customer
     <STR firstName
         <_BOOL required : true>
     >
