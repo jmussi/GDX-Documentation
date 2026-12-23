@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Set prefixes follow Core Specification v0.36.0 (Grammar v0.20): a REF to a Set, `%[STR*]`, highlights as a prefix, and so does a Set of REFs to Node elements, `%N*`. The brackets take the new scopes `punctuation.definition.set-target.begin.gdx` and `.end.gdx`. `HEAD`, `DEFHEAD`, `@HEAD` and `%HEAD` now highlight as prefixes.
 - Node family follows Core Specification v0.34.0 (Grammar v0.19): a bare `N` (and `%N`) highlights as a prefix, and `NREC`/`NR` no longer do. `NSTR` … `NBYTE` and their minified forms are unchanged. Node prefixes take no Set suffix, so `N*`, `NSTR*` and the like no longer highlight as prefixes.
 
 ## 0.2.0

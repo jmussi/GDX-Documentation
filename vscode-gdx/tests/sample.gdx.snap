@@ -475,22 +475,85 @@
 #                     ^ source.gdx keyword.operator.reference.gdx
 #                      ^^^^^^^^^^^ source.gdx variable.other.reference.gdx
 #                                 ^ source.gdx punctuation.definition.element.end.gdx
->    <%STR* names : @alice$/nicknames>
+>    <%[STR*] names : @alice$/nicknames>
+#^^^^ source.gdx
+#    ^ source.gdx punctuation.definition.element.begin.gdx
+#     ^ source.gdx keyword.operator.ref.gdx
+#      ^ source.gdx punctuation.definition.set-target.begin.gdx
+#       ^^^ source.gdx storage.type.prefix.gdx
+#          ^ source.gdx keyword.operator.set.gdx
+#           ^ source.gdx punctuation.definition.set-target.end.gdx
+#            ^ source.gdx
+#             ^^^^^ source.gdx variable.other.identifier.gdx
+#                  ^ source.gdx
+#                   ^ source.gdx punctuation.separator.resource.gdx
+#                    ^ source.gdx
+#                     ^ source.gdx keyword.operator.reference.gdx
+#                      ^^^^^ source.gdx variable.other.reference.gdx
+#                           ^ source.gdx keyword.operator.path.gdx
+#                            ^^^^^^^^^^ source.gdx variable.other.path.gdx
+#                                      ^ source.gdx punctuation.definition.element.end.gdx
+>    <%OBJ* people
 #^^^^ source.gdx
 #    ^ source.gdx punctuation.definition.element.begin.gdx
 #     ^ source.gdx keyword.operator.ref.gdx
 #      ^^^ source.gdx storage.type.prefix.gdx
 #         ^ source.gdx keyword.operator.set.gdx
 #          ^ source.gdx
-#           ^^^^^ source.gdx variable.other.identifier.gdx
-#                ^ source.gdx
-#                 ^ source.gdx punctuation.separator.resource.gdx
-#                  ^ source.gdx
-#                   ^ source.gdx keyword.operator.reference.gdx
-#                    ^^^^^ source.gdx variable.other.reference.gdx
-#                         ^ source.gdx keyword.operator.path.gdx
-#                          ^^^^^^^^^^ source.gdx variable.other.path.gdx
-#                                    ^ source.gdx punctuation.definition.element.end.gdx
+#           ^^^^^^ source.gdx variable.other.identifier.gdx
+>        <%OBJ : @alice>
+#^^^^^^^^ source.gdx
+#        ^ source.gdx punctuation.definition.element.begin.gdx
+#         ^ source.gdx keyword.operator.ref.gdx
+#          ^^^ source.gdx storage.type.prefix.gdx
+#             ^ source.gdx
+#              ^ source.gdx punctuation.separator.resource.gdx
+#               ^ source.gdx
+#                ^ source.gdx keyword.operator.reference.gdx
+#                 ^^^^^ source.gdx variable.other.reference.gdx
+#                      ^ source.gdx punctuation.definition.element.end.gdx
+>        <%OBJ : @bob>
+#^^^^^^^^ source.gdx
+#        ^ source.gdx punctuation.definition.element.begin.gdx
+#         ^ source.gdx keyword.operator.ref.gdx
+#          ^^^ source.gdx storage.type.prefix.gdx
+#             ^ source.gdx
+#              ^ source.gdx punctuation.separator.resource.gdx
+#               ^ source.gdx
+#                ^ source.gdx keyword.operator.reference.gdx
+#                 ^^^ source.gdx variable.other.reference.gdx
+#                    ^ source.gdx punctuation.definition.element.end.gdx
+>    >
+#^^^^ source.gdx
+#    ^ source.gdx punctuation.definition.element.end.gdx
+>    <@OBJ* #knows contacts
+#^^^^ source.gdx
+#    ^ source.gdx punctuation.definition.element.begin.gdx
+#     ^ source.gdx keyword.operator.edge.gdx
+#      ^^^ source.gdx storage.type.prefix.gdx
+#         ^ source.gdx keyword.operator.set.gdx
+#          ^ source.gdx
+#           ^ source.gdx keyword.operator.sigil.predicate.gdx
+#            ^^^^^ source.gdx entity.other.attribute-name.predicate.gdx
+#                 ^ source.gdx
+#                  ^^^^^^^^ source.gdx variable.other.identifier.gdx
+>        <@OBJ #knows : @bob>
+#^^^^^^^^ source.gdx
+#        ^ source.gdx punctuation.definition.element.begin.gdx
+#         ^ source.gdx keyword.operator.edge.gdx
+#          ^^^ source.gdx storage.type.prefix.gdx
+#             ^ source.gdx
+#              ^ source.gdx keyword.operator.sigil.predicate.gdx
+#               ^^^^^ source.gdx entity.other.attribute-name.predicate.gdx
+#                    ^ source.gdx
+#                     ^ source.gdx punctuation.separator.resource.gdx
+#                      ^ source.gdx
+#                       ^ source.gdx keyword.operator.reference.gdx
+#                        ^^^ source.gdx variable.other.reference.gdx
+#                           ^ source.gdx punctuation.definition.element.end.gdx
+>    >
+#^^^^ source.gdx
+#    ^ source.gdx punctuation.definition.element.end.gdx
 >>
 #^ source.gdx punctuation.definition.element.end.gdx
 >

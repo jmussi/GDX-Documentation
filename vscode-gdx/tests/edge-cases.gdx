@@ -8,6 +8,11 @@
         line two, still the same string with a > inside">
     <STR badescape : "\q is not a valid escape">
     <I I : 42>
+    <%[%OBJ*] ref-to-set-of-refs : @x&y>
+    <%[STR*]* set-of-refs-to-sets>
+    <%N* set-of-node-refs>
+    <N* node-set-malformed>
+    <%[STR] brackets-need-a-set : @x&y>
     <R r>
     <REM structured-annotation
         <STR note : "REM children are part of the comment">

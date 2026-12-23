@@ -1,8 +1,8 @@
 # GDX Path Expressions — Specification
 
-- **Status:** Draft v0.14 (companion to GDX Core Specification v0.35.0, working draft)
-- **Date:** 2026-12-20
-- **Companion to:** GDX Core Specification v0.35.0
+- **Status:** Draft v0.15 (companion to GDX Core Specification v0.36.0, working draft)
+- **Date:** 2026-12-23
+- **Companion to:** GDX Core Specification v0.36.0
 - **Authors:** Julian Mussi
 
 
@@ -521,6 +521,7 @@ Core Spec §8.2 is amended with an explicit alignment rule: an instance child sa
 - `%STR`, `%INT`, `%FLOAT`, `%BOOL`, `%BYTE` to value Properties — resolvable when the path or id terminal is a value Property of the corresponding value-kind. (Distinct from references to Objects of those names, which is not a legal composition; `%STR` to an Object resolves to "non-matching role" and yields an unresolved reference.)
 - `%N`, `%NSTR`, `%NINT`, `%NFLOAT`, `%NBOOL`, `%NBYTE` — resolvable when the path or id terminal is a Node element of the corresponding value-kind (`%N`: a Node element with no value; Core Spec §6.12). Node elements are reached by path through their parents (§10.1, §4.5) or by Id.
 - `%@OBJ`, `%@REL` — resolvable when the path or id terminal is an @-edge of the corresponding family. The @-edge MUST carry identity (Core Spec §6.4 axiom E6) to be id-addressable; path-addressable edges are reached by NameSegment/PredicateSegment/OrdinalSegment traversal from a globally-addressable element.
+- `%[STR*]`, `%[@OBJ*]`, `%[%OBJ*]` and the other bracketed forms — resolvable when the path or id terminal is a Set whose prefix is the one in the brackets (Core Spec §6.13.3, §6.16). A path may step through any Set to a member; a member of a Set of @-edges is a `%@OBJ`, `%@REL` or `%@HEAD` target, and a member of a Set of REFs is a REF and so no target at all (Core Spec §6.16 R6).
 
 Parent-context restrictions on where `%KIND` references may appear (Core Spec §7.1) are unchanged. Only the addressability of the **target** expands; the rules for where a reference element may sit in its parent's children are governed by the existing composition matrix.
 
