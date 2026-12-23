@@ -269,7 +269,7 @@ A Qualifier may carry a Type claim, as a Property may. Use one when the value-ki
 >
 ```
 
-The Template named by the claim is a `DEFSTR`, and its value constraints apply to the Qualifier's value (Core Spec §6.9).
+The Template named by the claim is a `DEFSTR`, and its value constraints apply to the Qualifier's value (Core Spec §6.9). An Extension takes a claim the same way: `<_STR acme:reviewedOn : "2026-12-23" --gdx:date>`.
 
 ## 9. Schema Definition and Materialization
 
@@ -366,7 +366,7 @@ A common case for VAL is when an entity has multiple equivalent representations 
 
 Each VAL names the representation slot (`lab`, `rgb`); each Object occupant is itself a structured entity. The slot identifies which representation the value provides; the occupant carries the structured content. Each representation is addressable as a slot of `colorReading`, by path (`<%VAL v : @readings/swatch-17$/lab>`) or by an Id on the VAL. What the slot holds is content: a reference reaches the representation as a whole, never a number inside it (Core Spec §6.11 axiom 7). If other elements need to point at `l` or `r`, write the representation as a Record, `<REC lab …>`.
 
-The same rule makes a VAL the form for a recorded copy. Copies of one entity may carry the same Ids in one Object, and the edges in a copy state nothing about the present, so they need not resolve:
+The same rule makes a VAL the form for a recorded copy. Copies of one entity may carry the same Ids in one Object, and the edges in a copy state nothing about the present. Nothing in a copy has to resolve: it may come from another system, or refer to something since removed:
 
 ```
 <OBJ &log/81
