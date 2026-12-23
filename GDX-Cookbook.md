@@ -18,7 +18,7 @@ Every example is a complete GDX document: its top-level elements are root-eligib
 
 ## Status of This Document
 
-This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92). Pattern 10 gains a list of values of different kinds (`VAL*`, entry 97). Pattern 11 no longer reaches inside a VAL, whose value is content (entry 98), and shows recorded copies.
+This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92). Pattern 10 gains a list of values of different kinds (`VAL*`, entry 97). Pattern 11 no longer reaches inside a VAL, whose value is content (entry 98), and shows recorded copies. Pattern 8 shows typed Qualifiers (entry 99).
 
 The paragraphs below describe earlier revisions and are retained as written.
 
@@ -260,6 +260,17 @@ Qualifiers attach metadata to a Property without changing its value.
 
 Qualifiers refine the meaning of their parent and travel with the data. A consumer reading the temperature should consider the unit Qualifier when interpreting the value.
 
+A Qualifier may carry a Type claim, as a Property may. Use one when the value-kind does not say what the value is, as with a date:
+
+```
+<FLOAT price : 19.99
+    <.STR currency : "USD" --gdx:currencyCode>
+    <.STR asOf : "2026-12-23" --gdx:date>
+>
+```
+
+The Template named by the claim is a `DEFSTR`, and its value constraints apply to the Qualifier's value (Core Spec §6.9).
+
 ## 9. Schema Definition and Materialization
 
 Templates define the shape; instances claim them with `--type`. The Template may declare values for slot metadata (Predicate, default Resource) that the instance is silent about; those values are logically present on the instance via §8.2.3 of the Core Specification.
@@ -355,7 +366,7 @@ A common case for VAL is when an entity has multiple equivalent representations 
 
 Each VAL names the representation slot (`lab`, `rgb`); each Object occupant is itself a structured entity. The slot identifies which representation the value provides; the occupant carries the structured content. Each representation is addressable as a slot of `colorReading`, by path (`<%VAL v : @readings/swatch-17$/lab>`) or by an Id on the VAL. What the slot holds is content: a reference reaches the representation as a whole, never a number inside it (Core Spec §6.11 axiom 7). If other elements need to point at `l` or `r`, write the representation as a Record, `<REC lab …>`.
 
-The same rule makes a VAL the form for a recorded copy. Copies of one entity may carry the same Ids in one Object, and the edges in a copy state nothing about the present:
+The same rule makes a VAL the form for a recorded copy. Copies of one entity may carry the same Ids in one Object, and the edges in a copy state nothing about the present, so they need not resolve:
 
 ```
 <OBJ &log/81

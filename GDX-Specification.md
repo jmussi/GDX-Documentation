@@ -1375,6 +1375,8 @@ When an @-edge's target cannot be resolved:
 - The error MUST identify the unresolved target and the @-edge that carries it.
 - Validation of the rest of the document continues; unresolved targets do not halt validation.
 
+**A recorded edge need not resolve.** An @-edge in the content of a VAL (§6.11 axiom 7) is recorded, not asserted (§6.4 E7), so it makes no claim that its target exists now. A target that cannot be resolved there, or that resolves to an entity of another role, is not a non-conformance; a validator MAY note it. The edge must still be well-formed (Layer 1). A REF in the content is checked like any other REF.
+
 A resolution failure means the named target does not exist in any resolvable scope. The unresolved target does not become a placeholder, virtual entity, or tombstone — the data is exactly what was authored, and the validator's report indicates that the target does not resolve. Applications that want placeholder behavior must construct it at the application layer.
 
 Implementations MAY support modes where unresolved targets are treated as warnings rather than errors, useful for ingesting partial data sets or for documents that intentionally point at targets in other systems. When such modes are supported, the strict mode (errors on unresolved targets) SHOULD remain the default.
@@ -1524,6 +1526,17 @@ Qualifier is best understood by contrast with Extension (§6.10). Both attach to
 >
 ```
 
+**Typed Qualifiers.** A Qualifier MAY carry a Type claim naming the Property Template of its value-kind, as a Property does (§8.2.2, §8.3). The claim says what the Qualifier's value is, which the value-kind alone often cannot: GDX has no date literal, so a date is a string typed as one.
+
+```
+<FLOAT price : 19.99
+    <.STR currency : "USD" --gdx:currencyCode>
+    <.STR asOf : "2026-12-23" --gdx:date>
+>
+```
+
+The claim types the value. The Template's value constraints and value default apply to it; the Template's child slots do not, because a Qualifier's only children are Extensions and Annotations. A Set of Qualifiers claims for its members, as any Set does (§6.13.2): `<.STR* holidays --gdx:date>`. A Template declares a typed Qualifier slot by writing the claim on the slot (`<.STR asOf --gdx:date>`), and the claim rule (§8.2.3) reconciles it with the instance's.
+
 ### 6.10 Extension — `_`
 
 An Extension is an **adjunct statement** — a vocabulary-defined assertion attached to an element that a consumer may interpret and act upon, but on which the element does not depend for its identity, value, or validity. Unlike `--type` and `Predicate`, which are *constitutive* (claims the element makes about what it is and how it relates), an Extension is *adjunct*: offered alongside the element rather than part of it. The element is complete without the Extension; a consumer that understands the Extension's vocabulary may act on the statement, while one that does not ignores it harmlessly. This adjunct property is what allows multiple vocabularies to coexist on the same element — each consumer reads its own slice and ignores the rest.
@@ -1657,7 +1670,7 @@ Here the VAL `nameSlot` carries `#gdx:legalName` — the slot's alignment in `pe
 
     - *Not addressable from outside.* A target literal, by Id or by path, resolves to an element in the content only when the literal is itself written in that content (§4.2.6). From anywhere else the VAL is the target, as a whole (`%VAL`).
     - *Ids are its own.* Ids in the content are compared only with each other (§4.4.5).
-    - *Nothing in it is stated.* An @-edge in the content is recorded, not asserted (§6.4 E7). A REL held there, as the Body of a HEAD, declares no predicate for the document.
+    - *Nothing in it is stated.* An @-edge in the content is recorded, not asserted (§6.4 E7), and its target need not resolve (§6.4.1). A REL held there, as the Body of a HEAD, declares no predicate for the document.
 
     References written in the content still point outward: they resolve within the content first and then as they would in the VAL's place (§4.4.5). The VAL's own Qualifiers, Extensions and Annotations describe the slot and are not content. A value that other elements need to reach into is a Record or a Property, not a VAL.
 
@@ -2575,6 +2588,7 @@ A `--type` token MUST resolve to a Template whose base role matches the instance
 - A `BYTE`/`B` instance may claim `DEFBYTE` only.
 - A `REC`/`R` instance may claim `DEFREC` only.
 - An `OBJ`/`O` instance may claim `DEFOBJ` only.
+- A Qualifier claims the Property Template of its value-kind, by the Property row above: `.STR`/`.S` may claim `DEFSTR` only, `.INT`/`.I` `DEFINT` only, `.FLOAT`/`.F` `DEFFLOAT` only, `.BOOL`/`.L` `DEFBOOL` only, `.BYTE`/`.B` `DEFBYTE` only. The claim types the value: only the Template's value constraints and value default apply (§6.9).
 - A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of @-edges, of REFs or of VALs may claim none, because no Template has an @-edge, a REF or a VAL as its base role (§6.13.3, §6.13.4).
 - A scalar Node element claims the Property Template of its value-kind, by the Property row above: `NSTR`/`NS` may claim `DEFSTR` only, `NINT`/`NI` `DEFINT` only, `NFLOAT`/`NF` `DEFFLOAT` only, `NBOOL`/`NL` `DEFBOOL` only, `NBYTE`/`NB` `DEFBYTE` only. The claim types the value, as a Property's does (§8.3): only the Template's value constraints and value default apply. Its child slots are neither checked against the element's children nor materialised onto it, and take no part in the claim rule (§8.2.3). An `N` carries no claim (§6.12).
 
@@ -2653,13 +2667,13 @@ A typical Property Template uses Extensions to express constraints:
 <STR contact : "alice@example.com" --gdx:email>
 ```
 
-A scalar Node element claims a Property Template the same way (§8.2.2), which is how a value inside semi-structured content declares what it holds: `<NSTR code : "{\"a\": 1}" --gdx:json>`.
+A scalar Node element claims a Property Template the same way (§8.2.2), which is how a value inside semi-structured content declares what it holds: `<NSTR code : "{\"a\": 1}" --gdx:json>`. So does a Qualifier (§6.9): `<.STR asOf : "2026-12-23" --gdx:date>`.
 
 The same pattern serves several common needs: width-bounded numerics (`<DEFINT &gdx:i8>` with min/max constraints), format-bounded strings (patterns, length limits), semantic interpretation (a `gdx:csv` Template signaling structured string content), and domain typing (a `gdx:uuid` Template constraining a string to UUID format). The constraint vocabulary on the Template determines what each Template means.
 
 The interpretation rules are carried by Extensions on the Template. The Extension vocabulary is application-extensible; the GDX Common Vocabulary defines a base set (§8.6).
 
-The specific identifiers used in examples (`gdx:email`, `gdx:i8`, `gdx:csv`, `gdx:uuid`) are illustrative. Whether these specific Templates exist, and what their constraints are, is a vocabulary concern, not a core specification concern. The patterns are general; their realization in any particular vocabulary is documented by that vocabulary.
+The specific identifiers used in examples (`gdx:email`, `gdx:i8`, `gdx:csv`, `gdx:uuid`, `gdx:date`, `gdx:currencyCode`) are illustrative. Whether these specific Templates exist, and what their constraints are, is a vocabulary concern, not a core specification concern. The patterns are general; their realization in any particular vocabulary is documented by that vocabulary.
 
 ### 8.4 Constraint Extensions
 
@@ -3049,7 +3063,7 @@ This subsection is the authoritative normative statement of GDX's layered confor
 
 **Layer 3 — Constraint Conformance** addresses whether instance values satisfy the constraints expressed by a particular constraint vocabulary. Covers the Constraint Extensions of §8.4 (XSD, JSON Schema, the GDX Common Vocabulary, or any other). Owned by the constraint vocabulary, not by GDX. Decidable only by a consumer that understands the vocabulary's constraint identifiers. A document MAY be Layer 3-conforming with respect to one vocabulary and Layer 3-non-conforming with respect to another; the verdicts are independent and vocabulary-relative.
 
-A document is **fully conforming** at Layer 1 + Layer 2 if it is representation-conforming and structurally conforming with respect to all Templates claimed via `--type` and all @-Edge/REF targets it carries. A document with no Type claims and no unresolved targets is fully conforming at Layer 1 + Layer 2 if it is representation-conforming. **Layer 3 conformance is always vocabulary-qualified**: a document is "Layer 3-conforming with respect to vocabulary V" when consumed by a V-aware consumer that finds no constraint violations. Claims of Layer 3 conformance MUST name the vocabulary against which the claim is made.
+A document is **fully conforming** at Layer 1 + Layer 2 if it is representation-conforming and structurally conforming with respect to all Templates claimed via `--type` and all @-Edge/REF targets it carries (an @-edge in the content of a VAL excepted, §6.4.1). A document with no Type claims and no unresolved targets is fully conforming at Layer 1 + Layer 2 if it is representation-conforming. **Layer 3 conformance is always vocabulary-qualified**: a document is "Layer 3-conforming with respect to vocabulary V" when consumed by a V-aware consumer that finds no constraint violations. Claims of Layer 3 conformance MUST name the vocabulary against which the claim is made.
 
 The layers are independent: a document may be Layer 1-conforming but Layer 2-non-conforming (well-formed but not satisfying its Template's structure, or carrying an unresolved target), and Layer 2-conforming but Layer 3-non-conforming for one vocabulary while Layer 3-conforming for another (same data; one vocabulary's constraints pass, another's fail). A conforming implementation MUST report and handle these verdicts distinctly; it MUST NOT collapse them into a single valid/invalid answer.
 
@@ -3101,7 +3115,7 @@ A parser MAY additionally implement structural conformance (Layer 2), constraint
 
 A document is **representation-conforming** if a representation-conforming parser accepts it without error.
 
-A document is **structurally conforming** (Layer 2) with respect to a set of Templates if, for every element carrying a Type claim resolvable to one of those Templates, the element's children align to the Template's declared slots (§8.1–§8.3), and if every @-Edge and REF target it carries resolves (§6.4.1, §6.16). This claim is vocabulary-independent: it is decidable by any consumer that can resolve Templates and targets, without loading any constraint vocabulary.
+A document is **structurally conforming** (Layer 2) with respect to a set of Templates if, for every element carrying a Type claim resolvable to one of those Templates, the element's children align to the Template's declared slots (§8.1–§8.3), and if every @-Edge and REF target it carries resolves (§6.4.1, §6.16), an @-edge in the content of a VAL excepted (§6.4.1). This claim is vocabulary-independent: it is decidable by any consumer that can resolve Templates and targets, without loading any constraint vocabulary.
 
 A document MAY separately claim **constraint conformance** (Layer 3) with respect to one or more constraint vocabularies. A document is constraint-conforming with respect to vocabulary V if a V-aware consumer finds no violations of V's Constraint Extensions (§8.4) on the document. This claim is always vocabulary-qualified, per A.1: a bare "constraint-conforming" claim naming no vocabulary is not well-formed, since a document may be constraint-conforming for one vocabulary and non-conforming for another.
 
@@ -3166,7 +3180,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Set member rules: positive tests for homogeneous Set members; negative tests for heterogeneous members where applicable.
 - Sets of @-edges and REFs: `@OBJ*`, `@REL*`, `@HEAD*`, `%OBJ*`, `%DEFOBJ*`, `%@OBJ*`, `%N*` and `%[STR*]*` with matching members and empty (positive); a `%STR*` or `@OBJ*` carrying a Resource, an `@OBJ` in a `REC*`, an `@REL` in an `@OBJ*`, and a member REF of another prefix (negative).
 - Sets of VALs: a `VAL*` with occupants of different kinds, of one kind, holding Sets, and empty (positive); a `VAL*` carrying a Resource, a member that is not a VAL, a member VAL with no occupant or two, a VAL in any other Set, a `VAL*` with a Type claim (Layer 2), and `FLOAT**` (negative).
-- VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements.
+- VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements; an edge in the content whose target does not resolve (conforming), and a REF there whose target does not (Layer 2 error).
 - Bracketed REFs: `%[STR*]`, `%[VAL*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
 - Typed Sets: a typed Set with untyped members and an untyped Set with members of different types (positive); a typed Set with a member carrying its own claim, matching or not (negative, §7.2 rule 6a).
 - Node elements: positive tests for each child role the Node row admits (Node element, @-edge, REF, Qualifier, Extension, Annotation) under `N` and each scalar Node form, and for structured content below an @-edge inside a Node element; negative tests for a Property, Record, Set, Block or VAL directly under a Node element, a Node element without a `Name`, an `N` with a Type claim, `NREC`, `NR`, the Node Set forms, and `NN`, `.N`, `_N`, `@N`, `DEFN`.
@@ -3188,6 +3202,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Resolution order: tests confirming the §8.5.2 default order is followed (local document first, then loaded vocabularies, then global IRI).
 - Resolution failure: tests confirming unresolved Type claims produce Layer 2 errors per §8.5.3.
 - Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's and makes an instance member's own claim non-conforming (§8.2.1).
+- Typed Qualifiers: a `.STR` claiming a `DEFSTR`, a `.STR*` whose claim types its members, and a Template slot `<.STR asOf --x:date>` whose claim reconciles with the instance's (positive); a `.STR` claiming a `DEFINT` or a `DEFREC` (Layer 2); a claimed Template's child slots neither checked against a Qualifier nor materialized onto it.
 - Validator modes: strict and lenient mode behavior on the same input documents.
 - Error accumulation: validator returns multiple errors from a single pass (per §8.5.4).
 - @-Edge target resolution: tests confirming §6.4.1 behavior for resolved and unresolved `@OBJ`/`@REL` targets, including role-mismatch detection (an `@OBJ` resolving to a REL is unresolved).
@@ -3231,7 +3246,7 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
 
-### v0.36.0 — Sets of @-edges, of REFs and of VALs; a rule for reading prefixes
+### v0.36.0 — Sets of @-edges, of REFs and of VALs; a rule for reading prefixes; VAL content; typed Qualifiers
 
 **(91) `@OBJ*`, `@REL*` and `@HEAD*` are Sets of @-edges (§5.2, §5.3.1, §5.3.2, §6.4 E5 and E7, §6.13.3 new, §7.1, §7.2 rules 6, 13 and 14a, §8.2.1, §8.2.2, A.7).** Since v0.13.0 these forms were malformed, on the ground that each @-edge is a single graph statement and that several edges are siblings, a collection being recovered by filtering the parent's children. The first part does not exclude a Set: a Set does not merge its members, and each remains its own statement. The second part loses what a Set is for: siblings cannot state that a collection is present and empty, cannot be declared as one Template slot, and cannot carry a Qualifier or an Id for the collection. The ban also invited a workaround, edges placed directly in a `REC*`, which rule 6 does not allow. The Set row of the matrix admits @-edges, and rule 14a is reversed.
 
@@ -3251,9 +3266,11 @@ This appendix records the per-revision change descriptions accumulated during th
 
 **(97) `VAL*` is a Set of values that need not be of one kind (§5.3.1, §5.5, §6.11 axioms 5 and 6, §6.13, §6.13.4 new, §7.1, §7.2 rules 6 and 13, §8.2.1, §8.2.2, A.5, A.7).** v0.12.0 refused `VAL*` because a Set of `X`-typed values is written `X*` directly. That holds only when every value is of one kind. A list of mixed kinds (call arguments, a tuple, a JSON array) and a list of lists had no form except a `REC*` in which each Record exists to hold one VAL. The Set row of the matrix admits VAL, and by rule 6 only in a `VAL*`. `%[VAL*]` follows. `X*` stays the recommended form for values of one kind. *Alternative considered:* making `X*` mandatory there. Rejected: whether a list is well-formed would then depend on which values it holds at the time, and a list with room for several kinds would have to change its prefix when it holds one.
 
-**(98) What a VAL holds is content (§3.2, §4.2.6, §4.4.5, §6.4 E7, §6.11 axiom 7 new, §6.13.3, §6.16 R5, §10.2, A.7).** A VAL's occupant is read as a literal is: the slot's one value. The text said otherwise in four places. References by Id and by path reached into it. The occupant's own Id belonged to the host's scope, so two recorded copies of one entity in one Object collided. An edge that occupied a VAL was a statement of the VAL's parent. An edge deeper in the content was a live statement of the document, so an audit record of a past relationship asserted it. Axiom 7 states the principle, and the Id, target and edge rules follow it. This is why an Object in a VAL is not nesting (axiom 5), and it replaces the transparency of VAL that (87) wrote into E7 and the embedded-Object scope of (52). *Alternative considered:* keeping the content addressable by path only. Rejected: a path into a value ties the reference to the inside of something that is replaced as a whole.
+**(98) What a VAL holds is content (§3.2, §4.2.6, §4.4.5, §6.4 E7, §6.4.1, §6.11 axiom 7 new, §6.13.3, §6.16 R5, §10.2, A.1, A.4, A.7).** A VAL's occupant is read as a literal is: the slot's one value. The text said otherwise in four places. References by Id and by path reached into it. The occupant's own Id belonged to the host's scope, so two recorded copies of one entity in one Object collided. An edge that occupied a VAL was a statement of the VAL's parent. An edge deeper in the content was a live statement of the document, so an audit record of a past relationship asserted it. Axiom 7 states the principle, and the Id, target and edge rules follow it. Nor does a recorded edge have to resolve (§6.4.1): a record of the past does not become non-conforming when its target is later removed. This is why an Object in a VAL is not nesting (axiom 5), and it replaces the transparency of VAL that (87) wrote into E7 and the embedded-Object scope of (52). *Alternative considered:* keeping the content addressable by path only. Rejected: a path into a value ties the reference to the inside of something that is replaced as a whole.
 
 *Migration:* a reference from outside into a VAL's content no longer resolves; target the VAL, or write the value as a Record. An edge that occupies a VAL and is meant as a statement becomes a child of the VAL's parent.
+
+**(99) A Qualifier may carry a Type claim (§6.9, §8.2.2, §8.3, A.7).** Nothing forbade it: the Type field and the grammar admit a claim on any element. But §8.2.2, which lists which prefix may claim which Template, named the Properties and, since (88), the scalar Node elements, and said nothing of `.STR` and the other Qualifiers, so whether a claim there was conforming was left to the reader. It is, by the Property row. The need is plainest for dates, which are strings in GDX and are told from other strings only by their type. As for a scalar Node element, the claim types the value and the Template's child slots take no part. No grammar change; no document changes meaning.
 
 ### v0.35.0 — A Template must carry an Id; a slot's Id is the Template's own
 
