@@ -2848,12 +2848,12 @@ A Package whose Objects each travel with header metadata of their own. Each one 
     <HEAD &acme:customers/alice
         <INT revision : 3>
         <STR status : "approved">
-        <OBJ <STR name : "Alice">>
+        <OBJ customer <STR name : "Alice">>
     >
     <HEAD &acme:customers/bob
         <INT revision : 1>
         <STR status : "draft">
-        <OBJ <STR name : "Bob">>
+        <OBJ customer <STR name : "Bob">>
     >
 >
 ```
