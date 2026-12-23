@@ -39,7 +39,7 @@ TextMate grammars are regex-based approximations; this one is deliberately lenie
 
 - **Int vs. float discrimination is contextual in GDX** — a bare `5` under a `FLOAT` prefix is a float, but the grammar scopes all bare integers as `constant.numeric.integer`.
 - **Single-letter booleans over-match** — `t`/`f` surrounded by whitespace are scoped as booleans even in identity position (e.g. an identifier actually named `t`).
-- **The composition matrix is not enforced** — semantically malformed compositions such as `@REC`, `OBJ*`, or `VAL*` still highlight (the closed vocabulary itself *is* enforced; unknown tokens are flagged).
+- **The composition matrix is not enforced** — semantically malformed compositions such as `@REC` or `OBJ*` still highlight (the closed vocabulary itself *is* enforced; unknown tokens are flagged).
 - **No comment toggling** — GDX has no lexical comment syntax (comments are `REM` elements in the data model), so `Ctrl+/` is intentionally unbound.
 - **No validation, navigation, or completion** — sigil-whitespace rules (§8), reference resolution, template conformance, etc. require a language server, which is out of scope for this extension.
 

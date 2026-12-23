@@ -1047,7 +1047,7 @@ The `*` suffix marks an element as a Set: a multi-valued collection whose member
 
 The Set's value-kind is "collection of base-instances," distinct from the base's single-valued instance form. A `STR*` element holds multiple strings; an individual `STR` element holds one string.
 
-The `*` suffix composes with value primitives (`STR*`, `INT*`, `FLOAT*`, `BOOL*`, `BYTE*`) and with the Record structural role (`REC*`). It does not compose with Object or HEAD: a data element does not nest them (§7.2 rules 2 and 2a), so there is no place for a Set of them to stand. Several Objects or HEADs stand side by side at the document root or as the payload of a Package or Group (§9); a data element that needs a list of them holds a Set of REFs (`%OBJ*`, `%HEAD*`) or a Set of @-edges (`@OBJ*`, `@HEAD*`).
+The `*` suffix composes with value primitives (`STR*`, `INT*`, `FLOAT*`, `BOOL*`, `BYTE*`), with the Record structural role (`REC*`), and with VAL (`VAL*`, a Set whose members may hold values of different kinds, §6.13.4). It does not compose with Object or HEAD: a data element does not nest them (§7.2 rules 2 and 2a), so there is no place for a Set of them to stand. Several Objects or HEADs stand side by side at the document root or as the payload of a Package or Group (§9); a data element that needs a list of them holds a Set of REFs (`%OBJ*`, `%HEAD*`) or a Set of @-edges (`@OBJ*`, `@HEAD*`).
 
 It also composes with both sigil families: `@OBJ*`, `@REL*` and `@HEAD*` are Sets of @-edges, and `%KIND*` is a Set of REFs for every REF prefix `%KIND`, bracketed ones included (`%[STR*]*`). The `*` applies last, so its members are the edges or the REFs themselves:
 
@@ -1116,7 +1116,7 @@ where the layer-1 role-prefix follows the established pattern `[@?][refinement-m
 - `%@OBJ`, `%@REL` — REF to an @-edge (reification)
 - `%REL`, `%HEAD` — REF to a REL declaration, a HEAD
 - `%PKG`, `%GRP` — REF to a transport wrapper (meaningful within the transport context that carries it; see §6.16)
-- `%[STR*]`, `%[REC*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[VAL*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
+- `%[STR*]`, `%[REC*]`, `%[VAL*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
 
 A prefix that ends in `*` is never a REF: `%STR*` is a Set whose members are `%STR` REFs (§6.13.3), and `%[STR*]` is one REF to a Set of strings.
 
@@ -1179,13 +1179,14 @@ Examples:
 Every prefix has exactly one reading, and it can be spoken from the token alone:
 
 1. **If the prefix ends in `*`, begin with "a Set of".** The `*` applies to everything before it.
-2. **Read the rest from left to right.** `%` is "REF to", `@` is "@-edge to", `.` is "Qualifier", `_` is "Extension", `N` is "Node", `DEF` is "Template for"; the base names the role.
+2. **Read the rest from left to right.** `%` is "REF to", `@` is "@-edge to", `.` is "Qualifier", `_` is "Extension", `N` is "Node", `DEF` is "Template for"; the base names the role. `VAL` is "value": it does not say of what kind.
 3. **Brackets hold a Set prefix, read by the same rules.** They occur only directly after `%`.
 
 | Prefix      | Reading                                 | Resource            | Children                   |
 |-------------|-----------------------------------------|---------------------|----------------------------|
 | `STR`       | a string                                | a string            | —                          |
 | `STR*`      | a Set of strings                        | none                | `STR` members              |
+| `VAL*`      | a Set of values of any kind             | none                | `VAL` members              |
 | `.STR*`     | a Set of string Qualifiers              | none                | `.STR` members             |
 | `@OBJ`      | an @-edge to an Object                  | the Object's address | the edge's attributes     |
 | `@OBJ*`     | a Set of @-edges to Objects             | none                | `@OBJ` members             |
@@ -1643,9 +1644,9 @@ Here the VAL `nameSlot` carries `#gdx:legalName` — the slot's alignment in `pe
 
 4. **Two-level identity.** The occupant's identity fields (`Name`, `Id`, `Predicate`) are part of the embedded value and describe the value itself. The VAL's own identity fields name the slot the value fills and describe the slot's role in the parent. The occupant is in *positional* context within the VAL (the slot name comes from the VAL, not the occupant); the §3.2 identifier requirements that apply to Properties and Records in named-attribute position are accordingly relaxed for VAL occupants. The occupant MAY be anonymous (slot-named only) or identified (when its own identity carries information — for example, a `Predicate` alignment for the value's semantic content).
 
-5. **Object licensing.** VAL is the data-layer licensing point for an Object in non-root position. The §7.2 rule-2 Object-exclusion exception that historically permitted `%O` is provided by VAL: a VAL whose occupant is an Object is the only data-layer form (besides transport-layer Package and Group payload) that may contain an Object as a non-root element.
+5. **Object licensing.** VAL is the data-layer licensing point for an Object in non-root position. The §7.2 rule-2 Object-exclusion exception that historically permitted `%O` is provided by VAL: a VAL whose occupant is an Object is the only data-layer form (besides transport-layer Package and Group payload) that may contain an Object as a non-root element. This is not nesting: the Object is the slot's value, not a structural child of the VAL's parent.
 
-6. **No `VAL*` form.** Sets of VAL are malformed. Set members are positional and need no slot-wrapping; a Set of `X`-typed values is written `X*` directly.
+6. **`VAL*` is a Set of values that need not be of one kind.** Each member is a VAL with exactly one occupant (Axiom 2). Where every value is of one kind `X` and `X*` exists, `X*` is the plainer form (§6.13.4).
 
 #### Examples
 
@@ -1758,7 +1759,7 @@ Node elements suit material organised by kinds rather than by fields. When the s
 
 A Set is a **multiplicity** — "many of these" as a named element. Conceptually, a Set says "the parent has not one of these but a collection of them": tags on a record, contacts on a person, allowed values in a configuration. The Set itself is the element that participates in its parent's structure; its members are positional rather than named (their order is the document order in which they appear).
 
-Structurally, the `*` suffix promotes a value-bearing primitive, a Record, an @-edge or a REF into a multi-valued collection. A Set is a role in its own right, not a transparent overlay on its base role: Set composition rules differ from Property composition rules — a Set may contain its members; a Property cannot.
+Structurally, the `*` suffix promotes a value-bearing primitive, a Record, a VAL, an @-edge or a REF into a multi-valued collection. A Set is a role in its own right, not a transparent overlay on its base role: Set composition rules differ from Property composition rules — a Set may contain its members; a Property cannot.
 
 The `*` is a suffix because Set construction is structurally distinct from the refinement modifiers. A Set's value-kind is "collection of base-instances" rather than the base's single-value-kind. Reading `STR*` as "STR, plural" makes the collection semantics legible at the prefix level. See §5.3.1 for the suffix's role in the overall prefix vocabulary.
 
@@ -1770,6 +1771,7 @@ The `*` is a suffix because Set construction is structurally distinct from the r
 | `BOOL*`   | `L*`     | bool members     |
 | `BYTE*`   | `B*`     | bytes members    |
 | `REC*`    | `R*`     | Record members   |
+| `VAL*`    | `V*`     | VAL members (§6.13.4) |
 | `@OBJ*`, `@REL*`, `@HEAD*` | — | @-edge members (§6.13.3) |
 | `%KIND*`  | as `%KIND` | REF members (§6.13.3) |
 
@@ -1877,6 +1879,36 @@ The choice of form is therefore a choice of subject. **When the parent is the su
 The first Object holds a Set of two REFs. The second holds one REF, whose target is that Set. This does not make a REF a reference target (§6.16 R6): the target is the Set, an element with a `Name` and an `Id` of its own, and its members remain unaddressable by a REF.
 
 **No Type claim.** A claim on a Set types its members (§6.13.2), and there is no Template for an @-edge or a REF, so a claim on these Sets has nothing to resolve to and is Layer 2 non-conforming (§8.2.2).
+
+#### 6.13.4 Sets of VALs
+
+Every other Set holds members of one kind (§7.2 rule 6). A `VAL*` holds a list whose values may be of different kinds: the arguments of a call, a tuple, a JSON array. Its members all have the prefix `VAL`, as rule 6 asks; what each one holds is its own affair.
+
+```
+<OBJ &ex:call-12
+    <VAL* args
+        <VAL <STR : "resize">>
+        <VAL <INT : 300>>
+        <VAL <%OBJ : @acme:image-4>>
+        <VAL <REC <STR unit : "px">>>
+    >
+>
+```
+
+A VAL may hold a Set, so a `VAL*` also holds a list of lists. The suffix does not stack (`FLOAT**` is malformed):
+
+```
+<VAL* rows
+    <VAL <FLOAT* <FLOAT : 0.1> <FLOAT : 0.2>>>
+    <VAL <FLOAT* <FLOAT : 0.3> <FLOAT : 0.4>>>
+>
+```
+
+Members are positional and need no `Name`, order is preserved, an empty `VAL*` differs from an absent one, and the Set carries no Resource, as for any Set. A member is a VAL like any other (§6.11): it holds exactly one occupant, and `<VAL>` with none is malformed. It may hold any occupant a VAL may, an Object included; that Object is a value in the list, not a member of the Set.
+
+**Choosing the form.** A list whose values are all of one kind `X` SHOULD be written `X*` where that Set exists. A `VAL*` whose values happen to be of one kind is well-formed: a list that is open to several kinds, as an `args` slot is, does not change its prefix with its content.
+
+**No Type claim.** There is no VAL Template, so a claim on a `VAL*` has nothing to resolve to and is Layer 2 non-conforming (§8.2.2). Each occupant MAY carry its own claim.
 
 ### 6.14 Template — `DEF`
 
@@ -2052,7 +2084,7 @@ Examples spanning the closed family:
 - `%@OBJ`, `%@REL` — REF to an @-edge (reification; see below)
 - `%REL`, `%HEAD` — REF to a REL declaration, a HEAD
 - `%PKG`, `%GRP` — REF to a transport wrapper (Package, Group)
-- `%[STR*]`, `%[REC*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[VAL*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
+- `%[STR*]`, `%[REC*]`, `%[VAL*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
 
 The transport-wrapper forms (`%PKG`, `%GRP`) follow from the generation rule like every other member; their practical scope follows from their targets' lifecycle. Packages and Groups are transient (§9, §7.2 rule 11), so a REF targeting one is meaningful within the transport context that carries it — a manifest entry pointing at a sibling Group, a correlation handle pointing at the enclosing Package — and becomes an ordinary unresolved reference once the wrapper is unpacked and discarded. That is acceptable and consumer-handled like any other unresolved REF (§6.4.1 failure semantics apply by extension); authors SHOULD NOT persist `%PKG`/`%GRP` REFs beyond the transport exchange they describe.
 
@@ -2241,7 +2273,7 @@ Modifier-bearing and operator-bearing prefixes are validated as their base role 
 | **Record**          |   | ✓ |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |
 | **Block**           |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |
 | **Property**        |   |   |   |   |   | ✓ |   |   | ✓ | ✓ | ✓ |   |   |   |   |   |   |
-| **Set**             |   | ✓ |   | ✓ |   |   | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |   |
+| **Set**             |   | ✓ |   | ✓ |   |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |
 | **Node**            |   |   |   |   |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |   |
 | **@-Edge**          |   | ✓ |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |
 | **REF**             |   |   |   |   |   |   |   |   | ✓ | ✓ | ✓ |   |   |   |   |   |   |
@@ -2259,7 +2291,7 @@ There is no Template *row*: per rule 9, a `DEF…` element's children are valida
 
 **Extension admittance is broad.** Extensions are adjunct statements (§6.10) — vocabulary-defined assertions attached to an element that consumers may interpret and act on. Because Extensions don't constitute the element they attach to, they may appear under almost any parent role: data-bearing elements (Object, Record, Property, etc.) for provenance, presentation hints, and other instance-level adjuncts; vocabulary and schema elements (REL, Template) for predicate semantics and schema constraints; transport-layer wrappers (Package, Group) for transport metadata such as signing or routing directives. The Extension column in the matrix shows ✓ for all parent roles that admit children; the one exception is Annotation (leaf-only). On a Node element, Extensions carry display formatting among other adjuncts (§6.10).
 
-The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Set, Block or VAL: structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges and REFs, which by the same rule stand only in a Set of that prefix (§6.13.3).
+The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Set, Block or VAL: structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges, REFs and VALs, which by the same rule stand only in a Set of that prefix (§6.13.3, §6.13.4).
 
 Template (`DEF…`) prefixes compose by their base role's row (rule 9): a `DEFOBJ` admits what an Object admits (including Blocks), a `DEFREC` what a Record admits, and the Property Templates what a Property admits. In every case this includes Extensions (carrying constraints that the validator enforces against instances — §8.4), REFs (for cross-references to Templates, configuration handles, interior pointers), and — on structure-base Templates — @-edges (declaring edge slots on instances). The Template column fixes their placement: Package and Group payload, and the document root (rule 9(c)).
 
@@ -2269,7 +2301,7 @@ The REF row covers every `%KIND` form (§6.16) — the closed family generated b
 
 The REL row admits the full data-carrier set (Properties, Records, Sets, Blocks, VAL) along with @-edges, REFs, Extensions, and Annotations. The widening reflects the principle that a REL is defined by its *purpose* (naming a first-class predicate) rather than by a canonical structure; data carriers on a REL stand exactly as they stand on any Object, with meaning conferred by interpreting consumers (§6.15). The structurally-justified exclusions are Object (vocabulary entities don't contain data-instance Objects), Node (RELs are structured), Qualifier (a REL's meaning is refined by its Extensions and @-edges, §6.15), REL (vocabulary entities don't nest), and the Template (`DEF…`) forms (vocabulary entities don't nest — explicit carve-out from rule 9 below). The matrix admits @OBJ and @REL @-edges structurally; the vocabulary convention for predicate-axiom metadata is to target concept-Objects and other RELs (§6.15).
 
-The VAL row admits exactly one occupant of any data-bearing role (Object, HEAD, Record, Property, Set, @-Edge, REF) plus optional Annotations, Qualifiers, and Extensions as slot-level metadata (§6.11). VAL does NOT admit other VALs (no double-wrapping), Blocks (a Block is not a value, §6.5), Node elements (a Node element takes its own named position, §6.11), Templates, RELs, transport-layer roles, or refinement/adjunct-only roles (Qualifier/Extension/Annotation alone without an occupant). VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL) and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), Sets (members are positional and need no slot wrapping), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
+The VAL row admits exactly one occupant of any data-bearing role (Object, HEAD, Record, Property, Set, @-Edge, REF) plus optional Annotations, Qualifiers, and Extensions as slot-level metadata (§6.11). VAL does NOT admit other VALs (no double-wrapping), Blocks (a Block is not a value, §6.5), Node elements (a Node element takes its own named position, §6.11), Templates, RELs, transport-layer roles, or refinement/adjunct-only roles (Qualifier/Extension/Annotation alone without an occupant). VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
 
 The Package row admits Templates (any `DEF…` prefix) and REL declarations as payload along with Objects and HEADs, any number of each. For clarity: a Package may directly contain Object instances (`OBJ`/`O`), HEADs (`HEAD`), Template definitions (`DEF…`), REL declarations (`REL`), Properties (metadata), Records (metadata), Sets (metadata), REFs (metadata handles — e.g., a manifest entry pointing at a payload item or at another Group), Extensions, Annotations, and Groups for transport-internal organization. A Group admits the same children as a Package except for Package itself.
 
@@ -2293,7 +2325,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 
 5. **Node elements are semi-structured.** A Node element's children MUST be Node elements, @-edges, REFs, Qualifiers, Extensions, or Annotations (§6.12). Every Node element MUST carry a `Name` (§3.2); the Node-element children of a Node element MAY share a `Name`, and no other named child may share one with a sibling (§4.4.4). Like every other rule of this matrix, the rule reads only the element's own row: structured content may appear below a Node element through an @-edge's attribute children, and Node elements below that again.
 
-6. **Sets contain members of their declared element type.** A Set's children MUST be elements whose prefix matches the Set's element type. A `STR*` Set contains `STR` members; a `REC*` Set contains `REC` members; an `@OBJ*` Set contains `@OBJ` members; a `%OBJ*` Set contains `%OBJ` members. A Set never mixes these: an @-edge in a `REC*` is malformed. Qualifiers, Extensions (where permitted), and Annotations may also appear as Set children to refine or annotate the Set itself. When the Set carries no Type claim, its members MAY claim different types.
+6. **Sets contain members of their declared element type.** A Set's children MUST be elements whose prefix matches the Set's element type. A `STR*` Set contains `STR` members; a `REC*` Set contains `REC` members; an `@OBJ*` Set contains `@OBJ` members; a `%OBJ*` Set contains `%OBJ` members; a `VAL*` Set contains `VAL` members, whose occupants may differ in kind (§6.13.4). A Set never mixes these: an @-edge in a `REC*` is malformed. Qualifiers, Extensions (where permitted), and Annotations may also appear as Set children to refine or annotate the Set itself. When the Set carries no Type claim, its members MAY claim different types.
 
 6a. **A typed Set's members carry no Type claim.** A Type claim on a Set types its members (§6.13.2). When a Set carries a Type claim, no member of it may carry one, whether the member's claim matches the Set's or not. The rule is structural: it is decidable from the text alone, without resolving the claim or loading any vocabulary.
 
@@ -2345,7 +2377,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 
     This restriction keeps the prefix vocabulary closed and bounded. The combinations expressible through nested structure are sufficient for all use cases the specification anticipates.
 
-13. **Set is a suffix, applied last.** The `*` Set marker follows the prefix of the Set's members. It composes with the value primitives and Record (`STR*`, `REC*`), with their Qualifier and Extension forms (`.STR*`, `_INT*`), with the @-Edge family (`@OBJ*`, `@REL*`, `@HEAD*`, rule 14a), and with every REF prefix (`%OBJ*`, `%.STR*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`). It does not compose with Object or HEAD (a data element does not nest them, rules 2 and 2a; §5.3.1), REL (a declaration, not collected as a Set), Block (it labels a region of its parent and is not a value, §6.5), Annotation, Package or Group, with the Node family (`N*`, `NSTR*`: Node siblings may already share a `Name`, §4.4.4), with `DEF` (Templates are root-level declarations, not collected as a Set), or with VAL (`VAL*` is malformed per §6.11 axiom 6). A REF to a Set is written in brackets, `%[KIND*]`, and is valid only where the Set prefix `KIND*` is; brackets do not nest (§5.5).
+13. **Set is a suffix, applied last.** The `*` Set marker follows the prefix of the Set's members. It composes with the value primitives, Record and VAL (`STR*`, `REC*`, `VAL*`), with the Qualifier and Extension forms of the primitives (`.STR*`, `_INT*`), with the @-Edge family (`@OBJ*`, `@REL*`, `@HEAD*`, rule 14a), and with every REF prefix (`%OBJ*`, `%.STR*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`). It does not compose with Object or HEAD (a data element does not nest them, rules 2 and 2a; §5.3.1), REL (a declaration, not collected as a Set), Block (it labels a region of its parent and is not a value, §6.5), Annotation, Package or Group, with the Node family (`N*`, `NSTR*`: Node siblings may already share a `Name`, §4.4.4), with `DEF` (Templates are root-level declarations, not collected as a Set), or with itself (`STR**`; a list of lists is a `VAL*`, §6.13.4). A REF to a Set is written in brackets, `%[KIND*]`, and is valid only where the Set prefix `KIND*` is; brackets do not nest (§5.5).
 
 14. **@-Edge family is closed at three members.** The `@` sigil produces the @-Edge family (§6.4), restricted to three members by axiom E5: `@OBJ` (target is an Object), `@REL` (target is a REL declaration), and `@HEAD` (target is a HEAD, §6.17). The sigil does not compose with any other base or modifier-base to produce additional edge prefixes; `@REC`, `@BLK`, `@.STR`, `@DEFOBJ`, `@VAL`, `@N`, `@NSTR`, and so on are NOT @-edges. To point at any of those roles, use a REF (`%REC`, `%BLK`, `%.STR`, `%DEFOBJ`, `%VAL`, `%N`, §6.16).
 
@@ -2484,7 +2516,7 @@ An instance child satisfies a Template slot by matching the slot's `Name` field,
 
 When an element is untyped, its `Name`s are free identifiers — they carry semantic weight on their own, because there is no Template to resolve them against. When an element claims a `--type`, resolution (by Id, §8.5.2) locates the Template, and the type then declares a set of expected slot names to which the instance's `Name`s bind — the name's role shifts from carrying meaning to aligning with the meaning the type defines. The name must still be carried by the instance because alignment is an instance-to-template match: which filler claims which slot is irreducible instance information the type cannot supply. `Name` and `--type` therefore operate at different levels — `--type` resolves the Template by Id; `Name` aligns the instance's children to that Template's slots — and reinforce rather than duplicate, with the child-naming responsibility migrating to slot-alignment on type-claim.
 
-**Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, never onto its members (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the effective claim on the Set comes from the Template, a member that carries its own claim is Layer 2 non-conforming: materializing the Set would make the document malformed (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers>`) is declared the same way, without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's.
+**Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, never onto its members (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the effective claim on the Set comes from the Template, a member that carries its own claim is Layer 2 non-conforming: materializing the Set would make the document malformed (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers>`) is declared the same way, without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's. So is a `<VAL* args>` slot (§6.13.4).
 
 ```
 <DEFREC &x:roll
@@ -2508,7 +2540,7 @@ A `--type` token MUST resolve to a Template whose base role matches the instance
 - A `BYTE`/`B` instance may claim `DEFBYTE` only.
 - A `REC`/`R` instance may claim `DEFREC` only.
 - An `OBJ`/`O` instance may claim `DEFOBJ` only.
-- A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of @-edges or of REFs may claim none, because no Template has an @-edge or a REF as its base role (§6.13.3).
+- A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of @-edges, of REFs or of VALs may claim none, because no Template has an @-edge, a REF or a VAL as its base role (§6.13.3, §6.13.4).
 - A scalar Node element claims the Property Template of its value-kind, by the Property row above: `NSTR`/`NS` may claim `DEFSTR` only, `NINT`/`NI` `DEFINT` only, `NFLOAT`/`NF` `DEFFLOAT` only, `NBOOL`/`NL` `DEFBOOL` only, `NBYTE`/`NB` `DEFBYTE` only. The claim types the value, as a Property's does (§8.3): only the Template's value constraints and value default apply. Its child slots are neither checked against the element's children nor materialised onto it, and take no part in the claim rule (§8.2.3). An `N` carries no claim (§6.12).
 
 Cross-role claims (e.g., a Record instance claiming an Object Template) are Layer 2 structural-conformance failures.
@@ -3059,7 +3091,7 @@ For applications requiring byte-for-byte stability (content-addressable storage,
 9. Boolean values appear as `true` or `false` (lowercase spelled-out form). The single-letter forms (`t`, `f`) and uppercase variants are NOT used in canonical output.
 10. Null Properties appear in the bare form (`<STR name>`), not the empty-value form (`<STR name : >`). The empty-value form is accepted on input but normalized to the bare form on canonical output.
 11. Field write order is exactly Prefix · Id · Predicate · Name · Resource · Type.
-12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), and the Sets of either (`@OBJ*`, `%OBJ*`). A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
+12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), the Sets of either (`@OBJ*`, `%OBJ*`), and `VAL*`. A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
 
 Two strict-canonical-form documents that represent the same data model produce byte-identical serializations. This property allows the strict canonical form to serve as the input to content-addressing functions.
 
@@ -3098,7 +3130,8 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Top-level element restriction: positive tests for Object/Template/REL/Package as document root; negative tests for other roles at document root.
 - Set member rules: positive tests for homogeneous Set members; negative tests for heterogeneous members where applicable.
 - Sets of @-edges and REFs: `@OBJ*`, `@REL*`, `@HEAD*`, `%OBJ*`, `%DEFOBJ*`, `%@OBJ*`, `%N*` and `%[STR*]*` with matching members and empty (positive); a `%STR*` or `@OBJ*` carrying a Resource, an `@OBJ` in a `REC*`, an `@REL` in an `@OBJ*`, and a member REF of another prefix (negative).
-- Bracketed REFs: `%[STR*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[VAL*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
+- Sets of VALs: a `VAL*` with occupants of different kinds, of one kind, holding Sets, and empty (positive); a `VAL*` carrying a Resource, a member that is not a VAL, a member VAL with no occupant or two, a VAL in any other Set, a `VAL*` with a Type claim (Layer 2), and `FLOAT**` (negative).
+- Bracketed REFs: `%[STR*]`, `%[VAL*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
 - Typed Sets: a typed Set with untyped members and an untyped Set with members of different types (positive); a typed Set with a member carrying its own claim, matching or not (negative, §7.2 rule 6a).
 - Node elements: positive tests for each child role the Node row admits (Node element, @-edge, REF, Qualifier, Extension, Annotation) under `N` and each scalar Node form, and for structured content below an @-edge inside a Node element; negative tests for a Property, Record, Set, Block or VAL directly under a Node element, a Node element without a `Name`, an `N` with a Type claim, `NREC`, `NR`, the Node Set forms, and `NN`, `.N`, `_N`, `@N`, `DEFN`.
 - Sibling names: positive tests for Node-element children of a Node element sharing a `Name`, Set members sharing one, and Package payload sharing one; negative tests for two named children of a structured parent sharing one (two `N` children of an Object included) and for two named Qualifiers under a Node element sharing one.
@@ -3162,7 +3195,7 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
 
-### v0.36.0 — Sets of @-edges and Sets of REFs; a rule for reading prefixes
+### v0.36.0 — Sets of @-edges, of REFs and of VALs; a rule for reading prefixes
 
 **(91) `@OBJ*`, `@REL*` and `@HEAD*` are Sets of @-edges (§5.2, §5.3.1, §5.3.2, §6.4 E5 and E7, §6.13.3 new, §7.1, §7.2 rules 6, 13 and 14a, §8.2.1, §8.2.2, A.7).** Since v0.13.0 these forms were malformed, on the ground that each @-edge is a single graph statement and that several edges are siblings, a collection being recovered by filtering the parent's children. The first part does not exclude a Set: a Set does not merge its members, and each remains its own statement. The second part loses what a Set is for: siblings cannot state that a collection is present and empty, cannot be declared as one Template slot, and cannot carry a Qualifier or an Id for the collection. The ban also invited a workaround, edges placed directly in a `REC*`, which rule 6 does not allow. The Set row of the matrix admits @-edges, and rule 14a is reversed.
 
@@ -3176,9 +3209,11 @@ This appendix records the per-revision change descriptions accumulated during th
 
 **(94) Reading a composed prefix (§5.5 new).** The rule that gives every prefix one reading is stated in one place, with a table, and the two rules that decide which compositions of `%` and `*` exist replace the lists of exceptions.
 
-**(95) Why there is no `OBJ*` or `HEAD*` (§5.3.1, §7.2 rule 13).** The forms stay malformed; the reason given for `OBJ*` was wrong. It said that several Objects are siblings, which is true at the document root and in a Package or Group and false inside an Object, where rule 2 refuses them. The reason is that rule: a data element does not nest Objects, or HEADs (rule 2a), so a Set of them has nowhere to stand. *Alternative considered:* `OBJ*` as a list of embedded Objects, since a VAL embeds one. Rejected: it would open Object nesting. A list of Objects or HEADs is a Package's payload when they travel together, and a Set of REFs or of @-edges when a data element lists them. That a Package or Group carries any number of HEADs was already so (§6.7, §7.1, §9.1); two passages that listed the payload without them now name them.
+**(95) Why there is no `OBJ*` or `HEAD*` (§5.3.1, §7.2 rule 13).** The forms stay malformed; the reason given for `OBJ*` was wrong. It said that several Objects are siblings, which is true at the document root and in a Package or Group and false inside an Object, where rule 2 refuses them. The reason is that rule: a data element does not nest Objects, or HEADs (rule 2a), so a Set of them has nowhere to stand. *Alternative considered:* `OBJ*` as a list of embedded Objects, since a VAL embeds one. Rejected: a VAL's Object is the slot's value, while the members of an `OBJ*` would be Objects standing in the parent's own structure, which is nesting. A list of Objects held as values is a `VAL*` (97). A list of Objects or HEADs is a Package's payload when they travel together, and a Set of REFs or of @-edges when a data element lists them. That a Package or Group carries any number of HEADs was already so (§6.7, §7.1, §9.1); two passages that listed the payload without them now name them.
 
 **(96) A Block is not a VAL occupant (§6.11 axiom 3, §7.1).** Axiom 3 and the matrix admitted it, against rule 3, which places a Block only under an Object, another Block or a REL. A Block labels a region of its parent's children and is not a value (§6.5), so there is nothing for the slot to hold. *Migration:* a VAL that wraps a Block becomes the Block itself, or a VAL of a Record. The same passages now agree with the rest of the text on two points: axiom 3 names HEAD as an occupant (§6.17), and the prose on the VAL row no longer says that a REL refuses a VAL, which the matrix and §6.15 admit.
+
+**(97) `VAL*` is a Set of values that need not be of one kind (§5.3.1, §5.5, §6.11 axioms 5 and 6, §6.13, §6.13.4 new, §7.1, §7.2 rules 6 and 13, §8.2.1, §8.2.2, A.5, A.7).** v0.12.0 refused `VAL*` because a Set of `X`-typed values is written `X*` directly. That holds only when every value is of one kind. A list of mixed kinds (call arguments, a tuple, a JSON array) and a list of lists had no form except a `REC*` in which each Record exists to hold one VAL. The Set row of the matrix admits VAL, and by rule 6 only in a `VAL*`. `%[VAL*]` follows. `X*` stays the recommended form for values of one kind. *Alternative considered:* making `X*` mandatory there. Rejected: whether a list is well-formed would then depend on which values it holds at the time, and a list with room for several kinds would have to change its prefix when it holds one.
 
 ### v0.35.0 — A Template must carry an Id; a slot's Id is the Template's own
 

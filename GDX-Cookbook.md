@@ -18,7 +18,7 @@ Every example is a complete GDX document: its top-level elements are root-eligib
 
 ## Status of This Document
 
-This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92).
+This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92). Pattern 10 gains a list of values of different kinds (`VAL*`, entry 97).
 
 The paragraphs below describe earlier revisions and are retained as written.
 
@@ -323,6 +323,20 @@ When the slot itself is semantically aligned (the *slot* corresponds to a vocabu
 ```
 
 The VAL says "this is the employee's emergency-contact slot." The occupant Object says "the value is `contacts/bob`, a Person with these attributes." Two levels of alignment, one structural mechanism.
+
+When a list holds values of different kinds, use a Set of VALs. Each member wraps one value:
+
+```
+<OBJ &ex:call-12
+    <VAL* args
+        <VAL <STR : "resize">>
+        <VAL <INT : 300>>
+        <VAL <%OBJ : @acme:image-4>>
+    >
+>
+```
+
+A VAL may hold a Set, so a `VAL*` is also the form for a list of lists. When every value is of one kind, use that kind's Set (`STR*`, `REC*`, `%OBJ*`) and no wrapper (Core Spec §6.13.4).
 
 ## 11. Embedded Alternative Representations
 

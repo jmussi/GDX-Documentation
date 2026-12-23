@@ -11,6 +11,8 @@
     <%[%OBJ*] ref-to-set-of-refs : @x&y>
     <%[STR*]* set-of-refs-to-sets>
     <%N* set-of-node-refs>
+    <VAL* args <VAL <STR : "a">> <VAL <INT : 3>>>
+    <%[VAL*] ref-to-set-of-vals : @x&y>
     <N* node-set-malformed>
     <%[STR] brackets-need-a-set : @x&y>
     <R r>

@@ -19,7 +19,7 @@ This document does not address the Standard Form, the Binary Form, semantic vali
 
 This is the v0.3 working draft. The grammar, indentation model, and Standard Form mapping are stable. The conversion algorithm in §6 is sketched at the structural level; a future revision may include a more detailed algorithmic treatment if implementer experience reveals ambiguities.
 
-Changes from v0.14 to v0.15: conformance with Core Specification v0.36.0, Standard Grammar v0.20 and GDX Path Expressions v0.15. **The Appendix A `Prefix` productions follow the Standard Grammar.** The Set suffix applies last: `@OBJ*` is a Set of @-edges, `%OBJ*` a Set of REFs, and a REF to a Set is `%[STR*]`. §4.1 gains examples. A line that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
+Changes from v0.14 to v0.15: conformance with Core Specification v0.36.0, Standard Grammar v0.20 and GDX Path Expressions v0.15. **The Appendix A `Prefix` productions follow the Standard Grammar.** The Set suffix applies last: `@OBJ*` is a Set of @-edges, `%OBJ*` a Set of REFs, a REF to a Set is `%[STR*]`, and `VAL*` is a Set of values of any kind. §4.1 gains examples. A line that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
 
 Changes from v0.13 to v0.14: conformance with Core Specification v0.34.0, Standard Grammar v0.19 and GDX Path Expressions v0.13. **No Compact Form production changes.** The prefix vocabulary is inherited from the Standard Grammar, so its new Node family applies here unchanged: the valueless Node element is `N`, the same in both forms, `NREC` and `NR` are no longer prefixes, there are no Node Sets, and `NN`, `.N`, `_N`, `N*`, `@N` and `DEFN` are refused. A Node element line carries a Name, its kind, and Node lines under a Node parent may repeat a Name (Core Spec §4.4.4). A path in a target literal may use the name-and-ordinal segment `para[2]` (GDX Path Expressions §4.5).
 
@@ -397,6 +397,11 @@ O &ex:run-7
   %OBJ* reviewers                        // Set of REFs
     %OBJ : @alice
     %OBJ : @bob
+  VAL* args                              // Set of values of any kind
+    VAL
+      STR : "resize"
+    VAL
+      INT : 300
 ```
 
 @-edges (Core Spec §6.4) and REFs (Core Spec §6.16) appear in Compact Form with the prefix in the usual position:
