@@ -279,7 +279,7 @@ The `IdToken` production above is reproduced for reference only; Core Spec §4.4
 
 - **`RootRef`** — root lookup. The `@Base` resolves to the root element whose Id equals it, in the order of Core Spec §6.4.1 (this document's roots, loaded document context, then globally-resolvable Ids). A root's Name is never consulted. When the base carries no role marker, the role is the one the enclosing `@KIND` or `%KIND` prefix declares. When the base carries a role marker, the resolver looks for a root of the named role with the matching Id.
 - **`PathRef`** — structural traversal rooted at the document containing the target literal.
-- **`IdRef`** — id lookup, searching outward from the reference to the document root (Core Spec §4.4.5). It never leaves the document.
+- **`IdRef`** — id lookup, searching outward from the reference to the document root (Core Spec §4.4.5). It never leaves the document, and it finds an element in the content of a VAL only from within that content (Core Spec §6.11 axiom 7).
 - **`RootPathRef`** — composed root + path. The `@Base` portion resolves to a root element, as for `RootRef`; the `$PathExpression` portion is then evaluated rooted at that root.
 - **`RootIdRef`** — composed root + id. The `@Base` portion resolves to a root element, as for `RootRef`; the `&Id` portion is then looked up within that root's scope.
 
@@ -426,6 +426,8 @@ Path evaluation yielding any of the following MUST be treated as an unresolved t
 
 A target may additionally be unresolved by the `@Base` portion of a `RootPathRef`: if root lookup fails (no tier yields a root carrying the Id), the path is not evaluated and the entire target is unresolved.
 
+A path in address mode does not enter the content of a VAL (Core Spec §6.11 axiom 7): a segment that would step from a VAL to its occupant matches nothing, and the target is unresolved, unless the target literal is itself written in that content (§10.2).
+
 ### 7.1 No Implicit First-Match Selection
 
 In address mode, a resolver MUST NOT silently select a first match (or any other deterministic choice) when any segment's match set contains more than one element. The "MUST NOT" rule forecloses silent ambiguity: an author whose path matches more than one element receives an unresolved target, not a non-deterministic or implementation-dependent selection.
@@ -481,7 +483,7 @@ The "Path" row of the conventional identifier-forms table is removed. Path-style
 The `Id` field is a location-stable in-document id mechanism, not a Template-slot alignment mechanism:
 
 - Ids are an opt-in named-id mechanism providing location-stable targets for elements that lack global identifiers. Ids play no role in Template-instance alignment, and the `Id` field is excluded from the universal claim rule (Core Spec §8.2.3). An Id on a Template's slot identifies that slot within the Template; it is never offered to the slot's instances (Core Spec v0.35.0).
-- Core Spec §4.4.5 defines Id uniqueness: Ids MUST be unique within the nearest enclosing Object, Template, REL or HEAD. Elements at transport-layer position (direct children of a Package, Group, or document root) MUST have Ids unique within the document.
+- Core Spec §4.4.5 defines Id uniqueness: Ids MUST be unique within the nearest enclosing Object, Template, REL, HEAD or VAL content. Elements at transport-layer position (direct children of a Package, Group, or document root) MUST have Ids unique within the document.
 - **The Id-token grammar is authored by the core, not by this document.** Core Spec §4.4.3 defines `IdToken` as a single grammar — an identifier token whose start set additionally admits a leading digit (`IdToken ::= (ALPHA | DIGIT | "_") NameContChar*`), superseding the former `SegmentName | DIGIT+` split. This admits sequential tokens (`&1`), named ids (`&shippingAddress`), and digit-leading GUID ids (`&7f3a2b9c-…`) under one rule. Id tokens carry no numeric interpretation and compare by ordinal equality (`&01` ≠ `&1`). The grammar blocks in §5 and §8.4 reference the core grammar; this specification no longer originates the `IdToken` production.
 
 ### 8.4 Target Literals (Core Spec §4.2.6)
@@ -517,7 +519,7 @@ Core Spec §8.2 is amended with an explicit alignment rule: an instance child sa
 - `%REC`, `%BLK` — resolvable when the Resource is a `PathRef`, `IdRef`, `RootPathRef`, or `RootIdRef` whose terminal element is a Record or Block, respectively.
 - `%.STR`, `%.INT`, `%.FLOAT`, `%.BOOL`, `%.BYTE` — resolvable when the path or id terminal is a Qualifier of the corresponding value-kind.
 - `%_BOOL`, `%_INT`, `%_STR`, `%_FLOAT`, `%_BYTE` — resolvable when the path or id terminal is an Extension of the corresponding value-kind.
-- `%VAL` — resolvable when the path or id terminal is a VAL slot (Core Spec §6.11). Resolution targets the VAL element itself, not its occupant; to address the occupant, the path must include a further segment selecting it.
+- `%VAL` — resolvable when the path or id terminal is a VAL slot (Core Spec §6.11). Resolution targets the VAL element itself. Its occupant is content and is not a target from outside the VAL (§10.2).
 - `%STR`, `%INT`, `%FLOAT`, `%BOOL`, `%BYTE` to value Properties — resolvable when the path or id terminal is a value Property of the corresponding value-kind. (Distinct from references to Objects of those names, which is not a legal composition; `%STR` to an Object resolves to "non-matching role" and yields an unresolved reference.)
 - `%N`, `%NSTR`, `%NINT`, `%NFLOAT`, `%NBOOL`, `%NBYTE` — resolvable when the path or id terminal is a Node element of the corresponding value-kind (`%N`: a Node element with no value; Core Spec §6.12). Node elements are reached by path through their parents (§10.1, §4.5) or by Id.
 - `%@OBJ`, `%@REL` — resolvable when the path or id terminal is an @-edge of the corresponding family. The @-edge MUST carry identity (Core Spec §6.4 axiom E6) to be id-addressable; path-addressable edges are reached by NameSegment/PredicateSegment/OrdinalSegment traversal from a globally-addressable element.
@@ -577,7 +579,15 @@ Every segment kind keeps its meaning inside Node content. The one difference is 
 
 ### 10.2 Path Behavior Across VAL Slots and Their Occupants
 
-VAL slots (Core Spec §6.11) carry exactly one occupant element as a child. Path traversal through a VAL behaves like traversal through any other parent — the VAL is a child of its containing element, and its occupant is in turn a child of the VAL accessed by further segments — but the two-level identity that VAL introduces (slot-level on the VAL, occupant-level on the contained element) is not given an explicit traversal-form abbreviation. A target of the form `$/parent/slotName` resolves to the VAL; `$/parent/slotName/occupantId` resolves to the occupant. A future revision MAY introduce an abbreviated form that resolves directly to the occupant (e.g., a sigil that says "the value of this slot"), if implementer experience demonstrates a clear need; v1 does not provide one. Authors should pick the level they need explicitly.
+This item is closed; the rule below is **normative**.
+
+What a VAL holds, its occupant and everything below it, is content: one value, not part of the structure the path walks (Core Spec §6.11 axiom 7). A path in address mode may end at a VAL, by Name, Predicate or ordinal like any other child, and it stops there:
+
+- `$/parent/slotName` resolves to the VAL. A further segment that selects the occupant (`$/parent/slotName/[1]`) matches nothing, and the target is unresolved.
+- A segment may step from a VAL to one of the VAL's own Qualifiers or Extensions; these describe the slot and are not content. Ordinals count the occupant among the VAL's children, as they count any child.
+- A target literal written inside the content may reach elements of that same content, by a path that steps through the VAL or, more simply, by Id.
+
+The rule belongs to address mode (§7). It does not limit a tool that prints a path to report where in a document an error lies.
 
 ### 10.3 Ordinal Counting and Annotations
 
@@ -765,7 +775,7 @@ The path traverses Object → Property → Qualifier. The terminal element is th
 <%VAL d : $/orders/42/delivery>
 ```
 
-The path resolves to the VAL slot. The `%VAL` prefix matches the role. To reach the occupant Record instead, the path would extend by one more segment selecting the Record (e.g., by ordinal: `$/orders/42/delivery/[1]`).
+The path resolves to the VAL slot. The `%VAL` prefix matches the role. The Record it holds is content and is not a target from here: `<%REC r : $/orders/42/delivery/[1]>` is unresolved (§10.2). If other elements need to reach the address, write it as a Record of the order, `<REC delivery …>`, and reference it with `%REC`.
 
 ### B.9 Id-Based Reference to a Non-Identified Element
 

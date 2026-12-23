@@ -243,7 +243,7 @@ A **Template (`DEF…`) and a REL**, wherever it stands (the document root, a Pa
 
 Elements appearing as members of a Set (§6.13) are in *positional* rather than named-attribute position. They are not required to carry identifiers; they identify themselves by position and value within the Set. Identifiers on Set members are valid and MAY be used when meaningful (for example, to identify individual Records within a Record Set).
 
-An element appearing as the **occupant of a VAL slot** (§6.11) is similarly in a positional rather than named-attribute position with respect to the VAL: the slot is the named-attribute position, and the occupant fills it. The occupant MAY carry its own `Name`, `Id`, or `Predicate` for its own purposes (occupant-level identity, addressable from references), but it is NOT required to carry an identifier merely because its role would otherwise require one in a named-attribute position. The two identity levels (slot-level on the VAL, occupant-level on the child) are independent; this separation is what distinguishes VAL from a plain Property whose Resource is the value.
+An element appearing as the **occupant of a VAL slot** (§6.11) is similarly in a positional rather than named-attribute position with respect to the VAL: the slot is the named-attribute position, and the occupant fills it. The occupant MAY carry its own `Name`, `Id`, or `Predicate` for its own purposes (occupant-level identity, which is part of the value and is not addressable from outside the VAL, §6.11 axiom 7), but it is NOT required to carry an identifier merely because its role would otherwise require one in a named-attribute position. The two identity levels (slot-level on the VAL, occupant-level on the child) are independent; this separation is what distinguishes VAL from a plain Property whose Resource is the value.
 
 A Prefix is REQUIRED on every element regardless of position. Set members MUST carry their prefix even when their identifier is omitted, because the prefix distinguishes Set members from Qualifiers, Annotations, Extensions, and other elements that may appear within a Set's children.
 
@@ -667,6 +667,8 @@ Target literals are the Resource of @-Edge elements (`@OBJ`, `@REL`, `@HEAD`, §
 
 **A root form must be able to reach the declared role.** A plain `RootRef` resolves only to a root element, so it is meaningful only under a prefix whose role can stand at root level: `@OBJ`, `@REL`, `@HEAD`, and `%OBJ`, `%REL`, `%HEAD`, `%DEF…`, `%PKG`, `%GRP`. Under any other prefix — `%REC`, `%BLK`, `%STR` and the other value primitives, `%VAL`, the modifier forms (`%.STR`, `%_INT`, `%NSTR`), the REFs to a Set (`%[STR*]`, `%[%OBJ*]`), and `%@OBJ`/`%@REL` — a bare `@Base` can never resolve, and the element is malformed (Layer 1), exactly as an @-edge with a local part is (§6.4). Such a target is reached by a form with a local part: `&id`, `$path`, `@root&id` or `@root$path`.
 
+**No target literal reaches into a VAL.** An element in the content of a VAL (§6.11 axiom 7) is a target only for a literal written in that same content. For any other literal, of whatever form, it is unresolved. The VAL itself is an ordinary target (`%VAL`).
+
 **Address-mode singularity.** Every target literal resolves to a single element. The target is resolved if and only if evaluation yields exactly one element whose role matches the enclosing prefix; zero matches, multiple matches, and a single match of non-matching role all leave the target unresolved. Resolvers MUST NOT silently select a first match in the multi-match case. For a `RootRef`, the first resolution tier of §6.4.1 in which the Id occurs decides, exactly as the first region does for an `IdRef` (§4.4.5). See `GDX-Path.md` §7 for the normative definition.
 
 The five forms of a target literal serve different addressing strategies. The root form addresses a whole root element by its Id. The Id form addresses any id-bearing element of the current document. A path traverses the structure to reach an element that has no Id. The composed forms reach inside a root, by Id or by path. The choice among them follows from what the target is and where it lives; the reach of each is fixed by its form. When both an Id and a path could address the target, prefer the Id form — Ids are location-stable, paths break under restructuring. An element that must be linked to durably needs an Id: a Name alone makes it reachable only by path.
@@ -801,6 +803,7 @@ Id scope is determined by the element's position in the document:
 
 - **Object-scoped.** An element whose nearest enclosing addressable container is an Object has its Id scoped within that Object. Two elements inside the same Object MUST NOT share an Id value.
 - **Declaration-scoped.** An element whose nearest enclosing addressable container is a Template, a REL or a HEAD has its Id scoped within that element, as an element inside an Object is within the Object: a Template's slots (and any Annotation or Extension inside it), a REL's metadata, a HEAD's interior (§6.17 H6). Two elements inside the same Template, REL or HEAD MUST NOT share an Id value; two of them MAY each hold an element with the same Id.
+- **Content-scoped.** An element whose nearest enclosing addressable container is the content of a VAL (§6.11 axiom 7) has its Id scoped within that content. Two elements in the same content MUST NOT share an Id value; an Id there is never compared with one outside it, so two VALs of one Object MAY hold copies that carry the same Ids.
 - **Document-scoped.** An element at transport-layer position — a direct child of a Package, Group, or document root — has its Id scoped within the document. Two elements at this level MUST NOT share an Id value.
 
 **Root ids and interior ids.** An Id on a **root-level element** (a document-root Object, REL, HEAD, or Template — §7.2) is a **root id**: it is document-scoped and identifies the element durably, independent of its position or any structural rename, and it is what an `@Base` target literal resolves to from any document (§4.2.6, §6.4.1). An Id on any non-root element (a Property, Record, Block-internal element, edge attribute, or an element nested inside an Object) is an **interior id** (equivalently, a child id): it identifies an interior element within its enclosing scope.
@@ -809,19 +812,21 @@ Root-id status alone does not determine @-edge targetability. The @-Edge family 
 
 The enclosing-Object rule means that two different Objects MAY each contain an element with the same Id (`&entry-12345` in two different log Objects is permitted), because Id resolution within each Object is independent. The composed `RootIdRef` form (`@root&id`) pins the scope explicitly to one root.
 
-**Embedded Objects open a fresh Id scope.** An Object occupying a VAL slot (§6.11) is an Object for the purposes of the nearest-enclosing-container rule: elements inside it are Id-scoped to the embedded Object, not to the host Object. The embedded Object's own Id, if it carries one, belongs to the host's scope, exactly as any other child of the host.
+**The content of a VAL is an Id scope of its own.** The occupant's own Id, if it carries one, belongs to the content, not to the host. An Object or a HEAD in the content is a container for the elements inside it, as anywhere else: they are Id-scoped to it, and its own Id to the content that holds it. The VAL's own Id, and the Ids of the VAL's own Qualifiers, Extensions and Annotations, belong to the host's scope.
 
 **Lookup widens outward to the document root.** A bare `IdRef` is resolved by searching successively wider regions of the document, starting from the referencing element:
 
-1. the nearest enclosing Object, Template, REL or HEAD of the referencing element, including every element nested inside it (embedded Objects included);
+1. the nearest enclosing Object, Template, REL, HEAD or VAL content of the referencing element, including every element nested inside it;
 2. then the next such element outward, again including everything nested inside it, and so on;
 3. finally the whole root that holds the reference.
+
+No region includes the content of a VAL that the reference is not itself inside (§6.11 axiom 7). A reference in a VAL's content therefore sees that content first and then its host; a reference in the host never sees into the content.
 
 In a plain document that root is the document root. In a Package or Group, each payload is a root of its own, so the search from inside a payload stops at that payload's root and never reaches another payload's interior; a sibling payload is reached with `@` (`@sibling` or `@sibling&id`). A reference carried directly by the Package or Group, outside any payload, searches the whole Package or Group.
 
 The first region in which the Id occurs decides the result. If it occurs once in that region, the reference resolves to that element; if it occurs more than once there, the reference is ambiguous and a resolver MUST NOT pick one of the matches (the author pins the scope with `RootIdRef`). Because the nearest region decides, an Id inside an inner Object shadows the same Id further out. The search never leaves the document root: a bare `IdRef` cannot reach an element in another document. Reaching another document is what `@` is for: a `RootRef` for a whole root, a `RootIdRef` for an element inside one.
 
-The outward search is what makes a bare `&id` useful: it reaches any id-bearing element of its document, not only the referencing element's own descendants, without the author naming where that element sits. The scope rules above govern where an Id must be unique; they do not limit how far a reference can see.
+The outward search is what makes a bare `&id` useful: it reaches any id-bearing element of its document outside the content of a VAL, not only the referencing element's own descendants, without the author naming where that element sits. The scope rules above govern where an Id must be unique; they do not limit how far a reference can see.
 
 **Globally-resolvable ids.** A root Id written in a globally-resolvable form — an IRI, or a CURIE that expands to one (§4.4.2) — additionally participates in global resolution. When a `Base` names such an Id and neither this document nor the loaded document context holds a root carrying it, a resolver MAY resolve it against globally-resolvable IRIs, in the order defined in §6.4.1. This is the mechanism by which a durable root Id identifies the same entity across documents: `@https://acme.com/people/alice` needs no declaration in the referring document to resolve. At no tier does a root's `Name` stand in for its Id. The global tier belongs to `@` only; a bare `IdRef` stays within its document whatever form its Id takes.
 
@@ -1322,7 +1327,7 @@ An **@-edge** is a **first-class but dependent relationship** — a persistent e
 
 **E6 — Identity is optional and orthogonal to predicate; the Id is the substance, the Name names it.** An @-edge MAY carry an `Id` (its durable machine identity) and/or a `Name` (a descriptive name). The **Id** is the edge's *substance* — the persistent entity (per E2′) that endures across changes to predicate, attributes, target, or Name, and that disambiguates multiple edges between the same endpoints. The substance/predication distinction is the spine of the model: the `Id` is what the edge *is* (the enduring thing); the `#predicate` is what it currently *asserts*; the `Name` is a descriptive label for alignment and display; attribute children ride on the substance. Changing an edge's predicate, target, or Name does not change its identity; changing its Id does. An id-bearing edge with an empty predicate is well-formed and is the canonical capture-first pattern (§6.4.2 — the substance exists, the predication is pending); predicate-without-identity is the common case (most edges are content with anonymous substance). Two @-edges that share the same source, predicate, and target ARE distinct edges if they carry different Ids; uniqueness is by identity, not by the (source, predicate, target) triple.
 
-**E7 — The source is the subject; the root is the context.** An @-edge states `predicate(source, target)`: its source, the element that holds it, is the **subject** of the statement. The root that holds the source (§7.2 rule 1; in a Package or Group, the payload root; for a HEAD, the HEAD itself) is the statement's **context**: where it is stated, not what it is about. A source need not be a graph-entity: E5 limits targets, not sources. A source at root level is addressed as `@id`; an interior source is addressed as `@root&id` when it carries an Id (§4.4.5), and otherwise only by its position within its root. An edge under another @-edge has that edge as its source, so it describes the edge (E3). A VAL slot is transparent to this reading: an edge that occupies a VAL (§6.11) has the VAL's parent as its source. A Set is not transparent: a member of an `@OBJ*`, `@REL*` or `@HEAD*` has the Set as its source, so the Set, not the Set's parent, is the subject (§6.13.3). An @-edge in a Template (`DEF…`) declares an edge slot for instances and is not itself a statement.
+**E7 — The source is the subject; the root is the context.** An @-edge states `predicate(source, target)`: its source, the element that holds it, is the **subject** of the statement. The root that holds the source (§7.2 rule 1; in a Package or Group, the payload root; for a HEAD, the HEAD itself) is the statement's **context**: where it is stated, not what it is about. A source need not be a graph-entity: E5 limits targets, not sources. A source at root level is addressed as `@id`; an interior source is addressed as `@root&id` when it carries an Id (§4.4.5), and otherwise only by its position within its root. An edge under another @-edge has that edge as its source, so it describes the edge (E3). An @-edge anywhere in the content of a VAL (§6.11 axiom 7) is recorded, not stated: it is part of a value, and neither the VAL's parent nor the document asserts it. A member of an `@OBJ*`, `@REL*` or `@HEAD*` has the Set as its source, so the Set, not the Set's parent, is the subject (§6.13.3). An @-edge in a Template (`DEF…`) declares an edge slot for instances and is not itself a statement.
 
 ```
 <OBJ &doc:review-7
@@ -1343,7 +1348,7 @@ The two edges are two statements with two subjects, `@doc:review-7&a` refutes `e
 
 **Predicate-to-predicate and concept-Object edges.** @-edges from a REL to another REL (vocabulary metadata: inverse, subPropertyOf, equivalentProperty) and from a REL to a concept-Object (domain, range) are first-class edges. They are how a vocabulary document expresses the predicate-axiom layer (§6.15) without leaving the same element form used for everyday data. The substance/predication split applies uniformly: a `<@REL &eid #gdx:inverse : @gdx:reportsTo>` edge with identity `eid` is a trackable assertion about predicate relationships, addressable from other documents and editable independently of the predication it currently carries.
 
-**Composition.** Per §7.1, @-edges are admitted as children of Object, Record, Block, Node (a statement made by part of a semi-structured element, §6.12), Edge (recursion: an edge's attribute children may themselves be edges), Set (as the members of an `@OBJ*`, `@REL*` or `@HEAD*`, §6.13.3), VAL (when the slot's value is an edge-shaped element), Template (declaring an edge slot), and REL (carrying vocabulary metadata about the predicate). Sources of @-edges are determined by where they are admitted; targets are determined by the prefix.
+**Composition.** Per §7.1, @-edges are admitted as children of Object, Record, Block, Node (a statement made by part of a semi-structured element, §6.12), Edge (recursion: an edge's attribute children may themselves be edges), Set (as the members of an `@OBJ*`, `@REL*` or `@HEAD*`, §6.13.3), VAL (when the slot's value is the record of a relationship, which the document does not assert, E7), Template (declaring an edge slot), and REL (carrying vocabulary metadata about the predicate). Sources of @-edges are determined by where they are admitted; targets are determined by the prefix.
 
 **The substance/predication split as the spine.** Identity is the substance; `#predicate` is the predication; attributes ride on the substance. This pattern keeps GDX out of RDF-style reification machinery (no `rdf:Statement` indirection, no quadruple-form rewriting) while delivering everything reification provides: named edges, predicate mutation over stable identity, attribute attachment to the edge rather than to the predication, and multi-edge disambiguation between the same endpoints. All of this follows from E2′ (first-class but dependent) with no new structural machinery.
 
@@ -1616,7 +1621,7 @@ The first is data ("the temperature value, expressed in celsius"); the second is
 
 ### 6.11 VAL — `VAL` (element-as-value)
 
-A VAL is **an element in value position** — a slot that holds, as its value, a fully first-class element complete with its own role, identity, resource, and children. Where a value-bearing prefix says "my value is a {string, int, …}," VAL says "my value is an element." The alternative — serializing a structure into a string literal — forfeits parsing, validation, addressability, and round-trip integrity; VAL is how GDX keeps a value structured when that value is itself an element.
+A VAL is **an element in value position** — a slot that holds, as its value, a fully first-class element complete with its own role, identity, resource, and children. Where a value-bearing prefix says "my value is a {string, int, …}," VAL says "my value is an element." The alternative — serializing a structure into a string literal — forfeits parsing, validation, and round-trip integrity; VAL is how GDX keeps a value structured when that value is itself an element. The element is read as a literal is: it is the slot's content, one value, and not a further part of the structure the slot belongs to (axiom 7).
 
 The mechanism distinguishes two levels of identity:
 
@@ -1640,13 +1645,21 @@ Here the VAL `nameSlot` carries `#gdx:legalName` — the slot's alignment in `pe
 
 2. **Exactly one occupant.** VAL holds exactly one *occupant* — the embedded value, which is a structural element of any data-bearing role (see Axiom 3). Annotations, Qualifiers, and Extensions MAY additionally appear as children of the VAL itself, refining the slot rather than the value. Zero occupants or multiple occupants are malformed.
 
-3. **Occupant role.** The occupant may be a Property (any value-kind), Record, Object, HEAD (§6.17), Set, Edge (as a graph-statement value), or Reference (as a typed-pointer value). The occupant MUST NOT be a VAL (no double-wrapping), a Template or REL (vocabulary-layer roles are not embeddable as values), a Qualifier, Extension, or Annotation (refinement and adjunct roles are not values), a Block (it labels a region of its parent's children and is not a value, §6.5; rule 3 of §7.2 admits it only under an Object, another Block or a REL), a Node element (a Node element already takes its own named position in a structured parent, `<N body …>`, so wrapping it in a slot adds nothing), or a transport-layer role (Package/Group).
+3. **Occupant role.** The occupant may be a Property (any value-kind), Record, Object, HEAD (§6.17), Set, Edge (as the record of a relationship, axiom 7), or Reference (as a typed-pointer value). The occupant MUST NOT be a VAL (no double-wrapping), a Template or REL (vocabulary-layer roles are not embeddable as values), a Qualifier, Extension, or Annotation (refinement and adjunct roles are not values), a Block (it labels a region of its parent's children and is not a value, §6.5; rule 3 of §7.2 admits it only under an Object, another Block or a REL), a Node element (a Node element already takes its own named position in a structured parent, `<N body …>`, so wrapping it in a slot adds nothing), or a transport-layer role (Package/Group).
 
 4. **Two-level identity.** The occupant's identity fields (`Name`, `Id`, `Predicate`) are part of the embedded value and describe the value itself. The VAL's own identity fields name the slot the value fills and describe the slot's role in the parent. The occupant is in *positional* context within the VAL (the slot name comes from the VAL, not the occupant); the §3.2 identifier requirements that apply to Properties and Records in named-attribute position are accordingly relaxed for VAL occupants. The occupant MAY be anonymous (slot-named only) or identified (when its own identity carries information — for example, a `Predicate` alignment for the value's semantic content).
 
 5. **Object licensing.** VAL is the data-layer licensing point for an Object in non-root position. The §7.2 rule-2 Object-exclusion exception that historically permitted `%O` is provided by VAL: a VAL whose occupant is an Object is the only data-layer form (besides transport-layer Package and Group payload) that may contain an Object as a non-root element. This is not nesting: the Object is the slot's value, not a structural child of the VAL's parent.
 
 6. **`VAL*` is a Set of values that need not be of one kind.** Each member is a VAL with exactly one occupant (Axiom 2). Where every value is of one kind `X` and `X*` exists, `X*` is the plainer form (§6.13.4).
+
+7. **What a VAL holds is content.** The *content* of a VAL is its occupant and everything below it. It is well-formed GDX, checked by the composition rules, and an element in it that carries a Type claim is validated against that claim; but the elements in it are not elements of the host's structure:
+
+    - *Not addressable from outside.* A target literal, by Id or by path, resolves to an element in the content only when the literal is itself written in that content (§4.2.6). From anywhere else the VAL is the target, as a whole (`%VAL`).
+    - *Ids are its own.* Ids in the content are compared only with each other (§4.4.5).
+    - *Nothing in it is stated.* An @-edge in the content is recorded, not asserted (§6.4 E7). A REL held there, as the Body of a HEAD, declares no predicate for the document.
+
+    References written in the content still point outward: they resolve within the content first and then as they would in the VAL's place (§4.4.5). The VAL's own Qualifiers, Extensions and Annotations describe the slot and are not content. A value that other elements need to reach into is a Record or a Property, not a VAL.
 
 #### Examples
 
@@ -1697,6 +1710,28 @@ Two-level alignment — slot purpose and occupant content both surfaced:
 ```
 
 The slot says "this is the employee's emergency-contact slot." The occupant says "the value is a Person Object with these attributes."
+
+Two states of one entity, recorded in an audit entry:
+
+```
+<OBJ &log/81
+    <%OBJ subject : @acme:c-1001>
+    <VAL before
+        <OBJ &acme:c-1001 --acme:Customer
+            <STR &nm name : "ACME Corp">
+            <@OBJ #managedBy : @acme:bob>
+        >
+    >
+    <VAL after
+        <OBJ &acme:c-1001 --acme:Customer
+            <STR &nm name : "ACME Inc">
+            <@OBJ #managedBy : @acme:carol>
+        >
+    >
+>
+```
+
+The two copies carry the same Ids without colliding, and neither is the live Customer that `@acme:c-1001` names. Neither `managedBy` edge is a statement of the log or of the document. `<%VAL v : @log/81$/before>` resolves to the slot; `@log/81&nm` and `@log/81$/before/[1]` resolve to nothing.
 
 ### 6.12 Node — `N`
 
@@ -1855,9 +1890,9 @@ A Set may hold @-edges (`@OBJ*`, `@REL*`, `@HEAD*`) or REFs (`%KIND*`). Everythi
 >
 ```
 
-The members say what the `notTaken` collection holds. They do not say that `ex:run-7` empties the hopper, which is the opposite of what the document records. Were the Set transparent, as a VAL is, that is the statement they would make.
+The members say what the `notTaken` collection holds. They do not say that `ex:run-7` empties the hopper, which is the opposite of what the document records. Were the Set transparent, with its parent as the subject of its members, that is the statement they would make.
 
-The choice of form is therefore a choice of subject. **When the parent is the subject, write sibling @-edges**; siblings need no names and may share a predicate (`<@OBJ #knows : @bob> <@OBJ #knows : @carol>`). **When the collection is the subject, write a Set.** The two are different statements, not two spellings of one, and a consumer MUST NOT rewrite one as the other. A consumer that enumerates the graph statements of a document reads the members of edge Sets as it reads any other interior edge.
+The choice of form is therefore a choice of subject. **When the parent is the subject, write sibling @-edges**; siblings need no names and may share a predicate (`<@OBJ #knows : @bob> <@OBJ #knows : @carol>`). **When the collection is the subject, write a Set.** The two are different statements, not two spellings of one, and a consumer MUST NOT rewrite one as the other. A consumer that enumerates the graph statements of a document reads the members of edge Sets as it reads any other interior edge, and passes over the content of VALs (§6.4 E7).
 
 **The Set's `#predicate` is the Set's own.** It aligns the Set within its parent, as on any element that is not an @-edge, and is not a predicate of the members. A member with no `#predicate` is a relationship undefined as to nature (§6.4.2), whatever the Set carries. An @-edge Set is itself not an @-edge: it has no target and states nothing by itself, so an empty one makes no statement.
 
@@ -2119,7 +2154,7 @@ It MUST NOT carry structural children (Properties, @-edges, Sets, Records, Objec
 
 The structural test (proof by collapse): if `<%OBJ #X x : @T>` and `<@OBJ #X : @T>` could both assert "parent X T," the sigils would be interchangeable spellings and the partition would dissolve. They do not assert the same thing, by R4 — the `%` form is "slot named `x` holds a handle to `T`, slot semantically aligned with `#X`"; the `@` form is "parent stands in relation `#X` to `T`."
 
-**R5 — A REF may target any addressable element, by any form of target literal.** Root elements by their Id (`@root`), id-bearing elements of the current document (including @-edges via E6 identity) by Id (`&id`), elements without an Id by path (`$path`), and elements inside another root by the composed forms (`@root&id`, `@root$path`). The full addressable space — including the interior and reification reach that the @-Edge family (root targets by `@root` only, §6.4 resolution rule) cannot provide — is Reference territory.
+**R5 — A REF may target any addressable element, by any form of target literal.** An element in the content of a VAL is addressable only from within that content (§6.11 axiom 7). Root elements by their Id (`@root`), id-bearing elements of the current document (including @-edges via E6 identity) by Id (`&id`), elements without an Id by path (`$path`), and elements inside another root by the composed forms (`@root&id`, `@root$path`). The full addressable space — including the interior and reification reach that the @-Edge family (root targets by `@root` only, §6.4 resolution rule) cannot provide — is Reference territory.
 
 The `Base` of a composed form is always a root element (an Object, REL, HEAD, Template, or transport wrapper — see §4.2.6), found by its Id. The "any addressable element" of R5 refers to the *target*, not the `Base`; reaching an interior target is accomplished by a root plus an Id or a path.
 
@@ -2905,7 +2940,7 @@ A single table can store an arbitrary GDX document with the following column str
 | `ResourceValue`| The Resource value, encoded per the value-kind                     |
 | `Type`         | The element's Type claim (NULL if not present)                     |
 
-The `Type` column holds the claim as written, so a member of a typed Set has NULL there and its parent Set's row holds the claim. A query that selects on type selects on the *effective* type (§6.13.2): the row's own `Type`, or, for a Set member, its parent Set's. A store MAY index the effective type directly.
+The `Type` column holds the claim as written, so a member of a typed Set has NULL there and its parent Set's row holds the claim. The rows below a `VAL` row are that slot's content (§6.11 axiom 7): a lookup that starts outside it, and a query for the statements a document makes, pass over them. A query that selects on type selects on the *effective* type (§6.13.2): the row's own `Type`, or, for a Set member, its parent Set's. A store MAY index the effective type directly.
 
 This single-schema approach allows GDX storage without per-document schema migration. Adding a new Object role, Property, or Template requires no schema changes — just additional rows.
 
@@ -3131,6 +3166,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Set member rules: positive tests for homogeneous Set members; negative tests for heterogeneous members where applicable.
 - Sets of @-edges and REFs: `@OBJ*`, `@REL*`, `@HEAD*`, `%OBJ*`, `%DEFOBJ*`, `%@OBJ*`, `%N*` and `%[STR*]*` with matching members and empty (positive); a `%STR*` or `@OBJ*` carrying a Resource, an `@OBJ` in a `REC*`, an `@REL` in an `@OBJ*`, and a member REF of another prefix (negative).
 - Sets of VALs: a `VAL*` with occupants of different kinds, of one kind, holding Sets, and empty (positive); a `VAL*` carrying a Resource, a member that is not a VAL, a member VAL with no occupant or two, a VAL in any other Set, a `VAL*` with a Type claim (Layer 2), and `FLOAT**` (negative).
+- VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements.
 - Bracketed REFs: `%[STR*]`, `%[VAL*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
 - Typed Sets: a typed Set with untyped members and an untyped Set with members of different types (positive); a typed Set with a member carrying its own claim, matching or not (negative, §7.2 rule 6a).
 - Node elements: positive tests for each child role the Node row admits (Node element, @-edge, REF, Qualifier, Extension, Annotation) under `N` and each scalar Node form, and for structured content below an @-edge inside a Node element; negative tests for a Property, Record, Set, Block or VAL directly under a Node element, a Node element without a `Name`, an `N` with a Type claim, `NREC`, `NR`, the Node Set forms, and `NN`, `.N`, `_N`, `@N`, `DEFN`.
@@ -3199,7 +3235,7 @@ This appendix records the per-revision change descriptions accumulated during th
 
 **(91) `@OBJ*`, `@REL*` and `@HEAD*` are Sets of @-edges (§5.2, §5.3.1, §5.3.2, §6.4 E5 and E7, §6.13.3 new, §7.1, §7.2 rules 6, 13 and 14a, §8.2.1, §8.2.2, A.7).** Since v0.13.0 these forms were malformed, on the ground that each @-edge is a single graph statement and that several edges are siblings, a collection being recovered by filtering the parent's children. The first part does not exclude a Set: a Set does not merge its members, and each remains its own statement. The second part loses what a Set is for: siblings cannot state that a collection is present and empty, cannot be declared as one Template slot, and cannot carry a Qualifier or an Id for the collection. The ban also invited a workaround, edges placed directly in a `REC*`, which rule 6 does not allow. The Set row of the matrix admits @-edges, and rule 14a is reversed.
 
-*The Set is the subject.* E7 is unchanged in substance: the source is the element that holds the edge, so a member's subject is the Set. E7 now says so, because VAL is transparent and a reader could expect the same here. *Alternative considered:* a transparent Set, whose members have the Set's parent as subject. Rejected: a Set of actions not taken would then state of its parent that it took them, and edges whose subject is the parent already have a form, the sibling edge. *Alternative considered:* the Set's `#predicate` as the effective predicate of its members, as a Type claim is their effective type (§6.13.2). Rejected: the Set's predicate says what the collection is to its parent, and the members' predicates say something else; `#ex:actionsNotTaken` on the Set and `#ex:empties` on a member are both meant.
+*The Set is the subject.* E7 is unchanged in substance: the source is the element that holds the edge, so a member's subject is the Set. E7 now says so. *Alternative considered:* a transparent Set, whose members have the Set's parent as subject. Rejected: a Set of actions not taken would then state of its parent that it took them, and edges whose subject is the parent already have a form, the sibling edge. *Alternative considered:* the Set's `#predicate` as the effective predicate of its members, as a Type claim is their effective type (§6.13.2). Rejected: the Set's predicate says what the collection is to its parent, and the members' predicates say something else; `#ex:actionsNotTaken` on the Set and `#ex:empties` on a member are both meant.
 
 **(92) `%KIND*` is a Set of REFs; a REF to a Set is written `%[KIND*]` (§4.2.6, §5, §5.2, §5.3.1, §5.3.3, §6.13.3, §6.16, §7.1, §7.2 rules 13 and 16, §7.4, §7.5, A.5, A.7).** v0.13.0 gave `%KIND*` both meanings and v0.21.0 kept only the REF to a Set. Both are needed, and with `@OBJ*` admitted the suffix would have meant a Set of edges after `@` and a pointer to a Set after `%`. The suffix now applies last everywhere. The Set row of the matrix admits REFs. `%KIND*` is valid for every REF prefix, so `%OBJ*`, `%DEFOBJ*`, `%REL*`, `%@OBJ*` and `%NSTR*`, refused before because no such Set could be a target, are now well-formed: their members each target one element. `%[KIND*]` is valid wherever `KIND*` is, `%[%KIND*]` included; that is a REF to a Set, not to a REF, so R6 stands. Brackets do not nest, so the prefix vocabulary stays finite.
 
@@ -3214,6 +3250,10 @@ This appendix records the per-revision change descriptions accumulated during th
 **(96) A Block is not a VAL occupant (§6.11 axiom 3, §7.1).** Axiom 3 and the matrix admitted it, against rule 3, which places a Block only under an Object, another Block or a REL. A Block labels a region of its parent's children and is not a value (§6.5), so there is nothing for the slot to hold. *Migration:* a VAL that wraps a Block becomes the Block itself, or a VAL of a Record. The same passages now agree with the rest of the text on two points: axiom 3 names HEAD as an occupant (§6.17), and the prose on the VAL row no longer says that a REL refuses a VAL, which the matrix and §6.15 admit.
 
 **(97) `VAL*` is a Set of values that need not be of one kind (§5.3.1, §5.5, §6.11 axioms 5 and 6, §6.13, §6.13.4 new, §7.1, §7.2 rules 6 and 13, §8.2.1, §8.2.2, A.5, A.7).** v0.12.0 refused `VAL*` because a Set of `X`-typed values is written `X*` directly. That holds only when every value is of one kind. A list of mixed kinds (call arguments, a tuple, a JSON array) and a list of lists had no form except a `REC*` in which each Record exists to hold one VAL. The Set row of the matrix admits VAL, and by rule 6 only in a `VAL*`. `%[VAL*]` follows. `X*` stays the recommended form for values of one kind. *Alternative considered:* making `X*` mandatory there. Rejected: whether a list is well-formed would then depend on which values it holds at the time, and a list with room for several kinds would have to change its prefix when it holds one.
+
+**(98) What a VAL holds is content (§3.2, §4.2.6, §4.4.5, §6.4 E7, §6.11 axiom 7 new, §6.13.3, §6.16 R5, §10.2, A.7).** A VAL's occupant is read as a literal is: the slot's one value. The text said otherwise in four places. References by Id and by path reached into it. The occupant's own Id belonged to the host's scope, so two recorded copies of one entity in one Object collided. An edge that occupied a VAL was a statement of the VAL's parent. An edge deeper in the content was a live statement of the document, so an audit record of a past relationship asserted it. Axiom 7 states the principle, and the Id, target and edge rules follow it. This is why an Object in a VAL is not nesting (axiom 5), and it replaces the transparency of VAL that (87) wrote into E7 and the embedded-Object scope of (52). *Alternative considered:* keeping the content addressable by path only. Rejected: a path into a value ties the reference to the inside of something that is replaced as a whole.
+
+*Migration:* a reference from outside into a VAL's content no longer resolves; target the VAL, or write the value as a Record. An edge that occupies a VAL and is meant as a statement becomes a child of the VAL's parent.
 
 ### v0.35.0 — A Template must carry an Id; a slot's Id is the Template's own
 
