@@ -2839,6 +2839,27 @@ A Package with transport metadata and payload:
 >
 ```
 
+A Package whose Objects each travel with header metadata of their own. Each one is wrapped in a HEAD (§6.17), and the Package holds as many HEADs as it needs, side by side, as it holds Objects:
+
+```
+<PKG customer-sync-2026-12-23
+    <STR source : "crm-v3">
+
+    <HEAD &acme:customers/alice
+        <INT revision : 3>
+        <STR status : "approved">
+        <OBJ <STR name : "Alice">>
+    >
+    <HEAD &acme:customers/bob
+        <INT revision : 1>
+        <STR status : "draft">
+        <OBJ <STR name : "Bob">>
+    >
+>
+```
+
+The Package is discarded on receipt; each HEAD is stored with its slots and its Body. Objects and HEADs may be mixed in one Package. A Group names a subset of them (§9.2).
+
 A vocabulary export Package carrying Templates and RELs:
 
 ```
@@ -3265,7 +3286,7 @@ This appendix records the per-revision change descriptions accumulated during th
 
 **(94) Reading a composed prefix (§5.5 new).** The rule that gives every prefix one reading is stated in one place, with a table, and the two rules that decide which compositions of `%` and `*` exist replace the lists of exceptions.
 
-**(95) Why there is no `OBJ*` or `HEAD*` (§5.3.1, §7.2 rule 13).** The forms stay malformed; the reason given for `OBJ*` was wrong. It said that several Objects are siblings, which is true at the document root and in a Package or Group and false inside an Object, where rule 2 refuses them. The reason is that rule: a data element does not nest Objects, or HEADs (rule 2a), so a Set of them has nowhere to stand. *Alternative considered:* `OBJ*` as a list of embedded Objects, since a VAL embeds one. Rejected: a VAL's Object is the slot's value, while the members of an `OBJ*` would be Objects standing in the parent's own structure, which is nesting. A list of Objects held as values is a `VAL*` (97). A list of Objects or HEADs is a Package's payload when they travel together, and a Set of REFs or of @-edges when a data element lists them. That a Package or Group carries any number of HEADs was already so (§6.7, §7.1, §9.1); two passages that listed the payload without them now name them.
+**(95) Why there is no `OBJ*` or `HEAD*` (§5.3.1, §7.2 rule 13).** The forms stay malformed; the reason given for `OBJ*` was wrong. It said that several Objects are siblings, which is true at the document root and in a Package or Group and false inside an Object, where rule 2 refuses them. The reason is that rule: a data element does not nest Objects, or HEADs (rule 2a), so a Set of them has nowhere to stand. *Alternative considered:* `OBJ*` as a list of embedded Objects, since a VAL embeds one. Rejected: a VAL's Object is the slot's value, while the members of an `OBJ*` would be Objects standing in the parent's own structure, which is nesting. A list of Objects held as values is a `VAL*` (97). A list of Objects or HEADs is a Package's payload when they travel together, and a Set of REFs or of @-edges when a data element lists them. That a Package or Group carries any number of HEADs was already so (§6.7, §7.1, §9.1); two passages that listed the payload without them now name them. §9.1 gains an example.
 
 **(96) A Block is not a VAL occupant (§6.11 axiom 3, §7.1).** Axiom 3 and the matrix admitted it, against rule 3, which places a Block only under an Object, another Block or a REL. A Block labels a region of its parent's children and is not a value (§6.5), so there is nothing for the slot to hold. *Migration:* a VAL that wraps a Block becomes the Block itself, or a VAL of a Record. The same passages now agree with the rest of the text on two points: axiom 3 names HEAD as an occupant (§6.17), and the prose on the VAL row no longer says that a REL refuses a VAL, which the matrix and §6.15 admit.
 
