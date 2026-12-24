@@ -1,8 +1,8 @@
 # GDX Standard Form — Grammar Specification
 
-- **Status:** Draft v0.19 (companion to GDX Core Specification v0.34.0, working draft)
-- **Date:** 2026-11-30
-- **Companion to:** GDX Core Specification v0.34.0
+- **Status:** Draft v0.20 (companion to GDX Core Specification v0.36.0, working draft)
+- **Date:** 2026-12-23
+- **Companion to:** GDX Core Specification v0.36.0
 - **Authors:** Julian Mussi
 
 
@@ -23,7 +23,9 @@ Changes from v0.5 (revision v0.6): conformance with Core Specification v0.10.0. 
 Changes from v0.6 (this revision, v0.7): conformance with Core Specification v0.11.0. (1) **§5.6 reference literal grammar normatively specifies path-mode and key-mode.** The placeholder `PathExpression ::= (* reserved; grammar deferred *)` is replaced by a forward reference to the companion GDX Path Expressions Specification (`GDX-Path.md`). Five `ReferenceLiteral` productions are recognized: `NameReference` (`@Base`), `PathReference` (`$PathExpression`), `AnchorReference` (`&AnchorToken`), `NamePathReference` (`@Base$PathExpression`), and `NameAnchorReference` (`@Base&AnchorToken`). The `AnchorReference` and `NameAnchorReference` forms address an element by its location-stable `Anchor` anchor, scoped per Core Specification §4.4.5. The `Base` production extends the identifier portion of `@`-references with an optional `BaseRole` keyword drawn from the closed prefix vocabulary (`OBJ`, `REL`, `DEFOBJ`, `PKG`, etc.) followed by `:`, disambiguating the role of the resolved element. Default anchor role in composed references is `OBJ`. (2) **§6 identifier grammar narrows.** `NameStartChar` no longer admits `/`. Identifiers may continue to contain `/` (`NameContChar` unchanged); only the leading-`/` form is removed. This change is a breaking change for documents conforming to v0.6 or earlier; the migration is mechanical (drop the leading `/` or move to a path-mode reference). (3) Appendix A updated to reflect the new reference-literal productions, the `Base` production, and the narrowed identifier grammar. (4) Cross-references to Core Specification updated to v0.11.0.
 
 
-Changes from v0.18 (this revision, v0.19): conformance with Core Specification v0.34.0. **The Node family is rebuilt around a bare `N`.** `N` is a base in its own right as well as the Node modifier letter: the valueless Node element is spelled `N` in both canonical and minified form, and `NREC` and its minified `NR` are removed, not kept as aliases. `NodeComposition ::= "N" PropertyBase | "N" RecordBase` is replaced by `NodeComposition ::= "N" ("STR" | "INT" | "FLOAT" | "BOOL" | "BYTE")? | "N" ("S" | "I" | "F" | "L" | "B")?`, and the `RecordBase` production, which only `NodeComposition` used, is removed. This reverses an earlier revision's migration of `<N>` to `<NREC>`. Node Sets (`NSTR*` and the other Node forms with the `*` suffix, and `%NSTR*`) are removed: `SetSuffix` does not combine with `NodeComposition`. Because `N` is now a base, §7.1 refuses by name the compositions the pattern would otherwise suggest: `NN`, `.N`, `_N`, `N*`, `@N` and `DEFN`. The REF form `%N` is admitted. §5.6 notes the name-and-ordinal path segment (`name[n]`) added by GDX Path Expressions v0.13. The binary prefix codes are unchanged (Core Spec v0.34.0).
+Changes from v0.19 (this revision, v0.20): conformance with Core Specification v0.36.0. **The Set suffix applies last, and a REF to a Set is bracketed.** `Prefix ::= RefSigil? RolePrefix` with `RolePrefix ::= EdgeSigil? ModifierBase SetSuffix?` is replaced by `SetPrefix`, `SinglePrefix`, `RolePrefix`, `RefPrefix` and `UnbracketedSet` (§7.1, Appendix A). `%STR*` is now a Set of REFs, and a REF to a Set is `%[STR*]`. `SetSuffix` composes with `EdgeSigil` (`@OBJ*`, `@REL*`, `@HEAD*`) and with `ValPrefix` (`VAL*`). `%REM` is refused. The §3.1 aliases `RefElement` and `SetElement` follow. Core Specification v0.35.0 changed no production. A document that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
+
+Changes from v0.18 (v0.19): conformance with Core Specification v0.34.0. **The Node family is rebuilt around a bare `N`.** `N` is a base in its own right as well as the Node modifier letter: the valueless Node element is spelled `N` in both canonical and minified form, and `NREC` and its minified `NR` are removed, not kept as aliases. `NodeComposition ::= "N" PropertyBase | "N" RecordBase` is replaced by `NodeComposition ::= "N" ("STR" | "INT" | "FLOAT" | "BOOL" | "BYTE")? | "N" ("S" | "I" | "F" | "L" | "B")?`, and the `RecordBase` production, which only `NodeComposition` used, is removed. This reverses an earlier revision's migration of `<N>` to `<NREC>`. Node Sets (`NSTR*` and the other Node forms with the `*` suffix, and `%NSTR*`) are removed: `SetSuffix` does not combine with `NodeComposition`. Because `N` is now a base, §7.1 refuses by name the compositions the pattern would otherwise suggest: `NN`, `.N`, `_N`, `N*`, `@N` and `DEFN`. The REF form `%N` is admitted. §5.6 notes the name-and-ordinal path segment (`name[n]`) added by GDX Path Expressions v0.13. The binary prefix codes are unchanged (Core Spec v0.34.0).
 
 Changes from v0.17 (v0.18): conformance with Core Specification v0.32.0. **No production changes.** §5.6 no longer says a parser MUST reject an "unknown role keyword": under `Base ::= (BaseRole ":")? IdToken` a bareword before `:` that is not a `BaseRole` keyword is a CURIE prefix and part of the Id, which the same paragraph already said (Core Spec v0.32.0, entry 81). It now says that a parser MUST reject a `BaseRole` marker with no Id token after its `:`.
 
@@ -172,16 +174,16 @@ TemplateElement   ::= "<" WS? TemplatePrefix ElementBody WS? ">"
 RelElement        ::= "<" WS? RelPrefix ElementBody WS? ">"
 
 (* @-Edge elements (@OBJ, @REL, @HEAD): the Edge sigil composes only with
-   ObjectPrefix, RelPrefix or HeadPrefix and takes no Set suffix (Core Spec
-   §5.3.2, §6.4 E5) *)
+   ObjectPrefix, RelPrefix or HeadPrefix (Core Spec §5.3.2, §6.4 E5). With a
+   Set suffix the element is a SetElement whose members are @-edges *)
 EdgeElement       ::= "<" WS? EdgeSigil ("OBJ" | "REL" | "HEAD") ElementBody WS? ">"
 
-(* %-Reference (REF) elements: the REF sigil wraps any layer-1 role-prefix,
-   including Set forms (Core Spec §5.3.3, §6.16) *)
-RefElement        ::= "<" WS? RefSigil RolePrefix ElementBody WS? ">"
+(* %-Reference (REF) elements: the REF sigil wraps a layer-1 role-prefix, or a
+   Set prefix in brackets (Core Spec §5.3.3, §6.16) *)
+RefElement        ::= "<" WS? RefPrefix ElementBody WS? ">"
 
-(* Set suffix — composes with most bases and refinement modifiers *)
-SetElement        ::= "<" WS? ModifierBase "*" ElementBody WS? ">"
+(* Set suffix — applies to the whole prefix before it (Core Spec §5.3.1) *)
+SetElement        ::= "<" WS? SetPrefix ElementBody WS? ">"
 
 (* Transport roles *)
 PackageElement    ::= "<" WS? PackagePrefix ElementBody WS? ">"
@@ -190,7 +192,7 @@ GroupElement      ::= "<" WS? GroupPrefix ElementBody WS? ">"
 
 These are aliases of the general Element production for documentation purposes. A parser may match the general Element form and then determine the role from the prefix; the role-specific aliases are not required at the lexical level.
 
-`EdgeElement` and `SetElement` are mutually exclusive: an @-edge takes no Set suffix (no `@OBJ*`, Core Spec §6.4 E5). A `RefElement` may wrap a Set form: `%STR*` is a REF to a Set of strings (Core Spec §5.3.3). The composition pattern in §7.1 governs which prefix forms are valid.
+A prefix that ends in `*` is always a `SetElement`: `@OBJ*` is a Set of @-edges and `%STR*` a Set of REFs, never an `EdgeElement` or a `RefElement` (Core Spec §5.5, §6.13.3). A REF to a Set is a `RefElement` with a bracketed prefix, `%[STR*]`. The composition pattern in §7.1 governs which prefix forms are valid.
 
 
 ---
@@ -511,11 +513,12 @@ Note that `<I I : 42>` parses unambiguously: the first token after `<` is the pr
 
 The Prefix production matches one of the closed vocabulary tokens defined in Core Specification §5. GDX prefix tokens have two equivalent textual forms — **canonical** (three-letter or longer where natural) and **minified** (single-letter where applicable). Both forms are recognized on input; serializers produce one or the other based on configuration.
 
-A GDX prefix follows a two-layer composition pattern:
+A GDX prefix follows a three-layer composition pattern:
 
 ```
-Layer 1 (role-prefix):  [@?] [refinement-modifier?] [base] [*?]
-Layer 2 (REF wrapper):  "%" + [layer-1 role-prefix]
+Layer 1 (role-prefix):  [@?] [refinement-modifier?] [base]
+Layer 2 (REF wrapper):  "%" + [layer-1 role-prefix]    or    "%" + "[" [Set prefix] "]"
+Layer 3 (Set suffix):   [layer-1 or layer-2 prefix] + "*"
 ```
 
 Where (layer 1):
@@ -523,12 +526,15 @@ Where (layer 1):
 - `refinement-modifier` is one of `.`, `_`, `N`, `DEF` (at most one); VAL is a base prefix, not a modifier
 - `N` is also a base in its own right: the bare `N` is the valueless Node element, and `N` followed by a value base is a scalar Node element (the Node family, below)
 - `base` is a core role name
-- `*` is the optional Set suffix
 
 Where (layer 2):
-- `%` is the REF sigil; wraps any layer-1 role-prefix to produce a `%KIND` REF (Core Spec §6.16)
+- `%` is the REF sigil; wraps any layer-1 role-prefix except `REM` to produce a `%KIND` REF (Core Spec §6.16)
+- `%[…]` holds a Set prefix that has no brackets of its own, and is a REF to that Set
 
-Composition prohibitions: `@@KIND` (no @-edge to @-edge), `@OBJ*`/`@REL*`/`@HEAD*` (no Set of @-edges, per E5), `%%KIND` (no REF to REF, per R6), `@%KIND` (no @-edge to REF, per E5).
+Where (layer 3):
+- `*` is the optional Set suffix; it applies last, to the whole prefix before it (Core Spec §5.5)
+
+Composition prohibitions: `@@KIND` (no @-edge to @-edge), `%%KIND` (no REF to REF, per R6), `@%KIND` (no @-edge to REF, per E5), `%REM` (no REF to an Annotation), nested brackets, and brackets anywhere but directly after `%`.
 
 **The Node family** is `N` (no value) and `NSTR`, `NINT`, `NFLOAT`, `NBOOL`, `NBYTE` (minified `N`, `NS`, `NI`, `NF`, `NL`, `NB`); `N` is spelled the same in both forms. The literal type decides only the value, and all six compose by the one Node row (Core Spec §7.1). Because `N` is a base as well as a modifier letter, the following compositions are refused by name, although the general pattern would otherwise suggest them (Core Spec §7.2 rules 12 to 14):
 
@@ -543,12 +549,26 @@ The REF form `%N` is admitted, as are `%NSTR`, `%NINT`, `%NFLOAT`, `%NBOOL` and 
 Prefix recognition is case-insensitive. The grammar productions below show prefixes in their uppercase canonical case for clarity; conforming parsers MUST accept the same tokens in any combination of upper and lower case (`STR`, `Str`, `str`, `sTR` are all valid). Identifiers (Name, Id, Predicate) remain case-sensitive (§6).
 
 ```ebnf
-Prefix               ::= RefSigil? RolePrefix
-                       | RolePrefix
+Prefix               ::= SetPrefix
+                       | SinglePrefix
+
+SinglePrefix         ::= RolePrefix
+                       | RefPrefix
+
+RolePrefix           ::= EdgeSigil? ModifierBase
+
+RefPrefix            ::= RefSigil RolePrefix
+                       | RefSigil "[" UnbracketedSet "]"
+
+SetPrefix            ::= SinglePrefix SetSuffix
+
+UnbracketedSet       ::= RefSigil? RolePrefix SetSuffix
+                        (* No whitespace occurs inside a prefix. Brackets
+                           do not nest: UnbracketedSet has no "[". *)
 
 RefSigil             ::= "%"
-
-RolePrefix           ::= EdgeSigil? ModifierBase SetSuffix?
+                        (* Restricted: the RolePrefix it wraps is not
+                           AnnotationPrefix (no %REM). *)
 
 EdgeSigil            ::= "@"
                         (* Restricted: EdgeSigil MUST compose only with
@@ -570,11 +590,17 @@ ModifierBase         ::= RefinementBase
                        | BasePrefix
 
 SetSuffix            ::= "*"
-                        (* Restricted: does not combine with EdgeSigil
-                           (no @OBJ* / @REL* per E5), with ValPrefix
-                           (no VAL* per §7.11 axiom 6), or with
-                           NodeComposition (no N*, NSTR*: there are no
-                           Node Sets). *)
+                        (* Restricted by the SinglePrefix it follows.
+                           After a RefPrefix: no restriction (%OBJ*,
+                           %DEFOBJ*, %N*, %[STR*]*). After a RolePrefix
+                           with EdgeSigil: no restriction (@OBJ*, @REL*,
+                           @HEAD*). After any other RolePrefix: only
+                           PropertyPrefix, RecordPrefix, ValPrefix,
+                           QualifierComposition or ExtensionComposition
+                           (no OBJ*, BLK*, HEAD*, REL*, DEF…*, REM*,
+                           PKG*, GRP*, N*, NSTR*). The same holds
+                           inside UnbracketedSet. Core Spec §7.2
+                           rule 13. *)
 
 (* Refinement-modifier composition with bases. At most one refinement
    modifier may appear; refinement modifiers do not stack with each other. *)
@@ -592,7 +618,7 @@ NodeComposition      ::= "N" ( "STR" | "INT" | "FLOAT" | "BOOL" | "BYTE" )?   (*
                         (* The Node family. The bare "N" is the valueless
                            Node element and is the same in both forms.
                            Restricted: does not combine with EdgeSigil (no @N)
-                           or with SetSuffix (no N*, NSTR*). NN, .N, _N and
+                           or directly with SetSuffix (no N*, NSTR*). NN, .N, _N and
                            DEFN are not produced: QualifierComposition,
                            ExtensionComposition and TemplatePrefix take no
                            "N" base. NREC and NR are not prefixes. *)
@@ -600,7 +626,7 @@ NodeComposition      ::= "N" ( "STR" | "INT" | "FLOAT" | "BOOL" | "BYTE" )?   (*
 (* VAL (element-as-value slot) — canonical | minified.
    VAL is a base prefix in its own right; the occupant is the VAL's
    single child element (see Core Spec §6.11) and is not part of the
-   prefix grammar. The `*` suffix does not compose with VAL. *)
+   prefix grammar. `VAL*` is a Set of VALs (Core Spec §6.13.4). *)
 
 ValPrefix            ::= "VAL"  | "V"
 
@@ -670,7 +696,7 @@ GroupPrefix          ::= "GRP"
 - `@REL` — @-edge to a REL declaration
 - `@HEAD` — @-edge to a HEAD (Core Spec §6.17)
 
-Compositions of `@` with other ModifierBase forms (e.g., `@REC`, `@DEFOBJ`, `@.STR`) are malformed; those targets are reached via the REF sigil instead. The `@` sigil also does not compose with `SetSuffix` (no `@OBJ*`/`@REL*`/`@HEAD*`) or with itself (no `@@KIND`).
+Compositions of `@` with other ModifierBase forms (e.g., `@REC`, `@DEFOBJ`, `@.STR`) are malformed; those targets are reached via the REF sigil instead. The `@` sigil does not compose with itself (no `@@KIND`). It composes with `SetSuffix`: `@OBJ*`, `@REL*` and `@HEAD*` are Sets of @-edges.
 
 **The REF sigil** `%` wraps any layer-1 role-prefix to produce a `%KIND` REF. Examples:
 
@@ -681,15 +707,17 @@ Compositions of `@` with other ModifierBase forms (e.g., `@REC`, `@DEFOBJ`, `@.S
 - `%DEFOBJ`, `%DEFSTR`, etc. — REF to a Template
 - `%VAL` — REF to a VAL slot
 - `%@OBJ`, `%@REL` — REF to an @-edge (reification)
-- `%STR*`, `%DEFOBJ*`, `%@OBJ*` — REF to a Set of the named role (there is no `%N*` or `%NSTR*`: Node Sets do not exist)
+- `%[STR*]`, `%[VAL*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set, valid where the Set prefix in the brackets is (there is no `%[OBJ*]` or `%[N*]`: those Sets do not exist)
+
+With `SetSuffix` the element is a Set of REFs, not a REF: `%STR*`, `%OBJ*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`.
 
 The REF sigil does not stack with itself (no `%%KIND`) and does not compose under `@` (no `@%KIND`).
 
-**Recognition note.** Implementations MUST match the longest valid prefix at prefix position. When both `STR` and `S` could match (because `S` is a valid prefix and `STR` extends it), the longer match wins: `<STRangle>` is invalid (no element separator after `STRangle`), but `<STR angle>` parses with prefix `STR` and identifier `angle`. Similarly, when both `STR*` and `STR` could match at prefix position, the longer match (`STR*`) wins. The two-sigil case (`%@OBJ`) is parsed left-to-right: the leading `%` is recognized first, then the wrapped role-prefix follows. A bare `N` in prefix position is the Node prefix; the same letter in Name position (`<STR N : "x">`, `<N N>`) is a Name, because only the first token after `<` is in prefix position.
+**Recognition note.** Implementations MUST match the longest valid prefix at prefix position. When both `STR` and `S` could match (because `S` is a valid prefix and `STR` extends it), the longer match wins: `<STRangle>` is invalid (no element separator after `STRangle`), but `<STR angle>` parses with prefix `STR` and identifier `angle`. Similarly, when both `STR*` and `STR` could match at prefix position, the longer match (`STR*`) wins. The two-sigil case (`%@OBJ`) is parsed left-to-right: the leading `%` is recognized first, then the wrapped role-prefix follows. A `[` directly after `%` opens a bracketed Set prefix, which ends at the first `]`; a `*` after that `]` is the Set suffix of the whole. A bare `N` in prefix position is the Node prefix; the same letter in Name position (`<STR N : "x">`, `<N N>`) is a Name, because only the first token after `<` is in prefix position.
 
 A token in prefix position not matching the above is malformed.
 
-**On the closed vocabulary.** The prefix vocabulary is closed and committed against future change. The two-layer composition pattern (layer 1: `[@?][refinement-modifier?][base][*?]`; layer 2: `%` + layer-1) defines which compositions are valid; the spec describes the pattern rather than enumerating every prefix. New primitive types, structural roles, or domain concerns are expressed by composing existing prefixes with Templates, Extensions, and vocabulary identifiers — never by adding new modifiers, operators, or bases. The closed vocabulary enables uniform parser behavior across all implementations. See Core Specification §5.
+**On the closed vocabulary.** The prefix vocabulary is closed and committed against future change. The three-layer composition pattern (layer 1: `[@?][refinement-modifier?][base]`; layer 2: `%` + layer 1, or `%[` Set prefix `]`; layer 3: `*` after either) defines which compositions are valid; the spec describes the pattern rather than enumerating every prefix. New primitive types, structural roles, or domain concerns are expressed by composing existing prefixes with Templates, Extensions, and vocabulary identifiers — never by adding new modifiers, operators, or bases. The closed vocabulary enables uniform parser behavior across all implementations. See Core Specification §5.
 
 ### 7.2 Character Classes
 
@@ -903,7 +931,7 @@ RefinementBase       ::= QualifierComposition
 
 // --- VAL (element-as-value slot) — canonical | minified ---
 // VAL is a base prefix; its occupant is a child element, not part of
-// the prefix grammar. The `*` Set suffix does not compose with VAL.
+// the prefix grammar. `VAL*` is a Set of VALs.
 
 ValPrefix            ::= "VAL"  | "V"
 
@@ -955,16 +983,30 @@ RefSigil             ::= "%"        // wraps any layer-1 role-prefix
 // EdgeSigil composes only with ObjectPrefix | RelPrefix | HeadPrefix; other
 // combinations (@REC, @DEFOBJ, @.STR, etc.) are malformed — those targets
 // are reached via RefSigil instead.
-// SetSuffix does not combine with EdgeSigil (no @OBJ*/@REL*), with VAL
-// (no VAL*), or with NodeComposition (no N*, NSTR*).
 
-RolePrefix           ::= EdgeSigil? ModifierBase SetSuffix?
+RolePrefix           ::= EdgeSigil? ModifierBase
 
-// --- Layer 2 prefix composition (the full Prefix surface) ---
-// RefSigil cannot apply to itself (no %%KIND) and EdgeSigil cannot
-// apply to a RefSigil-wrapped form (no @%KIND).
+// --- Layers 2 and 3 (the full Prefix surface) ---
+// RefSigil cannot apply to itself (no %%KIND) or to AnnotationPrefix (no
+// %REM), and EdgeSigil cannot apply to a RefSigil-wrapped form (no @%KIND).
+// Brackets hold a Set prefix and do not nest.
 
-Prefix               ::= RefSigil? RolePrefix
+RefPrefix            ::= RefSigil RolePrefix
+                       | RefSigil "[" UnbracketedSet "]"
+
+SinglePrefix         ::= RolePrefix
+                       | RefPrefix
+
+// SetSuffix applies last. After a RefPrefix or an @-edge RolePrefix it is
+// unrestricted; after any other RolePrefix it combines only with
+// PropertyPrefix, RecordPrefix, ValPrefix, QualifierComposition and
+// ExtensionComposition (no OBJ*, DEFOBJ*, N*). See §7.1.
+
+SetPrefix            ::= SinglePrefix SetSuffix
+UnbracketedSet       ::= RefSigil? RolePrefix SetSuffix
+
+Prefix               ::= SetPrefix
+                       | SinglePrefix
 
 
 // ===== Suffix Vocabularies =====

@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.23.0 (companion to GDX Core Specification v0.34.0, working draft, pre-1.0)
-- **Date:** 2026-11-30
+- **Status:** Draft v0.24.0 (companion to GDX Core Specification v0.36.0, working draft, pre-1.0)
+- **Date:** 2026-12-23
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92). Pattern 10 gains a list of values of different kinds (`VAL*`, entry 97). Pattern 11 no longer reaches inside a VAL, whose value is content (entry 98), and shows recorded copies. Pattern 8 shows typed Qualifiers (entry 99).
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.23.0 working draft of the Cookbook, companion to the GDX Core Specification v0.34.0. v0.23.0 follows the Node-element revision of Core Spec v0.34.0: the valueless Node element is spelled `N` (`NREC` is gone), every Node element carries a Name that says its kind, Node siblings may share a Name, and Node elements may hold @-edges, REFs, Qualifiers and Extensions. Pattern 18 is rewritten as "Semi-Structured Content (Node Elements)", and Pattern 23 adds the name-and-ordinal path segment (`para[2]`).
 
@@ -256,6 +260,17 @@ Qualifiers attach metadata to a Property without changing its value.
 
 Qualifiers refine the meaning of their parent and travel with the data. A consumer reading the temperature should consider the unit Qualifier when interpreting the value.
 
+A Qualifier may carry a Type claim, as a Property may. Use one when the value-kind does not say what the value is, as with a date:
+
+```
+<FLOAT price : 19.99
+    <.STR currency : "USD" --gdx:currencyCode>
+    <.STR asOf : "2026-12-23" --gdx:date>
+>
+```
+
+The Template named by the claim is a `DEFSTR`, and its value constraints apply to the Qualifier's value (Core Spec §6.9). An Extension takes a claim the same way: `<_STR acme:reviewedOn : "2026-12-23" --gdx:date>`.
+
 ## 9. Schema Definition and Materialization
 
 Templates define the shape; instances claim them with `--type`. The Template may declare values for slot metadata (Predicate, default Resource) that the instance is silent about; those values are logically present on the instance via §8.2.3 of the Core Specification.
@@ -320,6 +335,20 @@ When the slot itself is semantically aligned (the *slot* corresponds to a vocabu
 
 The VAL says "this is the employee's emergency-contact slot." The occupant Object says "the value is `contacts/bob`, a Person with these attributes." Two levels of alignment, one structural mechanism.
 
+When a list holds values of different kinds, use a Set of VALs. Each member wraps one value:
+
+```
+<OBJ &ex:call-12
+    <VAL* args
+        <VAL <STR : "resize">>
+        <VAL <INT : 300>>
+        <VAL <%OBJ : @acme:image-4>>
+    >
+>
+```
+
+A VAL may hold a Set, so a `VAL*` is also the form for a list of lists. When every value is of one kind, use that kind's Set (`STR*`, `REC*`, `%OBJ*`) and no wrapper (Core Spec §6.13.4).
+
 ## 11. Embedded Alternative Representations
 
 A common case for VAL is when an entity has multiple equivalent representations that should travel together. Each representation is a complete Object filling a named slot in the parent.
@@ -335,7 +364,17 @@ A common case for VAL is when an entity has multiple equivalent representations 
 >
 ```
 
-Each VAL names the representation slot (`lab`, `rgb`); each Object occupant is itself a structured entity. The slot identifies which representation the value provides; the occupant carries the structured content. The two-level identity (slot-level on VAL, occupant-level on the contained Object) lets each representation be addressable as a slot in `colorReading` (by path, `$/colorReading/lab`) *and* as an Object in its own right when the occupant carries an Id (by `&id` within the document, or `@readings/swatch-17&id` from another).
+Each VAL names the representation slot (`lab`, `rgb`); each Object occupant is itself a structured entity. The slot identifies which representation the value provides; the occupant carries the structured content. Each representation is addressable as a slot of `colorReading`, by path (`<%VAL v : @readings/swatch-17$/lab>`) or by an Id on the VAL. What the slot holds is content: a reference reaches the representation as a whole, never a number inside it (Core Spec §6.11 axiom 7). If other elements need to point at `l` or `r`, write the representation as a Record, `<REC lab …>`.
+
+The same rule makes a VAL the form for a recorded copy. Copies of one entity may carry the same Ids in one Object, and the edges in a copy state nothing about the present. Nothing in a copy has to resolve: it may come from another system, or refer to something since removed:
+
+```
+<OBJ &log/81
+    <%OBJ subject : @acme:c-1001>
+    <VAL before <OBJ &acme:c-1001 <STR name : "ACME Corp"> <@OBJ #managedBy : @acme:bob>>>
+    <VAL after  <OBJ &acme:c-1001 <STR name : "ACME Inc"> <@OBJ #managedBy : @acme:carol>>>
+>
+```
 
 ## 12. Width-Bounded Numeric Values
 
@@ -635,9 +674,9 @@ Configuration / wiring:
 
 `%OBJ` is a REF whose target is an Object; `%DEFOBJ` targets a Template; `%REC` targets a Record at an interior path. The reader and validator know the target's kind from the prefix: `%OBJ` resolves to an Object, `%REC` to a Record, `%BLK` to a Block, `%.STR` to a string Qualifier, `%@OBJ` to an @-edge (reification — see below), and so on.
 
-The literal says how far the reference reaches. `@primary-db` and `@ServerConfigV2` take the root form: each names a root (an Object, a Template) by its Id. `@global-defaults$/server-defaults` is a root plus a path, reaching a Record inside the root `global-defaults`. A plain `@root` can only ever find a root, so it is malformed under a prefix whose role is never a root — `%REC`, `%STR`, `%.STR`, `%@OBJ`, a Set form — and such targets are reached with `&id`, `$path`, `@root&id` or `@root$path` instead (Core Spec §4.2.6).
+The literal says how far the reference reaches. `@primary-db` and `@ServerConfigV2` take the root form: each names a root (an Object, a Template) by its Id. `@global-defaults$/server-defaults` is a root plus a path, reaching a Record inside the root `global-defaults`. A plain `@root` can only ever find a root, so it is malformed under a prefix whose role is never a root — `%REC`, `%STR`, `%.STR`, `%@OBJ`, a REF to a Set — and such targets are reached with `&id`, `$path`, `@root&id` or `@root$path` instead (Core Spec §4.2.6).
 
-The closed REF family is generated by a single rule: `%` wraps any role-prefix to produce a REF-to-that-role. Qualifiers may refine the slot binding:
+The closed REF family is generated by a single rule: `%` wraps any role-prefix, or a Set prefix in brackets, to produce a REF-to-that-role. Qualifiers may refine the slot binding:
 
 ```
 <OBJ &ServerConfig
@@ -664,6 +703,38 @@ For borderline cases, ask what you are asserting, not what you are pointing at:
 - *Should removing it delete a fact about how things relate?* — if yes, it was an @-edge. Removing a REF empties a slot; removing an edge retracts a relationship.
 
 Pick `%` when the slot's content is sourced from elsewhere; pick `@` when you want GDX to record the relationship as a first-class graph statement.
+
+**Many references.** When one slot holds a list of handles, use a Set of REFs. When the list lives in another element, point at it with a bracketed REF:
+
+```
+<OBJ &acme:defaults
+    <%OBJ* &revs reviewers
+        <%OBJ : @alice>
+        <%OBJ : @bob>
+    >
+>
+
+<OBJ &acme:doc-9
+    <%[%OBJ*] reviewers : @acme:defaults&revs>
+>
+```
+
+`%OBJ*` is a Set of REFs to Objects. `%[%OBJ*]` is one REF, to a Set of that kind. The `*` always applies last, and brackets hold the Set a REF points at (Core Spec §5.5).
+
+**Many edges.** Several edges can be siblings or members of a Set, and the choice decides who the statements are about:
+
+```
+<OBJ &ex:run-7
+    <@OBJ #ex:uses : @ex:hopper>
+    <@OBJ #ex:uses : @ex:press>
+    <@OBJ* #ex:actionsNotTaken notTaken
+        <@OBJ #ex:empties does : @ex:hopper>
+        <@OBJ #ex:changes does : @ex:binder>
+    >
+>
+```
+
+The siblings say that `ex:run-7` uses the hopper and the press. The members of `notTaken` have the Set as their subject, so nothing here says that the run emptied the hopper (Core Spec §6.13.3). Use siblings for ordinary relationships of the parent, however many there are; use `@OBJ*` when the collection itself is what the edges are about.
 
 **Reification — REF to an @-edge.** When an @-edge carries identity (per Core Spec §6.4 axiom E6), it becomes addressable as a persistent substance. A REF prefixed `%@OBJ` or `%@REL` is a handle to such an edge:
 

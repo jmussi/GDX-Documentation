@@ -50,5 +50,12 @@
     <%REC residence : $/alice/address>
     <%STR anchorNote : @OBJ:alice&1>
     <%DEFOBJ shape : @PersonShape>
-    <%STR* names : @alice$/nicknames>
+    <%[STR*] names : @alice$/nicknames>
+    <%OBJ* people
+        <%OBJ : @alice>
+        <%OBJ : @bob>
+    >
+    <@OBJ* #knows contacts
+        <@OBJ #knows : @bob>
+    >
 >

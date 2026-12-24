@@ -1,8 +1,8 @@
 # GDX Compact Form — Grammar Specification
 
-- **Status:** Draft v0.14 (companion to GDX Core Specification v0.34.0, working draft)
-- **Date:** 2026-11-30
-- **Companion to:** GDX Core Specification v0.34.0, GDX Standard Grammar v0.19, GDX Path Expressions v0.13
+- **Status:** Draft v0.15 (companion to GDX Core Specification v0.36.0, working draft)
+- **Date:** 2026-12-23
+- **Companion to:** GDX Core Specification v0.36.0, GDX Standard Grammar v0.20, GDX Path Expressions v0.15
 - **Authors:** Julian Mussi
 
 
@@ -18,6 +18,8 @@ This document does not address the Standard Form, the Binary Form, semantic vali
 ## Status of This Document
 
 This is the v0.3 working draft. The grammar, indentation model, and Standard Form mapping are stable. The conversion algorithm in §6 is sketched at the structural level; a future revision may include a more detailed algorithmic treatment if implementer experience reveals ambiguities.
+
+Changes from v0.14 to v0.15: conformance with Core Specification v0.36.0, Standard Grammar v0.20 and GDX Path Expressions v0.15. **The Appendix A `Prefix` productions follow the Standard Grammar.** The Set suffix applies last: `@OBJ*` is a Set of @-edges, `%OBJ*` a Set of REFs, a REF to a Set is `%[STR*]`, and `VAL*` is a Set of values of any kind. §4.1 gains examples. A line that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
 
 Changes from v0.13 to v0.14: conformance with Core Specification v0.34.0, Standard Grammar v0.19 and GDX Path Expressions v0.13. **No Compact Form production changes.** The prefix vocabulary is inherited from the Standard Grammar, so its new Node family applies here unchanged: the valueless Node element is `N`, the same in both forms, `NREC` and `NR` are no longer prefixes, there are no Node Sets, and `NN`, `.N`, `_N`, `N*`, `@N` and `DEFN` are refused. A Node element line carries a Name, its kind, and Node lines under a Node parent may repeat a Name (Core Spec §4.4.4). A path in a target literal may use the name-and-ordinal segment `para[2]` (GDX Path Expressions §4.5).
 
@@ -382,6 +384,24 @@ The `@Base` production may carry an optional role marker (`@OBJ:id`, `@REL:id`, 
 %REC origEvent : @system/log&entry-12345 // REF, composed root + id
 %STR desc : @REL:my-rel&description      // REF, composed root + id, REL base
 %STR slotDoc : @DEFOBJ:com.acme.Customer&firstName-doc  // REF, Template base
+%[STR*] allowedTags : @global-defaults&tag-set  // REF to a Set of strings
+```
+
+A prefix ending in `*` is a Set, whose members are the lines below it (Core Spec §5.5, §6.13.3):
+
+```
+O &ex:run-7
+  @OBJ* #ex:actionsNotTaken notTaken     // Set of @-edges
+    @OBJ #ex:empties does : @ex:hopper
+    @OBJ #ex:changes does : @ex:binder
+  %OBJ* reviewers                        // Set of REFs
+    %OBJ : @alice
+    %OBJ : @bob
+  VAL* args                              // Set of values of any kind
+    VAL
+      STR : "resize"
+    VAL
+      INT : 300
 ```
 
 @-edges (Core Spec §6.4) and REFs (Core Spec §6.16) appear in Compact Form with the prefix in the usual position:
@@ -1015,12 +1035,17 @@ IndentSpaces    ::= SPACE*               // depth determines parent-child
 // Field productions are inherited from the Standard Grammar (§4).
 // All sigil-tightness rules apply.
 
-Prefix          ::= RefSigil? RolePrefix
-RolePrefix      ::= EdgeSigil? ModifierBase SetSuffix?
+Prefix          ::= SetPrefix | SinglePrefix
+SinglePrefix    ::= RolePrefix | RefPrefix
+RolePrefix      ::= EdgeSigil? ModifierBase
+RefPrefix       ::= RefSigil RolePrefix
+                  | RefSigil "[" UnbracketedSet "]"
+SetPrefix       ::= SinglePrefix SetSuffix
+UnbracketedSet  ::= RefSigil? RolePrefix SetSuffix
 
-EdgeSigil       ::= "@"   // composes only with the canonical OBJ, REL or HEAD (no minified form); no SetSuffix
-RefSigil        ::= "%"   // wraps any role-prefix (a %KIND REF)
-SetSuffix       ::= "*"
+EdgeSigil       ::= "@"   // composes only with the canonical OBJ, REL or HEAD (no minified form)
+RefSigil        ::= "%"   // wraps any role-prefix but REM (a %KIND REF), or a bracketed Set prefix
+SetSuffix       ::= "*"   // applies last; restrictions as in Standard Grammar §7.1
 
 // ModifierBase and the sub-prefix vocabulary (ObjectPrefix, RecordPrefix,
 // PropertyPrefix, BlockPrefix, RefinementBase including
