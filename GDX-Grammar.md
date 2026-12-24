@@ -1,8 +1,8 @@
 # GDX Standard Form — Grammar Specification
 
-- **Status:** Draft v0.20 (companion to GDX Core Specification v0.36.0, working draft)
-- **Date:** 2026-12-23
-- **Companion to:** GDX Core Specification v0.36.0
+- **Status:** Draft v0.21 (companion to GDX Core Specification v0.37.0, working draft)
+- **Date:** 2026-12-24
+- **Companion to:** GDX Core Specification v0.37.0
 - **Authors:** Julian Mussi
 
 
@@ -23,7 +23,9 @@ Changes from v0.5 (revision v0.6): conformance with Core Specification v0.10.0. 
 Changes from v0.6 (this revision, v0.7): conformance with Core Specification v0.11.0. (1) **§5.6 reference literal grammar normatively specifies path-mode and key-mode.** The placeholder `PathExpression ::= (* reserved; grammar deferred *)` is replaced by a forward reference to the companion GDX Path Expressions Specification (`GDX-Path.md`). Five `ReferenceLiteral` productions are recognized: `NameReference` (`@Base`), `PathReference` (`$PathExpression`), `AnchorReference` (`&AnchorToken`), `NamePathReference` (`@Base$PathExpression`), and `NameAnchorReference` (`@Base&AnchorToken`). The `AnchorReference` and `NameAnchorReference` forms address an element by its location-stable `Anchor` anchor, scoped per Core Specification §4.4.5. The `Base` production extends the identifier portion of `@`-references with an optional `BaseRole` keyword drawn from the closed prefix vocabulary (`OBJ`, `REL`, `DEFOBJ`, `PKG`, etc.) followed by `:`, disambiguating the role of the resolved element. Default anchor role in composed references is `OBJ`. (2) **§6 identifier grammar narrows.** `NameStartChar` no longer admits `/`. Identifiers may continue to contain `/` (`NameContChar` unchanged); only the leading-`/` form is removed. This change is a breaking change for documents conforming to v0.6 or earlier; the migration is mechanical (drop the leading `/` or move to a path-mode reference). (3) Appendix A updated to reflect the new reference-literal productions, the `Base` production, and the narrowed identifier grammar. (4) Cross-references to Core Specification updated to v0.11.0.
 
 
-Changes from v0.19 (this revision, v0.20): conformance with Core Specification v0.36.0. **The Set suffix applies last, and a REF to a Set is bracketed.** `Prefix ::= RefSigil? RolePrefix` with `RolePrefix ::= EdgeSigil? ModifierBase SetSuffix?` is replaced by `SetPrefix`, `SinglePrefix`, `RolePrefix`, `RefPrefix` and `UnbracketedSet` (§7.1, Appendix A). `%STR*` is now a Set of REFs, and a REF to a Set is `%[STR*]`. `SetSuffix` composes with `EdgeSigil` (`@OBJ*`, `@REL*`, `@HEAD*`) and with `ValPrefix` (`VAL*`). `%REM` is refused. The §3.1 aliases `RefElement` and `SetElement` follow. Core Specification v0.35.0 changed no production. A document that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
+Changes from v0.20 (this revision, v0.21): conformance with Core Specification v0.37.0. **`DEFREL` is a Template prefix.** `TemplatePrefix` (§7.1, Appendix A) and `BaseRole` (§5.6, Appendix A) gain `"DEFREL"`, the Template of a REL declaration (Core Spec v0.37.0, entry 100).
+
+Changes from v0.19 (v0.20): conformance with Core Specification v0.36.0. **The Set suffix applies last, and a REF to a Set is bracketed.** `Prefix ::= RefSigil? RolePrefix` with `RolePrefix ::= EdgeSigil? ModifierBase SetSuffix?` is replaced by `SetPrefix`, `SinglePrefix`, `RolePrefix`, `RefPrefix` and `UnbracketedSet` (§7.1, Appendix A). `%STR*` is now a Set of REFs, and a REF to a Set is `%[STR*]`. `SetSuffix` composes with `EdgeSigil` (`@OBJ*`, `@REL*`, `@HEAD*`) and with `ValPrefix` (`VAL*`). `%REM` is refused. The §3.1 aliases `RefElement` and `SetElement` follow. Core Specification v0.35.0 changed no production. A document that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
 
 Changes from v0.18 (v0.19): conformance with Core Specification v0.34.0. **The Node family is rebuilt around a bare `N`.** `N` is a base in its own right as well as the Node modifier letter: the valueless Node element is spelled `N` in both canonical and minified form, and `NREC` and its minified `NR` are removed, not kept as aliases. `NodeComposition ::= "N" PropertyBase | "N" RecordBase` is replaced by `NodeComposition ::= "N" ("STR" | "INT" | "FLOAT" | "BOOL" | "BYTE")? | "N" ("S" | "I" | "F" | "L" | "B")?`, and the `RecordBase` production, which only `NodeComposition` used, is removed. This reverses an earlier revision's migration of `<N>` to `<NREC>`. Node Sets (`NSTR*` and the other Node forms with the `*` suffix, and `%NSTR*`) are removed: `SetSuffix` does not combine with `NodeComposition`. Because `N` is now a base, §7.1 refuses by name the compositions the pattern would otherwise suggest: `NN`, `.N`, `_N`, `N*`, `@N` and `DEFN`. The REF form `%N` is admitted. §5.6 notes the name-and-ordinal path segment (`name[n]`) added by GDX Path Expressions v0.13. The binary prefix codes are unchanged (Core Spec v0.34.0).
 
@@ -434,7 +436,7 @@ RootIdReference   ::= "@" Base "&" IdToken
 Base                ::= (BaseRole ":")? IdToken
 BaseRole            ::= "OBJ"  | "REL"  | "PKG"  | "GRP"  | "HEAD"
                       | "DEFOBJ" | "DEFREC" | "DEFSTR"
-                      | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD"
+                      | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD" | "DEFREL"
 
 PathExpression      ::= (* specified in GDX-Path.md §3-§4 *)
 IdToken         ::= IdStartChar NameContChar*   (* Core Spec §4.4.3; = §4.1 *)
@@ -669,6 +671,7 @@ TemplatePrefix       ::= "DEFOBJ"
                        | "DEFBOOL"
                        | "DEFBYTE"
                        | "DEFHEAD"
+                       | "DEFREL"
 
 (* Standalone declaration prefixes — canonical only, no minified form *)
 
@@ -947,6 +950,7 @@ TemplatePrefix       ::= "DEFOBJ"
                        | "DEFBOOL"
                        | "DEFBYTE"
                        | "DEFHEAD"
+                       | "DEFREL"
 
 // --- Standalone declaration and organizational prefixes (canonical only) ---
 
@@ -1072,7 +1076,7 @@ RootIdReference    ::= "@" Base "&" IdToken
 Base                 ::= (BaseRole ":")? IdToken
 BaseRole             ::= "OBJ"  | "REL"  | "PKG"  | "GRP"
                        | "DEFOBJ" | "DEFREC" | "DEFSTR"
-                       | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE"
+                       | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFREL"
 PathExpression       ::= /* specified in GDX-Path.md §3-§4 */
 IdToken          ::= IdStartChar NameContChar*   /* Core Spec §4.4.3; = §4.1 */
 

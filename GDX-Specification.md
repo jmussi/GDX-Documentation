@@ -1,7 +1,7 @@
 # GDX — Graph Data eXchange Specification
 
-- **Status:** Draft v0.36.0 (working draft, pre-1.0)
-- **Date:** 2026-12-23
+- **Status:** Draft v0.37.0 (working draft, pre-1.0)
+- **Date:** 2026-12-24
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -18,6 +18,7 @@ This is a pre-1.0 working draft. The specification is under active refinement; r
 
 | Version | Date       |
 |---------|------------|
+| v0.37.0 | 2026-12-24 |
 | v0.36.0 | 2026-12-23 |
 | v0.35.0 | 2026-12-20 |
 | v0.34.0 | 2026-11-30 |
@@ -584,7 +585,7 @@ RootIdRef        ::= "@" Base "&" IdToken
 Base             ::= (BaseRole ":")? IdToken
 BaseRole         ::= "OBJ"  | "REL"  | "PKG"  | "GRP"  | "HEAD"
                    | "DEFOBJ" | "DEFREC" | "DEFSTR"
-                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD"
+                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD" | "DEFREL"
 ```
 
 **Every link and reference binds to an Id.** A target literal never resolves by an element's `Name`: a Name is a descriptive label (§3.1), and labels change. The only place a Name takes part in addressing is a path segment (`GDX-Path.md`), where it locates an element by position in the tree rather than identifying it. The two bare-token fields resolve the same way: the token after `--` or `#` is a bare Id token, resolved by the target Template's or REL's Id (§4.4.2, §8.5.2).
@@ -650,7 +651,7 @@ The `&` sigil MUST be immediately followed by the Id token with no intervening w
 
 The two composed forms are the canonical mechanisms for reaching inside another root, in this document or another. The `$` and `&` operators do not combine within a single target literal; pick `RootPathRef` for structural traversal or `RootIdRef` for id-based addressing.
 
-Because `$` and `&` are not members of `NameContChar`, the boundary between the `Base` and the path or id portion is lexically unambiguous. The optional `BaseRole` keyword before `:` is distinguished from a CURIE prefix (`gdx:`, `schema:`) by lookup against the closed `BaseRole` set: only `OBJ`, `REL`, `PKG`, `GRP`, `HEAD`, `DEFOBJ`, `DEFREC`, `DEFSTR`, `DEFINT`, `DEFFLOAT`, `DEFBOOL`, `DEFBYTE`, `DEFHEAD` are recognized as role markers. The keyword wins: when the part of a `Base` before its first `:` is one of these keywords, that `:` is the role separator, never part of a CURIE. A root whose Id begins with a role keyword followed by `:` (an Id such as `REL:x`) can therefore be addressed only with an explicit marker in front of it (`@REL:REL:x`).
+Because `$` and `&` are not members of `NameContChar`, the boundary between the `Base` and the path or id portion is lexically unambiguous. The optional `BaseRole` keyword before `:` is distinguished from a CURIE prefix (`gdx:`, `schema:`) by lookup against the closed `BaseRole` set: only `OBJ`, `REL`, `PKG`, `GRP`, `HEAD`, `DEFOBJ`, `DEFREC`, `DEFSTR`, `DEFINT`, `DEFFLOAT`, `DEFBOOL`, `DEFBYTE`, `DEFHEAD`, `DEFREL` are recognized as role markers. The keyword wins: when the part of a `Base` before its first `:` is one of these keywords, that `:` is the role separator, never part of a CURIE. A root whose Id begins with a role keyword followed by `:` (an Id such as `REL:x`) can therefore be addressed only with an explicit marker in front of it (`@REL:REL:x`).
 
 **Parse-time vs. resolution-time validation of role markers.** At parse time, a `BaseRole` keyword before the first `:` MUST be followed by an Id token; a parser MUST reject a marker with nothing after its `:` (`@OBJ:`). A bareword before `:` that is not a `BaseRole` keyword is not a role keyword of any kind: it is a CURIE prefix and part of the Id, whether or not the prefix is declared, so `@FOO:bar` is the root whose Id is `FOO:bar`. At resolution time, the resolver MUST verify that the resolved root actually has the claimed role; mismatch leaves the target unresolved.
 
@@ -1977,10 +1978,13 @@ Structurally, the `DEF` prefix-fragment marks an element as a Template definitio
 | `DEFBOOL`  | Property  |
 | `DEFBYTE`  | Property  |
 | `DEFHEAD`  | HEAD      |
+| `DEFREL`   | REL       |
 
 Property Templates (`DEFSTR`, `DEFINT`, `DEFFLOAT`, `DEFBOOL`, `DEFBYTE`) typically declare semantic types or representation refinements on top of a base value-kind. A Template does not change the underlying value-kind; it adds interpretation or validation rules that consumers may apply.
 
 A `DEFHEAD` Template (§6.17) declares the shape of a persistent aggregate: its named typed slots, validated by `Name`-alignment against instances (§8.2), and its Body declaration, validated structurally rather than by `Name`-alignment (a HEAD's Body is identified by role category, not by slot name — §6.17 H3). As with every Template, `Id` is excluded from the claim (§8.2.3); when a HEAD instance's `DEFHEAD` cannot be resolved, its conformance is reported as unevaluated (§8.5.3).
+
+A `DEFREL` Template declares the shape of a **REL declaration** (§6.15). It composes as a REL (§7.2 rule 9): its children are whatever a REL admits. Only a REL claims it (§8.2.2). It describes how a predicate is declared, not the edges that carry the predicate.
 
 A Template's *fields* are described using regular prefixes (not `DEF…` prefixes). The DEF prefix appears only at the Template's declaration root; the children are field descriptions using the standard structural and value prefixes.
 
@@ -2029,6 +2033,20 @@ Structurally, a `REL` element declares a predicate as a first-class entity. The 
 - **Qualifier** — a REL is a declaration, not data to be read: what refines a predicate's meaning (its domain, range, inverse, cardinality) is stated by Extensions and @-edges on the REL (§6.15), so a Qualifier would have nothing of its own to refine.
 - **REL** and **Template (`DEF…`) forms** — vocabulary entities do not nest within RELs. This is an explicit carve-out from the modifier-transparency rule (§7.2 rule 9): even though REL admits Record and Object base roles would otherwise be admitted via transparency, the `DEF…` Template forms and the `REL` form itself are blocked because they declare vocabulary entities, and nesting one vocabulary entity inside another is structurally false.
 - **Transport-layer roles (Package, Group)** — transport wrappers do not appear inside vocabulary declarations.
+
+**A REL MAY claim a `DEFREL` Template** (§6.14) in its `--type` field, and is then checked against it as any instance is against its Template (§8.2):
+
+```
+<DEFREL &ex:predicateShape
+    <STR label>
+>
+
+<REL &ex:somePredicate --ex:predicateShape
+    <STR label : "some predicate">
+>
+```
+
+The claim is optional: a REL needs no structure to name a predicate, and an untyped REL is complete. The claim is on the declaration only. It does not type the edges whose `#predicate` is `ex:somePredicate`, and the Template places no constraint on them. What a `DEFREL` asks for is vocabulary content and is not defined by this specification.
 
 **Property vs Extension on a REL.** Both Properties and Extensions are admitted; authors choose based on what the metadata *is*:
 
@@ -2312,7 +2330,7 @@ GDX nesting is governed by a single matrix indexed by **role**. The table below 
 
 Modifier-bearing and operator-bearing prefixes are validated as their base role with two refinements:
 
-- **Refinement modifiers** (`.`, `_`) do not change which roles may contain or be contained by the element. The Node family (`N`, `NSTR`, …) is the Node role and follows the Node row, whatever its value-kind (§6.12). The **`DEF` declaration construct** is transparent for an element's *children* — a Template's contents are validated by its base role's row (`DEFOBJ` composes as Object, `DEFREC` as Record, `DEFSTR`/`DEFINT`/… as Property) — but NOT for its *placement*: `DEF…` elements are declarations, admitted as children only where the Template column shows ✓ (Package and Group payload) and at the document root (rule 9(c)). VAL is a role rather than a modifier (§6.11), governed by its own row in §7.1.
+- **Refinement modifiers** (`.`, `_`) do not change which roles may contain or be contained by the element. The Node family (`N`, `NSTR`, …) is the Node role and follows the Node row, whatever its value-kind (§6.12). The **`DEF` declaration construct** is transparent for an element's *children* — a Template's contents are validated by its base role's row (`DEFOBJ` composes as Object, `DEFREC` as Record, `DEFREL` as REL, `DEFSTR`/`DEFINT`/… as Property) — but NOT for its *placement*: `DEF…` elements are declarations, admitted as children only where the Template column shows ✓ (Package and Group payload) and at the document root (rule 9(c)). VAL is a role rather than a modifier (§6.11), governed by its own row in §7.1.
 
 - **The `*` suffix** (Set), **the `@` sigil**, and **the `%` sigil** produce roles whose composition rules are distinct from their bases. A Set follows the Set row, whatever its members (`STR*`, `@OBJ*`, `%OBJ*`); `@OBJ`, `@REL` and `@HEAD` follow the @-Edge row (§6.4); all `%KIND` and `%[KIND*]` forms follow the REF row (§6.16).
 
@@ -2338,13 +2356,13 @@ Modifier-bearing and operator-bearing prefixes are validated as their base role 
 | **Group**           | ✓ | ✓ |   | ✓ | ✓ |   |   | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |
 | **Document root**   | ✓ |   |   |   |   |   |   |   |   |   |   |   | ✓ | ✓ | ✓ |   | ✓ |
 
-There is no Template *row*: per rule 9, a `DEF…` element's children are validated by its base role's row (`DEFOBJ` admits what Object admits, `DEFREC` what Record admits, Property Templates what Property admits). The Template *column* governs where `DEF…` elements may be placed — Package and Group payload, and the document root (rule 9(c)).
+There is no Template *row*: per rule 9, a `DEF…` element's children are validated by its base role's row (`DEFOBJ` admits what Object admits, `DEFREC` what Record admits, `DEFREL` what REL admits, Property Templates what Property admits). The Template *column* governs where `DEF…` elements may be placed — Package and Group payload, and the document root (rule 9(c)).
 
 **Extension admittance is broad.** Extensions are adjunct statements (§6.10) — vocabulary-defined assertions attached to an element that consumers may interpret and act on. Because Extensions don't constitute the element they attach to, they may appear under almost any parent role: data-bearing elements (Object, Record, Property, etc.) for provenance, presentation hints, and other instance-level adjuncts; vocabulary and schema elements (REL, Template) for predicate semantics and schema constraints; transport-layer wrappers (Package, Group) for transport metadata such as signing or routing directives. The Extension column in the matrix shows ✓ for all parent roles that admit children; the one exception is Annotation (leaf-only). On a Node element, Extensions carry display formatting among other adjuncts (§6.10).
 
 The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Set, Block or VAL: structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges, REFs and VALs, which by the same rule stand only in a Set of that prefix (§6.13.3, §6.13.4).
 
-Template (`DEF…`) prefixes compose by their base role's row (rule 9): a `DEFOBJ` admits what an Object admits (including Blocks), a `DEFREC` what a Record admits, and the Property Templates what a Property admits. In every case this includes Extensions (carrying constraints that the validator enforces against instances — §8.4), REFs (for cross-references to Templates, configuration handles, interior pointers), and — on structure-base Templates — @-edges (declaring edge slots on instances). The Template column fixes their placement: Package and Group payload, and the document root (rule 9(c)).
+Template (`DEF…`) prefixes compose by their base role's row (rule 9): a `DEFOBJ` admits what an Object admits (including Blocks), a `DEFREC` what a Record admits, a `DEFREL` what a REL admits, and the Property Templates what a Property admits. In every case this includes Extensions (carrying constraints that the validator enforces against instances — §8.4), REFs (for cross-references to Templates, configuration handles, interior pointers), and — on structure-base Templates — @-edges (declaring edge slots on instances). The Template column fixes their placement: Package and Group payload, and the document root (rule 9(c)).
 
 The @-Edge row covers `@OBJ` and `@REL` (§6.4). Per axiom E3, attribute children describe the edge-as-substance. @-edges admit Records, Properties, Sets, Nodes, other @-edges (recursive: an edge's attribute may itself be an edge), REFs (handles in the attribute structure), VAL, and the adjunct triplet (Qualifier/Extension/Annotation).
 
@@ -2370,7 +2388,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 
 2a. **HEAD composition.** A HEAD (§6.17) contains exactly one Body — an Object or a REL declaration — plus zero or more metadata slots (Properties, Records) and adjuncts (Extensions, Annotations). A HEAD MUST NOT contain a nested HEAD, a Package, or a Group, and MUST NOT appear as an ordinary interior child of a data element (only at the document root, as Package/Group payload, or as a VAL occupant). The Body is identified structurally, as the sole entity-role child (§6.17 H3).
 
-3. **Block containment.** A Block may only appear under an Object, another Block, or a REL declaration (§6.15) — or under a `DEFOBJ`, which composes as Object per rule 9. Blocks do not appear in transport-layer roles.
+3. **Block containment.** A Block may only appear under an Object, another Block, or a REL declaration (§6.15) — or under a `DEFOBJ` or a `DEFREL`, which compose as Object and as REL per rule 9. Blocks do not appear in transport-layer roles.
 
 4. **Annotations are leaves.** Annotations never have children and are permitted under every role except other Annotations.
 
@@ -2591,6 +2609,7 @@ A `--type` token MUST resolve to a Template whose base role matches the instance
 - A `BYTE`/`B` instance may claim `DEFBYTE` only.
 - A `REC`/`R` instance may claim `DEFREC` only.
 - An `OBJ`/`O` instance may claim `DEFOBJ` only.
+- A `REL` may claim `DEFREL` only (§6.15). An @-edge may not claim one, `@REL` included: a `DEFREL` describes the declaration of a predicate, not an edge.
 - A Qualifier or an Extension claims the Property Template of its value-kind, by the Property row above: `.STR`/`.S` and `_STR`/`_S` may claim `DEFSTR` only, `.INT` and `_INT` `DEFINT` only, `.FLOAT` and `_FLOAT` `DEFFLOAT` only, `.BOOL` and `_BOOL` `DEFBOOL` only, `.BYTE` and `_BYTE` `DEFBYTE` only. The claim types the value: only the Template's value constraints and value default apply (§6.9, §6.10).
 - A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of @-edges, of REFs or of VALs may claim none, because no Template has an @-edge, a REF or a VAL as its base role (§6.13.3, §6.13.4).
 - A scalar Node element claims the Property Template of its value-kind, by the Property row above: `NSTR`/`NS` may claim `DEFSTR` only, `NINT`/`NI` `DEFINT` only, `NFLOAT`/`NF` `DEFFLOAT` only, `NBOOL`/`NL` `DEFBOOL` only, `NBYTE`/`NB` `DEFBYTE` only. The claim types the value, as a Property's does (§8.3): only the Template's value constraints and value default apply. Its child slots are neither checked against the element's children nor materialised onto it, and take no part in the claim rule (§8.2.3). An `N` carries no claim (§6.12).
@@ -3166,7 +3185,7 @@ For applications requiring byte-for-byte stability (content-addressable storage,
 9. Boolean values appear as `true` or `false` (lowercase spelled-out form). The single-letter forms (`t`, `f`) and uppercase variants are NOT used in canonical output.
 10. Null Properties appear in the bare form (`<STR name>`), not the empty-value form (`<STR name : >`). The empty-value form is accepted on input but normalized to the bare form on canonical output.
 11. Field write order is exactly Prefix · Id · Predicate · Name · Resource · Type.
-12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), the Sets of either (`@OBJ*`, `%OBJ*`), and `VAL*`. A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
+12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `DEFREL`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), the Sets of either (`@OBJ*`, `%OBJ*`), and `VAL*`. A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
 
 Two strict-canonical-form documents that represent the same data model produce byte-identical serializations. This property allows the strict canonical form to serve as the input to content-addressing functions.
 
@@ -3229,6 +3248,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Resolution failure: tests confirming unresolved Type claims produce Layer 2 errors per §8.5.3.
 - Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's and makes an instance member's own claim non-conforming (§8.2.1).
 - Typed Qualifiers and Extensions: a `.STR` and a `_STR` claiming a `DEFSTR`, a `.STR*` whose claim types its members, and a Template slot `<.STR asOf --x:date>` whose claim reconciles with the instance's (positive); a `.STR` or `_STR` claiming a `DEFINT` or a `DEFREC` (Layer 2); a claimed Template's child slots neither checked against the element nor materialized onto it.
+- Typed RELs: a `REL` that claims a `DEFREL` and fills its slots, and an untyped `REL` (positive); a `REL` missing a declared child, a `REL` claiming a `DEFREC` or a `DEFOBJ`, an `OBJ` claiming a `DEFREL`, and an `@REL` or `@OBJ` edge claiming a `DEFREL` (Layer 2); an edge that uses the predicate, not checked against the `DEFREL`.
 - Validator modes: strict and lenient mode behavior on the same input documents.
 - Error accumulation: validator returns multiple errors from a single pass (per §8.5.4).
 - @-Edge target resolution: tests confirming §6.4.1 behavior for resolved and unresolved `@OBJ`/`@REL` targets, including role-mismatch detection (an `@OBJ` resolving to a REL is unresolved).
@@ -3271,6 +3291,14 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 ## Appendix B — Detailed Revision History
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
+
+### v0.37.0 — A REL may be typed: the `DEFREL` Template
+
+**(100) `DEFREL` declares the shape of a REL declaration (§4.2.6, §6.14, §6.15, §7.1, §7.2 rule 3, §8.2.2, A.5, A.7).** An Object, a HEAD and a REL are the independent graph-entities (§6.4 E5), and the REL alone had no Template form. The grammar admits a Type claim on any element, but no Template had REL as its base role, so a claim on a REL could never conform, and no text said so. `DEFREL` is the ninth `DEF` form. It composes as a REL, stands where any Template stands, and is claimed only by a REL. `%DEFREL` and `%DEFREL*` follow from the generative `%` family (§5.5), and `DEFREL*` is malformed as every `DEF…*` is. The prefix vocabulary is reopened as in entry 59, while the specification is pre-1.0.
+
+*A REL is still defined by its purpose, not by its structure.* The claim is optional and an untyped REL is as complete as before. *The Template describes the declaration, not its use.* It says nothing about the edges that carry the predicate, and an @-edge cannot claim it. *What a `DEFREL` asks for is vocabulary content*, not core.
+
+*Migration:* none for documents. An implementation that recognizes the closed prefix set must add `DEFREL`.
 
 ### v0.36.0 — Sets of @-edges, of REFs and of VALs; a rule for reading prefixes; VAL content; typed Qualifiers and Extensions
 

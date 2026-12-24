@@ -14,6 +14,7 @@
     <VAL* args <VAL <STR : "a">> <VAL <INT : 3>>>
     <%[VAL*] ref-to-set-of-vals : @x&y>
     <N* node-set-malformed>
+    <%DEFREL ref-to-rel-template : @DEFREL:x>
     <%[STR] brackets-need-a-set : @x&y>
     <R r>
     <REM structured-annotation
@@ -25,4 +26,8 @@
     <GRP g
         <STR b : "y">
     >
+>
+
+<DEFREL &x
+    <STR label>
 >

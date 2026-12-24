@@ -1,8 +1,8 @@
 # GDX Path Expressions — Specification
 
-- **Status:** Draft v0.15 (companion to GDX Core Specification v0.36.0, working draft)
-- **Date:** 2026-12-23
-- **Companion to:** GDX Core Specification v0.36.0
+- **Status:** Draft v0.16 (companion to GDX Core Specification v0.37.0, working draft)
+- **Date:** 2026-12-24
+- **Companion to:** GDX Core Specification v0.37.0
 - **Authors:** Julian Mussi
 
 
@@ -267,7 +267,7 @@ RootIdRef        ::= "@" Base "&" IdToken
 Base             ::= (BaseRole ":")? IdToken
 BaseRole         ::= "OBJ"  | "REL"  | "PKG"  | "GRP"  | "HEAD"
                    | "DEFOBJ" | "DEFREC" | "DEFSTR"
-                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD"
+                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD" | "DEFREL"
 
 IdToken      ::= IdStartChar NameContChar*   (* Core Spec §4.4.3 — authoritative *)
 IdStartChar  ::= ALPHA | DIGIT | "_"
@@ -501,7 +501,7 @@ RootIdRef        ::= "@" Base "&" IdToken
 Base             ::= (BaseRole ":")? IdToken
 BaseRole         ::= "OBJ"  | "REL"  | "PKG"  | "GRP"  | "HEAD"
                    | "DEFOBJ" | "DEFREC" | "DEFSTR"
-                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD"
+                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD" | "DEFREL"
 ```
 
 The address-mode singularity requirement (§7 of this specification) is added as a normative paragraph following the production. The "reserved, grammar deferred" language for `$PathExpression` is removed.
@@ -628,7 +628,7 @@ RootIdRef        ::= "@" Base "&" IdToken
 Base             ::= (BaseRole ":")? IdToken
 BaseRole         ::= "OBJ"  | "REL"  | "PKG"  | "GRP"  | "HEAD"
                    | "DEFOBJ" | "DEFREC" | "DEFSTR"
-                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD"
+                   | "DEFINT" | "DEFFLOAT" | "DEFBOOL" | "DEFBYTE" | "DEFHEAD" | "DEFREL"
 
 
 // Path expression (§3, §4)
