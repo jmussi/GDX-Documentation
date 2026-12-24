@@ -29,5 +29,5 @@
 >
 
 <DEFREL &x
-    <@REL #gdx:inverse>
+    <STR label>
 >

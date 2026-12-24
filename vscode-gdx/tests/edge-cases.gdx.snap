@@ -302,15 +302,13 @@
 #       ^ source.gdx
 #        ^ source.gdx keyword.operator.sigil.key.gdx
 #         ^ source.gdx constant.other.key.gdx
->    <@REL #gdx:inverse>
+>    <STR label>
 #^^^^ source.gdx
 #    ^ source.gdx punctuation.definition.element.begin.gdx
-#     ^ source.gdx keyword.operator.edge.gdx
-#      ^^^ source.gdx storage.type.prefix.gdx
-#         ^ source.gdx
-#          ^ source.gdx keyword.operator.sigil.predicate.gdx
-#           ^^^^^^^^^^^ source.gdx entity.other.attribute-name.predicate.gdx
-#                      ^ source.gdx punctuation.definition.element.end.gdx
+#     ^^^ source.gdx storage.type.prefix.gdx
+#        ^ source.gdx
+#         ^^^^^ source.gdx variable.other.identifier.gdx
+#              ^ source.gdx punctuation.definition.element.end.gdx
 >>
 #^ source.gdx punctuation.definition.element.end.gdx
 >

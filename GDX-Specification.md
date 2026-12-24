@@ -1984,7 +1984,7 @@ Property Templates (`DEFSTR`, `DEFINT`, `DEFFLOAT`, `DEFBOOL`, `DEFBYTE`) typica
 
 A `DEFHEAD` Template (§6.17) declares the shape of a persistent aggregate: its named typed slots, validated by `Name`-alignment against instances (§8.2), and its Body declaration, validated structurally rather than by `Name`-alignment (a HEAD's Body is identified by role category, not by slot name — §6.17 H3). As with every Template, `Id` is excluded from the claim (§8.2.3); when a HEAD instance's `DEFHEAD` cannot be resolved, its conformance is reported as unevaluated (§8.5.3).
 
-A `DEFREL` Template declares the shape of a **REL declaration** (§6.15): the labels, edges, Records and Extensions that a REL claiming it must carry. It describes how a predicate is declared, not the edges that use the predicate: an `<@OBJ #acme:employs : @alice>` is not an instance of the Template that `acme:employs` claims, and nothing in that Template constrains it.
+A `DEFREL` Template declares the shape of a **REL declaration** (§6.15). It composes as a REL (§7.2 rule 9): its children are whatever a REL admits. Only a REL claims it (§8.2.2). It describes how a predicate is declared, not the edges that carry the predicate.
 
 A Template's *fields* are described using regular prefixes (not `DEF…` prefixes). The DEF prefix appears only at the Template's declaration root; the children are field descriptions using the standard structural and value prefixes.
 
@@ -2034,26 +2034,19 @@ Structurally, a `REL` element declares a predicate as a first-class entity. The 
 - **REL** and **Template (`DEF…`) forms** — vocabulary entities do not nest within RELs. This is an explicit carve-out from the modifier-transparency rule (§7.2 rule 9): even though REL admits Record and Object base roles would otherwise be admitted via transparency, the `DEF…` Template forms and the `REL` form itself are blocked because they declare vocabulary entities, and nesting one vocabulary entity inside another is structurally false.
 - **Transport-layer roles (Package, Group)** — transport wrappers do not appear inside vocabulary declarations.
 
-**A REL MAY claim a `DEFREL` Template.** A REL needs no structure to name a predicate, and an untyped REL is complete. A vocabulary that wants its predicates described in a uniform way declares that shape as a `DEFREL` (§6.14), and each REL that claims it is checked against it (§8.2). A consumer that knows the Template can then rely on what every such REL carries.
+**A REL MAY claim a `DEFREL` Template** (§6.14) in its `--type` field, and is then checked against it as any instance is against its Template (§8.2):
 
 ```
-<DEFREL &acme:Described
-    <STR rdfs:comment>
-    <@REL #gdx:inverse>
+<DEFREL &ex:predicateShape
+    <STR label>
 >
 
-<REL &acme:employs --acme:Described
-    <STR rdfs:comment : "The subject employs the object.">
-    <@REL #gdx:inverse : @acme:employedBy>
->
-
-<REL &acme:employedBy --acme:Described
-    <STR rdfs:comment : "The subject is employed by the object.">
-    <@REL #gdx:inverse : @acme:employs>
+<REL &ex:somePredicate --ex:predicateShape
+    <STR label : "some predicate">
 >
 ```
 
-A REL that claims `acme:Described` and has no `gdx:inverse` edge does not conform. A predicate without an inverse says so with a null edge, `<@REL #gdx:inverse>` (§6.4 E1), which fills the slot. The claim is on the declaration only: it does not type the edges whose `#predicate` is `acme:employs`.
+The claim is optional: a REL needs no structure to name a predicate, and an untyped REL is complete. The claim is on the declaration only. It does not type the edges whose `#predicate` is `ex:somePredicate`, and the Template places no constraint on them. What a `DEFREL` asks for is vocabulary content and is not defined by this specification.
 
 **Property vs Extension on a REL.** Both Properties and Extensions are admitted; authors choose based on what the metadata *is*:
 
@@ -2590,8 +2583,6 @@ Slot alignment is the second step of Template conformance: it applies *after* th
 
 An instance child satisfies a Template slot by matching the slot's `Name` field, using case-sensitive ordinal comparison (§3.2). When a Template slot declares a `Predicate`, an instance child carrying the same `Predicate` MAY align to the slot even if its local `Name` differs; in that case the `Predicate` is the alignment key, supporting cross-vocabulary instances whose local names differ from the Template's slot names.
 
-**Edge slots.** @-edges usually carry a `Predicate` and no `Name`, so for them alignment by `Predicate` is not optional: an instance @-edge without a `Name` aligns to the Template's edge slot that has the same prefix and the same `Predicate`. If the Template declares more than one such slot, the edge aligns to none of them, and needs a `Name` to say which it fills. Several sibling edges MAY align to one slot in this way, since each is a statement of its own (§7.2 rule 14a); one is enough to fill it. A limit on their number is a vocabulary constraint (§8.4).
-
 When an element is untyped, its `Name`s are free identifiers — they carry semantic weight on their own, because there is no Template to resolve them against. When an element claims a `--type`, resolution (by Id, §8.5.2) locates the Template, and the type then declares a set of expected slot names to which the instance's `Name`s bind — the name's role shifts from carrying meaning to aligning with the meaning the type defines. The name must still be carried by the instance because alignment is an instance-to-template match: which filler claims which slot is irreducible instance information the type cannot supply. `Name` and `--type` therefore operate at different levels — `--type` resolves the Template by Id; `Name` aligns the instance's children to that Template's slots — and reinforce rather than duplicate, with the child-naming responsibility migrating to slot-alignment on type-claim.
 
 **Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, never onto its members (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the effective claim on the Set comes from the Template, a member that carries its own claim is Layer 2 non-conforming: materializing the Set would make the document malformed (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers>`) is declared the same way, without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's. So is a `<VAL* args>` slot (§6.13.4).
@@ -2618,7 +2609,7 @@ A `--type` token MUST resolve to a Template whose base role matches the instance
 - A `BYTE`/`B` instance may claim `DEFBYTE` only.
 - A `REC`/`R` instance may claim `DEFREC` only.
 - An `OBJ`/`O` instance may claim `DEFOBJ` only.
-- A `REL` may claim `DEFREL` only (§6.15). An @-edge may claim none, `@REL` included: a `DEFREL` describes the declaration of a predicate, not an edge.
+- A `REL` may claim `DEFREL` only (§6.15). An @-edge may not claim one, `@REL` included: a `DEFREL` describes the declaration of a predicate, not an edge.
 - A Qualifier or an Extension claims the Property Template of its value-kind, by the Property row above: `.STR`/`.S` and `_STR`/`_S` may claim `DEFSTR` only, `.INT` and `_INT` `DEFINT` only, `.FLOAT` and `_FLOAT` `DEFFLOAT` only, `.BOOL` and `_BOOL` `DEFBOOL` only, `.BYTE` and `_BYTE` `DEFBYTE` only. The claim types the value: only the Template's value constraints and value default apply (§6.9, §6.10).
 - A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of @-edges, of REFs or of VALs may claim none, because no Template has an @-edge, a REF or a VAL as its base role (§6.13.3, §6.13.4).
 - A scalar Node element claims the Property Template of its value-kind, by the Property row above: `NSTR`/`NS` may claim `DEFSTR` only, `NINT`/`NI` `DEFINT` only, `NFLOAT`/`NF` `DEFFLOAT` only, `NBOOL`/`NL` `DEFBOOL` only, `NBYTE`/`NB` `DEFBYTE` only. The claim types the value, as a Property's does (§8.3): only the Template's value constraints and value default apply. Its child slots are neither checked against the element's children nor materialised onto it, and take no part in the claim rule (§8.2.3). An `N` carries no claim (§6.12).
@@ -3194,7 +3185,7 @@ For applications requiring byte-for-byte stability (content-addressable storage,
 9. Boolean values appear as `true` or `false` (lowercase spelled-out form). The single-letter forms (`t`, `f`) and uppercase variants are NOT used in canonical output.
 10. Null Properties appear in the bare form (`<STR name>`), not the empty-value form (`<STR name : >`). The empty-value form is accepted on input but normalized to the bare form on canonical output.
 11. Field write order is exactly Prefix · Id · Predicate · Name · Resource · Type.
-12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `DEFHEAD`, `DEFREL`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), the Sets of either (`@OBJ*`, `%OBJ*`), and `VAL*`. A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
+12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `DEFREL`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), the Sets of either (`@OBJ*`, `%OBJ*`), and `VAL*`. A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
 
 Two strict-canonical-form documents that represent the same data model produce byte-identical serializations. This property allows the strict canonical form to serve as the input to content-addressing functions.
 
@@ -3258,7 +3249,6 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's and makes an instance member's own claim non-conforming (§8.2.1).
 - Typed Qualifiers and Extensions: a `.STR` and a `_STR` claiming a `DEFSTR`, a `.STR*` whose claim types its members, and a Template slot `<.STR asOf --x:date>` whose claim reconciles with the instance's (positive); a `.STR` or `_STR` claiming a `DEFINT` or a `DEFREC` (Layer 2); a claimed Template's child slots neither checked against the element nor materialized onto it.
 - Typed RELs: a `REL` that claims a `DEFREL` and fills its slots, and an untyped `REL` (positive); a `REL` missing a declared child, a `REL` claiming a `DEFREC` or a `DEFOBJ`, an `OBJ` claiming a `DEFREL`, and an `@REL` or `@OBJ` edge claiming a `DEFREL` (Layer 2); an edge that uses the predicate, not checked against the `DEFREL`.
-- Edge slots: an unnamed edge aligned by prefix and `Predicate`, two unnamed edges filling one slot, and a null edge filling one (positive); a missing edge, an edge with the slot's `Predicate` and another prefix, and an unnamed edge where two slots share prefix and `Predicate` (Layer 2).
 - Validator modes: strict and lenient mode behavior on the same input documents.
 - Error accumulation: validator returns multiple errors from a single pass (per §8.5.4).
 - @-Edge target resolution: tests confirming §6.4.1 behavior for resolved and unresolved `@OBJ`/`@REL` targets, including role-mismatch detection (an `@OBJ` resolving to a REL is unresolved).
@@ -3304,13 +3294,11 @@ This appendix records the per-revision change descriptions accumulated during th
 
 ### v0.37.0 — A REL may be typed: the `DEFREL` Template
 
-**(100) `DEFREL` declares the shape of a REL declaration (§4.2.6, §6.14, §6.15, §7.1, §7.2 rule 3, §8.2.2, A.5, A.7).** An Object, a HEAD and a REL are the independent graph-entities (§6.4 E5), and the REL alone had no Template form. The grammar admits a Type claim on any element, but no Template had REL as its base role, so a claim on a REL could never conform, and no text said so. A vocabulary could not require that each of its predicates state, for example, an inverse or a description, nor could a consumer know from a claim what a REL carries. `DEFREL` is the ninth `DEF` form. It composes as a REL, stands where any Template stands, and is claimed only by a REL. `%DEFREL` and `%DEFREL*` follow from the generative `%` family (§5.5), and `DEFREL*` is malformed as every `DEF…*` is. The prefix vocabulary is reopened as in entry 59, while the specification is pre-1.0.
+**(100) `DEFREL` declares the shape of a REL declaration (§4.2.6, §6.14, §6.15, §7.1, §7.2 rule 3, §8.2.2, A.5, A.7).** An Object, a HEAD and a REL are the independent graph-entities (§6.4 E5), and the REL alone had no Template form. The grammar admits a Type claim on any element, but no Template had REL as its base role, so a claim on a REL could never conform, and no text said so. `DEFREL` is the ninth `DEF` form. It composes as a REL, stands where any Template stands, and is claimed only by a REL. `%DEFREL` and `%DEFREL*` follow from the generative `%` family (§5.5), and `DEFREL*` is malformed as every `DEF…*` is. The prefix vocabulary is reopened as in entry 59, while the specification is pre-1.0.
 
-*A REL is still defined by its purpose, not by its structure.* The claim is optional and an untyped REL is as complete as before. *The Template describes the declaration, not its use.* It says nothing about the edges that carry the predicate, and an @-edge still claims no type; §8.2.2 now says this of a single edge, as it did of a Set of edges. *What a `DEFREL` should ask for is vocabulary content*, not core; the Cookbook (Pattern 17) shows one with an inverse, a description and a hint of the Object types the predicate suits.
+*A REL is still defined by its purpose, not by its structure.* The claim is optional and an untyped REL is as complete as before. *The Template describes the declaration, not its use.* It says nothing about the edges that carry the predicate, and an @-edge cannot claim it. *What a `DEFREL` asks for is vocabulary content*, not core.
 
-**(101) An unnamed @-edge aligns to an edge slot by its `Predicate` (§8.2.1, A.7).** Alignment by `Predicate` was optional for every element, so a validator that aligned by `Name` alone conformed, and under it an edge slot could not be filled by the usual, unnamed edge. A `DEFREL` depends on such slots; the rule holds for every Template that declares one. The text also did not say whether two edges with one predicate, such as two domains, may fill one slot. They may.
-
-*Migration:* none for documents, whose meaning does not change. A validator that aligned unnamed edges by `Name` alone must now align them by `Predicate`, and one that recognized the closed prefix set must add `DEFREL`.
+*Migration:* none for documents. An implementation that recognizes the closed prefix set must add `DEFREL`.
 
 ### v0.36.0 — Sets of @-edges, of REFs and of VALs; a rule for reading prefixes; VAL content; typed Qualifiers and Extensions
 

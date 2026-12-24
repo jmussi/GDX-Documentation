@@ -151,7 +151,7 @@
     },
     "reference": {
       "comment": "Identifier-mode and composed reference literals: @Anchor, @Role:Anchor, @Anchor$/path, @Anchor&key (§5.6)",
-      "match": "(@)(?:((?i:DEFOBJ|DEFREC|DEFSTR|DEFINT|DEFFLOAT|DEFBOOL|DEFBYTE|DEFHEAD|DEFREL|OBJ|REL|PKG|GRP|HEAD))(:))?([A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:))(?:(\\$)(/[^\\s>]*)|(&)([0-9]+|[A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:)))?",
+      "match": "(@)(?:((?i:DEFOBJ|DEFREC|DEFSTR|DEFINT|DEFFLOAT|DEFBOOL|DEFBYTE|DEFREL|OBJ|REL|PKG|GRP))(:))?([A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:))(?:(\\$)(/[^\\s>]*)|(&)([0-9]+|[A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:)))?",
       "captures": {
         "1": { "name": "keyword.operator.reference.gdx" },
         "2": { "name": "keyword.other.anchor-role.gdx" },
