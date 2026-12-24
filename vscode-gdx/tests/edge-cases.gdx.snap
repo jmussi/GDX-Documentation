@@ -197,6 +197,21 @@
 #       ^ source.gdx
 #        ^^^^^^^^^^^^^^^^^^ source.gdx variable.other.identifier.gdx
 #                          ^ source.gdx punctuation.definition.element.end.gdx
+>    <%DEFREL ref-to-rel-template : @DEFREL:x>
+#^^^^ source.gdx
+#    ^ source.gdx punctuation.definition.element.begin.gdx
+#     ^ source.gdx keyword.operator.ref.gdx
+#      ^^^^^^ source.gdx storage.type.prefix.gdx
+#            ^ source.gdx
+#             ^^^^^^^^^^^^^^^^^^^ source.gdx variable.other.identifier.gdx
+#                                ^ source.gdx
+#                                 ^ source.gdx punctuation.separator.resource.gdx
+#                                  ^ source.gdx
+#                                   ^ source.gdx keyword.operator.reference.gdx
+#                                    ^^^^^^ source.gdx keyword.other.anchor-role.gdx
+#                                          ^ source.gdx punctuation.separator.anchor-role.gdx
+#                                           ^ source.gdx variable.other.reference.gdx
+#                                            ^ source.gdx punctuation.definition.element.end.gdx
 >    <%[STR] brackets-need-a-set : @x&y>
 #^^^^ source.gdx
 #    ^ source.gdx punctuation.definition.element.begin.gdx
@@ -278,6 +293,24 @@
 >    >
 #^^^^ source.gdx
 #    ^ source.gdx punctuation.definition.element.end.gdx
+>>
+#^ source.gdx punctuation.definition.element.end.gdx
+>
+><DEFREL &x
+#^ source.gdx punctuation.definition.element.begin.gdx
+# ^^^^^^ source.gdx storage.type.prefix.gdx
+#       ^ source.gdx
+#        ^ source.gdx keyword.operator.sigil.key.gdx
+#         ^ source.gdx constant.other.key.gdx
+>    <@REL #gdx:inverse>
+#^^^^ source.gdx
+#    ^ source.gdx punctuation.definition.element.begin.gdx
+#     ^ source.gdx keyword.operator.edge.gdx
+#      ^^^ source.gdx storage.type.prefix.gdx
+#         ^ source.gdx
+#          ^ source.gdx keyword.operator.sigil.predicate.gdx
+#           ^^^^^^^^^^^ source.gdx entity.other.attribute-name.predicate.gdx
+#                      ^ source.gdx punctuation.definition.element.end.gdx
 >>
 #^ source.gdx punctuation.definition.element.end.gdx
 >

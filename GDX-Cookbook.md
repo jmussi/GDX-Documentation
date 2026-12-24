@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.24.0 (companion to GDX Core Specification v0.36.0, working draft, pre-1.0)
-- **Date:** 2026-12-23
+- **Status:** Draft v0.25.0 (companion to GDX Core Specification v0.37.0, working draft, pre-1.0)
+- **Date:** 2026-12-24
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.25.0 working draft of the Cookbook, companion to the GDX Core Specification v0.37.0. v0.25.0 adds typed RELs (`DEFREL`) to Pattern 17 (Core Spec v0.37.0, entries 100 and 101).
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92). Pattern 10 gains a list of values of different kinds (`VAL*`, entry 97). Pattern 11 no longer reaches inside a VAL, whose value is content (entry 98), and shows recorded copies. Pattern 8 shows typed Qualifiers (entry 99).
 
@@ -501,6 +505,65 @@ The bare REL declares a predicate with no metadata. The `@REL` edge resolves to 
 Mechanical rule: would a validator/reasoner act on it? → Extension. Is it for humans or downstream lookup? → Property.
 
 REL declarations may appear at the document root or within vocabulary documents.
+
+**Typed RELs (`DEFREL`).** When every predicate of a vocabulary should be described in the same way, declare that shape as a `DEFREL` and have each REL claim it. This one asks for an inverse, a sentence that relates the subject to the object, and the types of Object the predicate suits:
+
+```
+<DEFREL &acme:DescribedPredicate
+    <STR rdfs:label
+        <_BOOL optional : true>
+    >
+    <STR rdfs:comment>
+    <@REL #gdx:inverse>
+    <REC affinity
+        <%DEFOBJ* subjects>
+        <%DEFOBJ* objects>
+    >
+>
+
+<DEFOBJ &acme:Organization
+    <STR name>
+>
+
+<DEFOBJ &acme:Person
+    <STR name>
+>
+
+<REL &acme:employs --acme:DescribedPredicate
+    <STR rdfs:label : "employs">
+    <STR rdfs:comment : "The subject employs the object under a contract.">
+    <@REL #gdx:inverse : @acme:employedBy>
+    <REC affinity
+        <%DEFOBJ* subjects <%DEFOBJ : @acme:Organization>>
+        <%DEFOBJ* objects <%DEFOBJ : @acme:Person>>
+    >
+>
+
+<REL &acme:employedBy --acme:DescribedPredicate
+    <STR rdfs:label : "employed by">
+    <STR rdfs:comment : "The subject works for the object under a contract.">
+    <@REL #gdx:inverse : @acme:employs>
+    <REC affinity
+        <%DEFOBJ* subjects <%DEFOBJ : @acme:Person>>
+        <%DEFOBJ* objects <%DEFOBJ : @acme:Organization>>
+    >
+>
+
+<REL &acme:mentions --acme:DescribedPredicate
+    <STR rdfs:comment : "The subject refers to the object in passing.">
+    <@REL #gdx:inverse>
+    <REC affinity
+        <%DEFOBJ* subjects>
+        <%DEFOBJ* objects>
+    >
+>
+```
+
+- **Inverse.** The slot must be filled, so an author cannot forget it. `acme:mentions` has no inverse and says so with a null edge.
+- **Description.** `rdfs:comment` is written in terms of "the subject" and "the object": the element that holds the edge, and the edge's target (Core Spec §6.4 E7).
+- **Affinity.** A hint, not a rule. The members are REFs to Templates, so a tool can compare them with the `--type` of the Objects at hand: with an Organization and a Person selected, an editor offers `acme:employs` first. An empty Set means no preference. An edge between Objects of other types is still valid. A predicate that does state what its subjects and objects *are* says so with `#gdx:domain` and `#gdx:range` edges; a Template whose RELs carry them declares slots for those too.
+
+The Template checks the REL declarations. It does not check the edges that use `#acme:employs` (Core Spec §6.15).
 
 ## 18. Semi-Structured Content (Node Elements)
 

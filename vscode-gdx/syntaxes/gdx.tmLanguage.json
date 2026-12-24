@@ -10,7 +10,7 @@
   "repository": {
     "element": {
       "comment": "Element with a prefix from the closed vocabulary (GDX-Grammar.md §7.1). Composition pattern: %? @? [._N|DEF]? base *?, or a REF to a Set, %[ Set prefix ], itself optionally followed by *; the Node family is N (no value, both forms) or N plus a value base (NSTR/NS … NBYTE/NB), NREC/NR are not prefixes, and Node prefixes take no Set suffix except behind % (%N* is a Set of REFs). Prefix recognition is case-insensitive; the prefix is positional (first token after <).",
-      "begin": "(<)\\s*(?i:(%)(\\[)(%)?(@)?((?:DEF)?(?:OBJ|REC|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)(\\])(\\*)?|(%)?(@)?((?:DEF)?(?:OBJ|REC|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)?)(?=[\\s>:]|$)",
+      "begin": "(<)\\s*(?i:(%)(\\[)(%)?(@)?((?:DEF)?(?:OBJ|REC|REL|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)(\\])(\\*)?|(%)?(@)?((?:DEF)?(?:OBJ|REC|REL|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)?)(?=[\\s>:]|$)",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.element.begin.gdx" },
         "2": { "name": "keyword.operator.ref.gdx" },
@@ -151,7 +151,7 @@
     },
     "reference": {
       "comment": "Identifier-mode and composed reference literals: @Anchor, @Role:Anchor, @Anchor$/path, @Anchor&key (§5.6)",
-      "match": "(@)(?:((?i:DEFOBJ|DEFREC|DEFSTR|DEFINT|DEFFLOAT|DEFBOOL|DEFBYTE|OBJ|REL|PKG|GRP))(:))?([A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:))(?:(\\$)(/[^\\s>]*)|(&)([0-9]+|[A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:)))?",
+      "match": "(@)(?:((?i:DEFOBJ|DEFREC|DEFSTR|DEFINT|DEFFLOAT|DEFBOOL|DEFBYTE|DEFHEAD|DEFREL|OBJ|REL|PKG|GRP|HEAD))(:))?([A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:))(?:(\\$)(/[^\\s>]*)|(&)([0-9]+|[A-Za-z_][A-Za-z0-9_\\-./:]*(?<!:)))?",
       "captures": {
         "1": { "name": "keyword.operator.reference.gdx" },
         "2": { "name": "keyword.other.anchor-role.gdx" },
