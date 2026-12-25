@@ -1508,7 +1508,7 @@ A Group is a **transport partition** — a named subset within a Package, used t
 
 ### 6.9 Qualifier — `.`
 
-A Qualifier is a **refinement of how its parent is read** — the meaning of the parent's value or, for a parent that carries no value (an Object, a Record, an `N`), the meaning of the parent itself. Conceptually, a Qualifier says "the parent, but read it with this additional context": a unit on a measurement, a confidence on an observation, a mode on a configuration value, the language of a piece of text, the formal language of a piece of code. Qualifiers are constitutive: they travel with the data, and removing a Qualifier changes what the data means.
+A Qualifier is a **refinement of how its parent is read** — the meaning of the parent's value or, for a parent that carries no value (an Object, a Record, a REL, an `N`), the meaning of the parent itself. Conceptually, a Qualifier says "the parent, but read it with this additional context": a unit on a measurement, a confidence on an observation, a mode on a configuration value, the language of a piece of text, the formal language of a piece of code. Qualifiers are constitutive: they travel with the data, and removing a Qualifier changes what the data means.
 
 Structurally, the `.` modifier marks an element as a Qualifier. Qualifiers may contain Annotations and Extensions only (per the §7.1 matrix), Sets of Extensions included (§6.13.5); an Extension on a Qualifier is an adjunct statement about the refinement itself.
 
@@ -2040,7 +2040,7 @@ A Set of Qualifiers (`.STR*`, `.INT*`, …) refines how its parent is read, as a
 >
 ```
 
-**Placement.** A Set of Qualifiers stands wherever a Qualifier may, and a Set of Extensions wherever an Extension may: the Qualifier and Extension columns of §7.1 decide, not the Set column. So a `.STR*` may stand under a `STR` or a REF, which hold no other Set, and may not stand under a REL, a Package or a Group, which hold other Sets but no Qualifier. Where this specification says that an element admits Qualifiers or Extensions, it admits Sets of them; where it says that an element admits no Set, these two are not meant. Only the prefix of the Set itself counts: `%.STR*` is a Set of REFs (§6.13.3).
+**Placement.** A Set of Qualifiers stands wherever a Qualifier may, and a Set of Extensions wherever an Extension may: the Qualifier and Extension columns of §7.1 decide, not the Set column. So a `.STR*` may stand under a `STR` or a REF, which hold no other Set, and may not stand under a Package or a Group, which hold other Sets but no Qualifier. Where this specification says that an element admits Qualifiers or Extensions, it admits Sets of them; where it says that an element admits no Set, these two are not meant. Only the prefix of the Set itself counts: `%.STR*` is a Set of REFs (§6.13.3).
 
 **Members.** The children of such a Set follow the Set row, as any Set's do. A child whose prefix is the Set's member prefix is always a member, never a Qualifier or an Extension of the Set itself: every `.STR` in a `.STR*` is a member, and so is every `_STR` in a `_STR*`. Any other Qualifier or Extension child describes the Set, a Set of them included. An `_INT` in a `_STR*` is said about the Set, and so is a `_STR*` in a `_STR*`, which is how a string Extension is said about a Set of string Extensions. It is not a list of lists.
 
@@ -2107,6 +2107,7 @@ Structurally, a `REL` element declares a predicate as a first-class entity. The 
 - **Records, Sets, Blocks, VAL** — structured data, collections of data, and organizational containers, by the same principle. A REL with a `<REC documentation>` carrying a structured description block, or a `<STR* aliases>` carrying alias strings, is well-formed; the vocabulary that interprets these structures decides their meaning.
 - **@-edges** (§6.4) — first-class predicate-axiom statements. An `@OBJ` edge to a concept-Object expresses domain or range (`<@OBJ #gdx:domain : @gdx:Person>`); an `@REL` edge to another REL expresses inverse, subPropertyOf, or equivalent-property relationships (`<@REL #gdx:inverse : @gdx:reportsTo>`). These are first-class assertions about the predicate — they may carry their own identity (per §6.4 axiom E6) and attribute children describing the axiom.
 - **Extensions** (§6.10) — primitive-valued vocabulary-defined predicate axioms: symmetry (`<_BOOL gdx:symmetric : true>`), cardinality bounds, transitivity flags, and any other primitive-valued semantic claim a vocabulary defines.
+- **Qualifiers** (§6.9) — what narrows the predicate's own meaning, of every value-kind and in Sets, as on an Object or a Record: the jurisdiction whose law defines the term (`<.STR jurisdiction : "US">`).
 - **REFs** (§6.16) — typed handles to non-graph-entities: a Template that types the range (`<%DEFOBJ #gdx:rangeSchema : @PersonTemplate>`), a documentation document, a related vocabulary file.
 - **Annotations** (§6.6) — free-text notes for human readers.
 
@@ -2114,7 +2115,6 @@ Structurally, a `REL` element declares a predicate as a first-class entity. The 
 
 - **Object** — vocabulary entities don't contain data-instance Objects; an Object inside a REL would make a contextually false claim about what the REL is.
 - **Node** — RELs are structured vocabulary entities, not semi-structured pockets.
-- **Qualifier** — a REL is a declaration, not data to be read: what refines a predicate's meaning (its domain, range, inverse, cardinality) is stated by Extensions and @-edges on the REL (§6.15), so a Qualifier would have nothing of its own to refine. A Set of Qualifiers is excluded with it (§6.13.5).
 - **REL** and **Template (`DEF…`) forms** — vocabulary entities do not nest within RELs. This is an explicit carve-out from the Template-transparency rule (§7.2 rule 9): even though REL admits Record and Object base roles would otherwise be admitted via transparency, the `DEF…` Template forms and the `REL` form itself are blocked because they declare vocabulary entities, and nesting one vocabulary entity inside another is structurally false.
 - **Transport-layer roles (Package, Group)** — transport wrappers do not appear inside vocabulary declarations.
 
@@ -2138,6 +2138,17 @@ The claim is optional: a REL needs no structure to name a predicate, and an unty
 - Use an **Extension** for a vocabulary-defined semantic axiom about the predicate that a validator or reasoner acts on — `gdx:symmetric`, `gdx:transitive`, cardinality bounds, value-set constraints. The Extension's bindingness is conferred by the validator that recognizes the vocabulary identifier.
 
 The mechanical version: would a validator or reasoner act on it? → Extension. Is it for humans or downstream lookup? → Property. Both are well-formed in either case; the choice is about communicating intent to consumers.
+
+**Qualifier vs Extension on a REL.** The test is that of §6.9 and §6.10. If the predicate would mean something else without the statement, it is a Qualifier; if the statement is made about a predicate that means the same without it, it is an Extension. The semantic axioms a reasoner acts on (`gdx:symmetric`, cardinality) remain Extensions.
+
+```
+<REL &ex:employs
+    <.STR jurisdiction : "US">
+    <_BOOL gdx:symmetric : false>
+>
+```
+
+A Qualifier on a REL refines the predicate itself, wherever it is used. What refines one relationship stands on the @-edge that states it (§6.4 E3).
 
 **@-edge target convention.** The @-Edge family axioms (§6.4 E5) restrict @-edge targets to Objects or RELs structurally. The vocabulary convention for @-edges on a REL is to target *concept-Objects* (Objects with conceptual identifiers like `@gdx:Person`) or other RELs — to make predicate-axiom statements like domain/range/inverse. This is convention, not enforcement; the matrix admits any @OBJ or @REL target, and the concept-vs-data-instance distinction lives in vocabulary practice, not in GDX-core.
 
@@ -2434,7 +2445,7 @@ Modifier-bearing and operator-bearing prefixes are matched to a row and a column
 | **Extension**       |   |   |   |   |   |   |   |   |   | ✓ | ✓ |   |   |   |   |   |   |
 | **Annotation**      |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
 | **VAL**             | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   | ✓ | ✓ |   |   | ✓ |
-| **REL**             |   | ✓ | ✓ | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ | ✓ |   |   |   |   |   |
+| **REL**             |   | ✓ | ✓ | ✓ | ✓ |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |
 | **HEAD**            | ✓ | ✓ |   | ✓ |   |   |   |   |   | ✓ | ✓ |   |   | ✓ |   |   |   |
 | **Package**         | ✓ | ✓ |   | ✓ | ✓ |   |   | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |
 | **Group**           | ✓ | ✓ |   | ✓ | ✓ |   |   | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |
@@ -2452,7 +2463,7 @@ The @-Edge row covers `@OBJ` and `@REL` (§6.4). Per axiom E3, attribute childre
 
 The REF row covers every `%KIND` form (§6.16) — the closed family generated by `%` wrapping any layer-1 role-prefix. REFs are slot-fillers (Property-shaped): they admit Qualifiers (refining the slot binding), Extensions (adjunct metadata about the binding), and Annotations. They MUST NOT carry structural children (Properties, @-edges, Sets other than Sets of Qualifiers or of Extensions, Records, Objects, Blocks, VAL, REL, Template) — that would make a REF a substance rather than a handle.
 
-The REL row admits the full data-carrier set (Properties, Records, Sets, Blocks, VAL) along with @-edges, REFs, Extensions, and Annotations. The widening reflects the principle that a REL is defined by its *purpose* (naming a first-class predicate) rather than by a canonical structure; data carriers on a REL stand exactly as they stand on any Object, with meaning conferred by interpreting consumers (§6.15). The structurally-justified exclusions are Object (vocabulary entities don't contain data-instance Objects), Node (RELs are structured), Qualifier, a Set of Qualifiers included (a REL's meaning is refined by its Extensions and @-edges, §6.15), REL (vocabulary entities don't nest), and the Template (`DEF…`) forms (vocabulary entities don't nest — explicit carve-out from rule 9 below). The matrix admits @OBJ and @REL @-edges structurally; the vocabulary convention for predicate-axiom metadata is to target concept-Objects and other RELs (§6.15).
+The REL row admits the full data-carrier set (Properties, Records, Sets, Blocks, VAL) along with @-edges, REFs, Qualifiers, Extensions, and Annotations. It admits Qualifiers as the Object and Record rows do. The widening reflects the principle that a REL is defined by its *purpose* (naming a first-class predicate) rather than by a canonical structure; data carriers on a REL stand exactly as they stand on any Object, with meaning conferred by interpreting consumers (§6.15). The structurally-justified exclusions are Object (vocabulary entities don't contain data-instance Objects), Node (RELs are structured), REL (vocabulary entities don't nest), and the Template (`DEF…`) forms (vocabulary entities don't nest — explicit carve-out from rule 9 below). The matrix admits @OBJ and @REL @-edges structurally; the vocabulary convention for predicate-axiom metadata is to target concept-Objects and other RELs (§6.15).
 
 The VAL row admits exactly one occupant, of any role but VAL, the refining roles and the transport ones (§6.11 axioms 2 and 3): Object, HEAD, Record, Block, Property, Set, Node, @-Edge, REF, Template and REL. The Qualifiers, Extensions and Annotations it admits, and Sets of the first two, describe the slot and are not the occupant; a VAL that holds only these is malformed. A VAL directly in a VAL, a Package and a Group are not admitted. VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
 
@@ -3314,7 +3325,8 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Sets of VALs: a `VAL*` with occupants of different kinds, of one kind, holding Sets, and empty (positive); a `VAL*` carrying a Resource, a member that is not a VAL, a member VAL with no occupant or two, a VAL in any other Set, a `VAL*` with a Type claim (Layer 2), and `FLOAT**` (negative).
 - VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements; an @-edge, a REF and a Type claim in the content that do not resolve (conforming, the claim unevaluated), and the same three outside a VAL (Layer 2 errors); a claim in the content that resolves and is not satisfied (Layer 2 error).
 - VAL occupants: an occupant of every role §6.11 axiom 3 admits, a `VAL*` whose members hold Blocks, a VAL that holds an Object with a VAL of its own, and a VAL's own Qualifier beside its occupant (positive); a VAL with no occupant, with only Qualifiers, Extensions or Annotations, or with two occupants; a VAL, a Package or a Group directly in a VAL; a Block without an identifier, a Node element without a `Name`, a Template or a REL without an Id in a VAL; a Block directly under a Record that a VAL holds; `OBJ*`, `HEAD*` and `BLK*` in a VAL (negative); a `--type` or `#predicate` token whose only match is in the content of a VAL (unresolved).
-- Sets of Qualifiers and of Extensions: a `.STR*` under a Property, a Set, a Node element, a REF, an Object and a VAL beside its occupant, a `_STR*` under each of these and under a Qualifier, an Extension, a HEAD, a REL, a Package and a Group, an `_INT` and a `_STR*` in a `_STR*`, and two sibling `_STR*` with one `Name` (positive); a `.STR*` under a Qualifier, an Extension, a HEAD, a REL, a Package or a Group, a `STR*` under a Property or a REF, a VAL whose only child is a `.STR*`, two sibling `.STR*` with one `Name`, and a typed `.STR*` with a `.STR` child that carries a claim (negative).
+- Sets of Qualifiers and of Extensions: a `.STR*` under a Property, a Set, a Node element, a REF, an Object, a REL and a VAL beside its occupant, a `_STR*` under each of these and under a Qualifier, an Extension, a HEAD, a Package and a Group, an `_INT` and a `_STR*` in a `_STR*`, and two sibling `_STR*` with one `Name` (positive); a `.STR*` under a Qualifier, an Extension, a HEAD, a Package or a Group, a `STR*` under a Property or a REF, a VAL whose only child is a `.STR*`, two sibling `.STR*` with one `Name`, and a typed `.STR*` with a `.STR` child that carries a claim (negative).
+- Qualifiers on a REL: a Qualifier of each value-kind and a Set of them under a REL and under a `DEFREL` (positive).
 - Bracketed REFs: `%[STR*]`, `%[VAL*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
 - Typed Sets: a typed Set with untyped members and an untyped Set with members of different types (positive); a typed Set with a member carrying its own claim, matching or not (negative, §7.2 rule 6a).
 - Node elements: positive tests for each child role the Node row admits (Node element, @-edge, REF, Qualifier, Extension, Annotation) under `N` and each scalar Node form, and for structured content below an @-edge inside a Node element; negative tests for a Property, Record, Set, Block or VAL directly under a Node element, a Node element without a `Name`, an `N` with a Type claim, `NREC`, `NR`, the Node Set forms, and `NN`, `.N`, `_N`, `@N`, `DEFN`.
@@ -3381,18 +3393,18 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
 
-### v0.39.0 — Sets of Qualifiers and of Extensions stand where single ones do
+### v0.39.0 — Sets of Qualifiers and of Extensions stand where single ones do; a REL admits Qualifiers
 
-**(103) A Set of Qualifiers follows the Qualifier column, and a Set of Extensions the Extension column (§3.2, §4.4.4, §5.3.1, §6.3, §6.9, §6.11 axiom 2, §6.12, §6.13, §6.13.5 new, §6.15, §6.16 R3, §7 opening, §7.1, §7.2 rules 5, 6, 9 and 16, A.7).** §6.11 axiom 3 says that Sets of Qualifiers and of Extensions describe the parent they stand under, as single ones do. §7 placed every Set by the Set column, so a `STR` that admits a `.STR` refused a `.STR*`, and a REL that refuses a `.STR` admitted a `.STR*`. The matrix is unchanged; the text that says which column a prefix follows now separates these two Sets from the others. The children of such a Set still follow the Set row.
+**(103) A Set of Qualifiers follows the Qualifier column, and a Set of Extensions the Extension column (§3.2, §4.4.4, §5.3.1, §6.3, §6.9, §6.11 axiom 2, §6.12, §6.13, §6.13.5 new, §6.15, §6.16 R3, §7 opening, §7.1, §7.2 rules 5, 6, 9 and 16, A.7).** §6.11 axiom 3 says that Sets of Qualifiers and of Extensions describe the parent they stand under, as single ones do. §7 placed every Set by the Set column, so a `STR` that admits a `.STR` refused a `.STR*`, and a Package that refuses a `.STR` admitted a `.STR*`. This entry changes no cell of the matrix; the text that says which column a prefix follows now separates these two Sets from the others. The children of such a Set still follow the Set row.
 
 | Parent | Set of Qualifiers | Set of Extensions |
 |---|---|---|
 | Property, Set, Node, REF | newly admitted | newly admitted |
 | Qualifier, Extension, HEAD | refused, as before | newly admitted |
-| REL, Package, Group | no longer admitted | admitted, as before |
-| Object, Record, Block, @-Edge, VAL | admitted, as before | admitted, as before |
+| Package, Group | no longer admitted | admitted, as before |
+| Object, Record, Block, @-Edge, VAL, REL (entry 104) | admitted, as before | admitted, as before |
 
-A Template follows its base role's row: the Property Templates gain both, `DEFHEAD` gains Sets of Extensions, and `DEFREL` no longer admits a Set of Qualifiers.
+A Template follows its base role's row: the Property Templates gain both, and `DEFHEAD` gains Sets of Extensions.
 
 *A child with the member prefix is a member.* Rule 6 admits both members and Qualifiers in a Set, and in a `.STR*` a `.STR` could be read as either. It is now always a member. The cost is that a single `_STR` cannot be said about a `_STR*`; an Extension of another value-kind or a nested `_STR*` can.
 
@@ -3402,7 +3414,13 @@ A Template follows its base role's row: the Property Templates gain both, `DEFHE
 
 *Alternative considered:* removing `.STR*` and `_STR*`. Rejected: sibling Qualifiers cannot share a `Name`, so a Qualifier with several values under one name needs the Set.
 
-*Migration:* a document with a Set of Qualifiers directly under a REL, a Package, a Group or a `DEFREL` no longer conforms; the values can be a Set of Extensions or of Properties there. A `.X` in a `.X*`, or a `_X` in a `_X*`, that was meant to describe the Set is now read as a member of it.
+*Migration:* a document with a Set of Qualifiers directly under a Package or a Group no longer conforms; the values can be a Set of Extensions or of Properties there. A `.X` in a `.X*`, or a `_X` in a `_X*`, that was meant to describe the Set is now read as a member of it.
+
+**(104) A REL admits Qualifiers (§6.9, §6.13.5, §6.15, §7.1, A.7).** The REL row gains the Qualifier column, so a REL and a `DEFREL` hold every Qualifier that an Object or a Record holds: all five value-kinds, and Sets of them. The exclusion had two successive reasons, and neither holds. v0.13.0 said that a REL carries no Resource, so there is nothing to refine; but an Object, a Record and an `N` carry none and admit Qualifiers. v0.34.0 (entry 86) said instead that a REL's meaning is refined by its Extensions and @-edges; but an Extension never changes what its parent means (§6.10) and an @-edge states a relationship, so neither can say what a Qualifier says.
+
+*A Qualifier on a REL refines the predicate, not one use of it.* A refinement of a single relationship stands on its @-edge, as before. *Predicate axioms remain Extensions.*
+
+*Migration:* none. A composition table must add the cell.
 
 ### v0.38.0 — A VAL holds a section of GDX
 
