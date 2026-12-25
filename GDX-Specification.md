@@ -1,7 +1,7 @@
 # GDX — Graph Data eXchange Specification
 
-- **Status:** Draft v0.38.0 (working draft, pre-1.0)
-- **Date:** 2026-12-24
+- **Status:** Draft v0.39.0 (working draft, pre-1.0)
+- **Date:** 2026-12-25
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -18,6 +18,7 @@ This is a pre-1.0 working draft. The specification is under active refinement; r
 
 | Version | Date       |
 |---------|------------|
+| v0.39.0 | 2026-12-25 |
 | v0.38.0 | 2026-12-24 |
 | v0.37.0 | 2026-12-24 |
 | v0.36.0 | 2026-12-23 |
@@ -247,7 +248,7 @@ Elements appearing as members of a Set (§6.13) are in *positional* rather than 
 
 An element appearing as the **occupant of a VAL slot** (§6.11) is similarly in a positional rather than named-attribute position with respect to the VAL: the slot is the named-attribute position, and the occupant fills it. The occupant MAY carry its own `Name`, `Id`, or `Predicate` for its own purposes (occupant-level identity, which is part of the value and is not addressable from outside the VAL, §6.11 axiom 7), but it is NOT required to carry an identifier merely because its role would otherwise require one in a named-attribute position. A role whose identifier is required everywhere keeps the requirement in a VAL: a Block's identifier, a Node element's `Name`, the `Id` of a Template or a REL. The two identity levels (slot-level on the VAL, occupant-level on the child) are independent; this separation is what distinguishes VAL from a plain Property whose Resource is the value.
 
-A Prefix is REQUIRED on every element regardless of position. Set members MUST carry their prefix even when their identifier is omitted, because the prefix distinguishes Set members from Qualifiers, Annotations, Extensions, and other elements that may appear within a Set's children.
+A Prefix is REQUIRED on every element regardless of position. Set members MUST carry their prefix even when their identifier is omitted, because the prefix distinguishes Set members from Qualifiers, Annotations, Extensions, and other elements that may appear within a Set's children. In a Set of Qualifiers or of Extensions, a child with the member prefix is always a member (§6.13.5).
 
 A Property, Record, Edge, or other Resource-bearing element MAY appear with an identifier but no Resource section. The element is well-formed in this state. The semantic interpretation depends on context: in Template context, the form declares a slot without a default value; in instance context, the form represents a null value (§3.3.3).
 
@@ -789,8 +790,8 @@ Identifier collisions across documents are an application concern, not a parser 
 **Sibling names.** Whether two siblings may share a `Name` is decided by their parent and by what they are, looking only at the children of one element:
 
 - Under a **Node parent** (§6.12), two Node-element children MAY share a `Name`. There the `Name` says what kind of element a child is, and kinds repeat (`para`, `para`, `para`). A path that steps through a shared Name matches every such sibling and is unresolved in address mode; `name[n]` picks one (`GDX-Path.md`).
-- Every other child in named-attribute position (§3.2) MUST carry a `Name` that no sibling carries: every named child of a structured parent (Node elements included, so `<N body>` names one slot of its Object), and every named Qualifier, REF or @-edge under a Node parent. A field name that repeats leaves a path and a Template slot (§8.2.1) without one answer.
-- Extensions and Annotations are not compared, with each other or with anything else. They are adjunct statements, not slots: nothing aligns to them by `Name`, and one term may be stated more than once (a closed set is one `<_STR enum : "…">` per permitted value, §8.4). An Annotation may share a `Name` with the slot it remarks on.
+- Every other child in named-attribute position (§3.2) MUST carry a `Name` that no sibling carries: every named child of a structured parent (Node elements included, so `<N body>` names one slot of its Object), and every named Qualifier, Set of Qualifiers, REF or @-edge under a Node parent. A field name that repeats leaves a path and a Template slot (§8.2.1) without one answer.
+- Extensions, Sets of Extensions and Annotations are not compared, with each other or with anything else. They are adjunct statements, not slots: nothing aligns to them by `Name`, and one term may be stated more than once (a closed set is one `<_STR enum : "…">` per permitted value, §8.4). An Annotation may share a `Name` with the slot it remarks on.
 - Children in positional position — Set members (§6.13), the occupant of a VAL (§6.11) and the payload of a Package or Group (§9) — are not compared, with each other or with anything else. The parent's other named children (a Set's Qualifiers, a Package's metadata Properties) are compared with each other. Children without a `Name` (an @-edge or REF identified only by its `#predicate`) are not compared.
 
 A **structured parent** is any parent that is not a Node element; a Set, Package or Group is structured for its non-member, non-payload children.
@@ -1070,9 +1071,9 @@ It also composes with both sigil families: `@OBJ*`, `@REL*` and `@HEAD*` are Set
 >
 ```
 
-The `*` suffix MAY combine with the Qualifier and Extension modifiers: `.STR*` is a Set of string Qualifiers, `_INT*` is a Set of integer Extensions, and so on. It does not compose with the Node family: a Node element's children may share a `Name` (§4.4.4), so repetition needs no Set, and `N*`, `NSTR*` and the other Node Set forms are malformed. See §5.4.
+The `*` suffix MAY combine with the Qualifier and Extension modifiers: `.STR*` is a Set of string Qualifiers, `_INT*` is a Set of integer Extensions, and so on. Such a Set stands where a single Qualifier or Extension may (§6.13.5). The suffix does not compose with the Node family: a Node element's children may share a `Name` (§4.4.4), so repetition needs no Set, and `N*`, `NSTR*` and the other Node Set forms are malformed. See §5.4.
 
-Detailed treatment of Sets, including empty-vs-absent semantics, is in §6.13; Sets of @-edges and of REFs are in §6.13.3.
+Detailed treatment of Sets, including empty-vs-absent semantics, is in §6.13; Sets of @-edges and of REFs are in §6.13.3, and Sets of Qualifiers and of Extensions in §6.13.5.
 
 #### 5.3.2 The Sigil `@` — @-Edge Family
 
@@ -1273,7 +1274,7 @@ Structurally, value primitives carry typed scalar values as their Resource. The 
 | `BOOL`    | `L`      | `bool`              |
 | `BYTE`    | `B`      | `bytes`             |
 
-Properties require an identifier when in named-attribute position and may carry Annotations, Qualifiers, Extensions, and Nodes — but not other structural children. The three-state semantics (Absent, Null, Present-with-value) are defined in §3.3.3.
+Properties require an identifier when in named-attribute position and may carry Annotations, Qualifiers, Extensions (and Sets of either, §6.13.5), and Nodes — but not other structural children. The three-state semantics (Absent, Null, Present-with-value) are defined in §3.3.3.
 
 ```
 <STR name : "Alice">
@@ -1509,7 +1510,7 @@ A Group is a **transport partition** — a named subset within a Package, used t
 
 A Qualifier is a **refinement of how its parent is read** — the meaning of the parent's value or, for a parent that carries no value (an Object, a Record, an `N`), the meaning of the parent itself. Conceptually, a Qualifier says "the parent, but read it with this additional context": a unit on a measurement, a confidence on an observation, a mode on a configuration value, the language of a piece of text, the formal language of a piece of code. Qualifiers are constitutive: they travel with the data, and removing a Qualifier changes what the data means.
 
-Structurally, the `.` modifier marks an element as a Qualifier. Qualifiers may contain Annotations and Extensions only (per the §7.1 matrix); an Extension on a Qualifier is an adjunct statement about the refinement itself.
+Structurally, the `.` modifier marks an element as a Qualifier. Qualifiers may contain Annotations and Extensions only (per the §7.1 matrix), Sets of Extensions included (§6.13.5); an Extension on a Qualifier is an adjunct statement about the refinement itself.
 
 Qualifier is best understood by contrast with Extension (§6.10). Both attach to an element and both travel with it; they differ in whether the element depends on them. A **Qualifier** is part of what its parent means: remove it and the data means something else (21.5 without its unit is not the same measurement). An **Extension** is a statement made alongside its parent: a consumer that knows its vocabulary acts on it, one that does not ignores it, and removing it does not change what the parent is or means. A constraint on a Template, predicate semantics on a REL, provenance on an Object and display formatting on a Node element are all Extensions. The `.` sigil signals "this refines what its parent *means*"; the `_` sigil signals "this is said *about* its parent".
 
@@ -1660,7 +1661,7 @@ Here the VAL `nameSlot` carries `#gdx:legalName` — the slot's alignment in `pe
 
 1. **No Resource of its own.** VAL carries no Resource and no `:` separator; the value is its content (axiom 7), not a literal Resource value.
 
-2. **Exactly one occupant.** The element a VAL holds directly is its *occupant*, and a VAL holds exactly one. Annotations, Qualifiers, and Extensions MAY additionally appear as children of the VAL itself, refining the slot rather than the value. Zero occupants or several are malformed. Several values, such as several recorded Blocks, are the members of a `VAL*`, one to each VAL (axiom 6).
+2. **Exactly one occupant.** The element a VAL holds directly is its *occupant*, and a VAL holds exactly one. Annotations, Qualifiers, and Extensions, and Sets of the last two (§6.13.5), MAY additionally appear as children of the VAL itself, refining the slot rather than the value. Zero occupants or several are malformed. Several values, such as several recorded Blocks, are the members of a `VAL*`, one to each VAL (axiom 6).
 
 3. **Occupant role.** The occupant may be of any role a section of GDX is made of: a Property (any value-kind), Record, Block, Object, HEAD (§6.17), Set, Node element, Edge (as the record of a relationship, axiom 7), Reference (as a typed-pointer value), Template or REL. Three are not occupants:
 
@@ -1834,7 +1835,7 @@ Structurally, the Node family is the bare `N`, which carries no value, and the `
 
 Composition is decided by each element's own row and never by its ancestors, so structured content may sit below a Node element through an @-edge's attributes, and Node elements may sit below that again.
 
-**Names.** Every Node element MUST carry a `Name` (§3.2): it is the element's kind. The Node-element children of a Node element MAY share a `Name`; a Qualifier, REF or @-edge child that carries a `Name` MUST NOT share it with any sibling. Extensions and Annotations are not compared (§4.4.4). Under a structured parent a Node element names one field like any other, so its `Name` is unique there (§4.4.4). Because kinds repeat, Node elements are reached by Id or by `name[n]` in a path (`GDX-Path.md`), and there are no Node Sets: repetition needs no Set.
+**Names.** Every Node element MUST carry a `Name` (§3.2): it is the element's kind. The Node-element children of a Node element MAY share a `Name`; a Qualifier, Set of Qualifiers, REF or @-edge child that carries a `Name` MUST NOT share it with any sibling. Extensions, Sets of Extensions and Annotations are not compared (§4.4.4). Under a structured parent a Node element names one field like any other, so its `Name` is unique there (§4.4.4). Because kinds repeat, Node elements are reached by Id or by `name[n]` in a path (`GDX-Path.md`), and there are no Node Sets: repetition needs no Set.
 
 **Types.** A Node element's children are never aligned to Template slots: the content rules of a Node format (which kinds may hold which) are checked by that format's vocabulary, not by a Template. A scalar Node element MAY carry a Type claim naming the Property Template of its value-kind (§8.2.2), which types its value as a Property's claim does (`<NSTR code : "{…}" --gdx:json>`): the Template's value constraints check the value, and its value default may be materialised (§8.2.4). Only those apply: the Template's child slots are neither checked against the Node element's children nor materialised onto it. An `N` carries no value and there is no Node Template, so an `N` MUST NOT carry a Type claim.
 
@@ -1869,7 +1870,7 @@ Node elements suit material organised by kinds rather than by fields. When the s
 
 A Set is a **multiplicity** — "many of these" as a named element. Conceptually, a Set says "the parent has not one of these but a collection of them": tags on a record, contacts on a person, allowed values in a configuration. The Set itself is the element that participates in its parent's structure; its members are positional rather than named (their order is the document order in which they appear).
 
-Structurally, the `*` suffix promotes a value-bearing primitive, a Record, a VAL, an @-edge or a REF into a multi-valued collection. A Set is a role in its own right, not a transparent overlay on its base role: Set composition rules differ from Property composition rules — a Set may contain its members; a Property cannot.
+Structurally, the `*` suffix promotes a value-bearing primitive, a Qualifier, an Extension, a Record, a VAL, an @-edge or a REF into a multi-valued collection. A Set is a role in its own right, not a transparent overlay on its base role: Set composition rules differ from Property composition rules — a Set may contain its members; a Property cannot.
 
 The `*` is a suffix because Set construction is structurally distinct from the refinement modifiers. A Set's value-kind is "collection of base-instances" rather than the base's single-value-kind. Reading `STR*` as "STR, plural" makes the collection semantics legible at the prefix level. See §5.3.1 for the suffix's role in the overall prefix vocabulary.
 
@@ -1884,6 +1885,8 @@ The `*` is a suffix because Set construction is structurally distinct from the r
 | `VAL*`    | `V*`     | VAL members (§6.13.4) |
 | `@OBJ*`, `@REL*`, `@HEAD*` | — | @-edge members (§6.13.3) |
 | `%KIND*`  | as `%KIND` | REF members (§6.13.3) |
+| `.STR*`, `.INT*`, … | `.S*`, `.I*`, … | Qualifier members (§6.13.5) |
+| `_STR*`, `_INT*`, … | `_S*`, `_I*`, … | Extension members (§6.13.5) |
 
 A Set element holds multiple members of its declared element type. Members appear in document order; the term "set" refers to the multi-valued nature of the collection, not to any unordered semantics. Member order is preserved through serialization and is significant for round-trip equivalence. Set members carry their prefix (matching the Set's element type) and MAY omit identifiers when their position and value are sufficient.
 
@@ -2020,6 +2023,29 @@ Members are positional and need no `Name`, order is preserved, an empty `VAL*` d
 
 **No Type claim.** There is no VAL Template, so a claim on a `VAL*` has nothing to resolve to and is Layer 2 non-conforming (§8.2.2). An occupant whose role admits a claim MAY carry its own.
 
+#### 6.13.5 Sets of Qualifiers and Sets of Extensions
+
+A Set of Qualifiers (`.STR*`, `.INT*`, …) refines how its parent is read, as a single Qualifier does (§6.9). A Set of Extensions (`_STR*`, `_INT*`, …) is said about its parent, as a single Extension is (§6.10). The Set says it with several values under one name:
+
+```
+<STR notice : "Closed on public holidays"
+    <.STR* appliesIn
+        <.STR : "CA">
+        <.STR : "NY">
+    >
+    <_STR* acme:reviewers
+        <_STR : "alice">
+        <_STR : "bob">
+    >
+>
+```
+
+**Placement.** A Set of Qualifiers stands wherever a Qualifier may, and a Set of Extensions wherever an Extension may: the Qualifier and Extension columns of §7.1 decide, not the Set column. So a `.STR*` may stand under a `STR` or a REF, which hold no other Set, and may not stand under a REL, a Package or a Group, which hold other Sets but no Qualifier. Where this specification says that an element admits Qualifiers or Extensions, it admits Sets of them; where it says that an element admits no Set, these two are not meant. Only the prefix of the Set itself counts: `%.STR*` is a Set of REFs (§6.13.3).
+
+**Members.** The children of such a Set follow the Set row, as any Set's do. A child whose prefix is the Set's member prefix is always a member, never a Qualifier or an Extension of the Set itself: every `.STR` in a `.STR*` is a member, and so is every `_STR` in a `_STR*`. Any other Qualifier or Extension child describes the Set, a Set of them included. An `_INT` in a `_STR*` is said about the Set, and so is a `_STR*` in a `_STR*`, which is how a string Extension is said about a Set of string Extensions. It is not a list of lists.
+
+**Names.** Sibling Sets of Extensions may share a `Name`, as Extensions may; a Set of Qualifiers may not share one with a sibling (§4.4.4).
+
 ### 6.14 Template — `DEF`
 
 A Template is a **type contract** — a declaration of the shape and constraints an instance must satisfy to claim conformance to a named type (§8). Conceptually, a Template is written in instance vocabulary: it looks like the elements it describes, with the same prefixes and the same composition rules, but with `DEF` declaring "this is the contract, not the data." A Template is what an instance points to through its `--type` field; the instance asserts identity, the Template defines what that identity means structurally.
@@ -2088,8 +2114,8 @@ Structurally, a `REL` element declares a predicate as a first-class entity. The 
 
 - **Object** — vocabulary entities don't contain data-instance Objects; an Object inside a REL would make a contextually false claim about what the REL is.
 - **Node** — RELs are structured vocabulary entities, not semi-structured pockets.
-- **Qualifier** — a REL is a declaration, not data to be read: what refines a predicate's meaning (its domain, range, inverse, cardinality) is stated by Extensions and @-edges on the REL (§6.15), so a Qualifier would have nothing of its own to refine.
-- **REL** and **Template (`DEF…`) forms** — vocabulary entities do not nest within RELs. This is an explicit carve-out from the modifier-transparency rule (§7.2 rule 9): even though REL admits Record and Object base roles would otherwise be admitted via transparency, the `DEF…` Template forms and the `REL` form itself are blocked because they declare vocabulary entities, and nesting one vocabulary entity inside another is structurally false.
+- **Qualifier** — a REL is a declaration, not data to be read: what refines a predicate's meaning (its domain, range, inverse, cardinality) is stated by Extensions and @-edges on the REL (§6.15), so a Qualifier would have nothing of its own to refine. A Set of Qualifiers is excluded with it (§6.13.5).
+- **REL** and **Template (`DEF…`) forms** — vocabulary entities do not nest within RELs. This is an explicit carve-out from the Template-transparency rule (§7.2 rule 9): even though REL admits Record and Object base roles would otherwise be admitted via transparency, the `DEF…` Template forms and the `REL` form itself are blocked because they declare vocabulary entities, and nesting one vocabulary entity inside another is structurally false.
 - **Transport-layer roles (Package, Group)** — transport wrappers do not appear inside vocabulary declarations.
 
 **A REL MAY claim a `DEFREL` Template** (§6.14) in its `--type` field, and is then checked against it as any instance is against its Template (§8.2):
@@ -2240,7 +2266,7 @@ The prefix is a *role-to-dereference* (`%OBJ` → resolves to an Object element)
 - an `Name` (the slot name within its parent's scope),
 - Annotations.
 
-It MUST NOT carry structural children (Properties, @-edges, Sets, Records, Objects, Blocks, VAL, REL, Template). Structural children would make the REF a substance rather than a handle, collapsing the genus distinction with VAL and Edge.
+It MUST NOT carry structural children (Properties, @-edges, Sets other than Sets of Qualifiers or of Extensions, Records, Objects, Blocks, VAL, REL, Template). Structural children would make the REF a substance rather than a handle, collapsing the genus distinction with VAL and Edge.
 
 **R4 — A REF MAY carry a `#predicate`; on a REF the `#predicate` is always *compositional alignment*.** The `#predicate` aligns the slot to a vocabulary predicate (§6.15); it does NOT assert a relationship the parent has. An associative predicate (a relationship a parent has) is the exclusive province of @-Edge. The same `#predicate` token aligns-a-slot on `%` and asserts-a-relationship on `@`; this role-parameterization of `#predicate` (§6.4, §6.15) is what keeps the two sigils from collapsing into synonyms.
 
@@ -2386,11 +2412,11 @@ Zero entity-role children, or two, is malformed: a conforming HEAD holds exactly
 
 GDX nesting is governed by a single matrix indexed by **role**. The table below is the normative source: any prefix is admitted as a child if its role appears in the parent role's row.
 
-Modifier-bearing and operator-bearing prefixes are validated as their base role with two refinements:
+Modifier-bearing and operator-bearing prefixes are matched to a row and a column as follows:
 
-- **Refinement modifiers** (`.`, `_`) do not change which roles may contain or be contained by the element. The Node family (`N`, `NSTR`, …) is the Node role and follows the Node row, whatever its value-kind (§6.12). The **`DEF` declaration construct** is transparent for an element's *children* — a Template's contents are validated by its base role's row (`DEFOBJ` composes as Object, `DEFREC` as Record, `DEFREL` as REL, `DEFSTR`/`DEFINT`/… as Property) — but NOT for its *placement*: `DEF…` elements are declarations, admitted as children only where the Template column shows ✓ (Package and Group payload, and a VAL's content) and at the document root (rule 9(c)). VAL is a role rather than a modifier (§6.11), governed by its own row in §7.1.
+- **Refinement modifiers** (`.`, `_`) produce the Qualifier and Extension roles, whatever the value-kind. Each has its own row and column. The Node family (`N`, `NSTR`, …) is the Node role and follows the Node row, whatever its value-kind (§6.12). The **`DEF` declaration construct** is transparent for an element's *children* — a Template's contents are validated by its base role's row (`DEFOBJ` composes as Object, `DEFREC` as Record, `DEFREL` as REL, `DEFSTR`/`DEFINT`/… as Property) — but NOT for its *placement*: `DEF…` elements are declarations, admitted as children only where the Template column shows ✓ (Package and Group payload, and a VAL's content) and at the document root (rule 9(c)). VAL is a role rather than a modifier (§6.11), governed by its own row in §7.1.
 
-- **The `*` suffix** (Set), **the `@` sigil**, and **the `%` sigil** produce roles whose composition rules are distinct from their bases. A Set follows the Set row, whatever its members (`STR*`, `@OBJ*`, `%OBJ*`); `@OBJ`, `@REL` and `@HEAD` follow the @-Edge row (§6.4); all `%KIND` and `%[KIND*]` forms follow the REF row (§6.16).
+- **The `*` suffix** (Set), **the `@` sigil**, and **the `%` sigil** produce roles whose composition rules are distinct from their bases. A Set's children follow the Set row, whatever its members (`STR*`, `@OBJ*`, `%OBJ*`, `.STR*`). Its placement follows the Set column, except that a Set of Qualifiers (`.STR*`) follows the Qualifier column and a Set of Extensions (`_STR*`) the Extension column (§6.13.5); `@OBJ`, `@REL` and `@HEAD` follow the @-Edge row (§6.4); all `%KIND` and `%[KIND*]` forms follow the REF row (§6.16).
 
 ### 7.1 Allowed Children Matrix
 
@@ -2418,19 +2444,19 @@ There is no Template *row*: per rule 9, a `DEF…` element's children are valida
 
 **Extension admittance is broad.** Extensions are adjunct statements (§6.10) — vocabulary-defined assertions attached to an element that consumers may interpret and act on. Because Extensions don't constitute the element they attach to, they may appear under almost any parent role: data-bearing elements (Object, Record, Property, etc.) for provenance, presentation hints, and other instance-level adjuncts; vocabulary and schema elements (REL, Template) for predicate semantics and schema constraints; transport-layer wrappers (Package, Group) for transport metadata such as signing or routing directives. The Extension column in the matrix shows ✓ for all parent roles that admit children; the one exception is Annotation (leaf-only). On a Node element, Extensions carry display formatting among other adjuncts (§6.10).
 
-The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Set, Block or VAL: structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges, REFs and VALs, which by the same rule stand only in a Set of that prefix (§6.13.3, §6.13.4).
+The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Block or VAL, and no Set but those of Qualifiers and of Extensions (§6.13.5): structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges, REFs and VALs, which by the same rule stand only in a Set of that prefix (§6.13.3, §6.13.4).
 
 Template (`DEF…`) prefixes compose by their base role's row (rule 9): a `DEFOBJ` admits what an Object admits (including Blocks), a `DEFREC` what a Record admits, a `DEFREL` what a REL admits, and the Property Templates what a Property admits. In every case this includes Extensions (carrying constraints that the validator enforces against instances — §8.4), REFs (for cross-references to Templates, configuration handles, interior pointers), and — on structure-base Templates — @-edges (declaring edge slots on instances). The Template column fixes their placement: Package and Group payload, a VAL's content, and the document root (rule 9(c)).
 
 The @-Edge row covers `@OBJ` and `@REL` (§6.4). Per axiom E3, attribute children describe the edge-as-substance. @-edges admit Records, Properties, Sets, Nodes, other @-edges (recursive: an edge's attribute may itself be an edge), REFs (handles in the attribute structure), VAL, and the adjunct triplet (Qualifier/Extension/Annotation).
 
-The REF row covers every `%KIND` form (§6.16) — the closed family generated by `%` wrapping any layer-1 role-prefix. REFs are slot-fillers (Property-shaped): they admit Qualifiers (refining the slot binding), Extensions (adjunct metadata about the binding), and Annotations. They MUST NOT carry structural children (Properties, @-edges, Sets, Records, Objects, Blocks, VAL, REL, Template) — that would make a REF a substance rather than a handle.
+The REF row covers every `%KIND` form (§6.16) — the closed family generated by `%` wrapping any layer-1 role-prefix. REFs are slot-fillers (Property-shaped): they admit Qualifiers (refining the slot binding), Extensions (adjunct metadata about the binding), and Annotations. They MUST NOT carry structural children (Properties, @-edges, Sets other than Sets of Qualifiers or of Extensions, Records, Objects, Blocks, VAL, REL, Template) — that would make a REF a substance rather than a handle.
 
-The REL row admits the full data-carrier set (Properties, Records, Sets, Blocks, VAL) along with @-edges, REFs, Extensions, and Annotations. The widening reflects the principle that a REL is defined by its *purpose* (naming a first-class predicate) rather than by a canonical structure; data carriers on a REL stand exactly as they stand on any Object, with meaning conferred by interpreting consumers (§6.15). The structurally-justified exclusions are Object (vocabulary entities don't contain data-instance Objects), Node (RELs are structured), Qualifier (a REL's meaning is refined by its Extensions and @-edges, §6.15), REL (vocabulary entities don't nest), and the Template (`DEF…`) forms (vocabulary entities don't nest — explicit carve-out from rule 9 below). The matrix admits @OBJ and @REL @-edges structurally; the vocabulary convention for predicate-axiom metadata is to target concept-Objects and other RELs (§6.15).
+The REL row admits the full data-carrier set (Properties, Records, Sets, Blocks, VAL) along with @-edges, REFs, Extensions, and Annotations. The widening reflects the principle that a REL is defined by its *purpose* (naming a first-class predicate) rather than by a canonical structure; data carriers on a REL stand exactly as they stand on any Object, with meaning conferred by interpreting consumers (§6.15). The structurally-justified exclusions are Object (vocabulary entities don't contain data-instance Objects), Node (RELs are structured), Qualifier, a Set of Qualifiers included (a REL's meaning is refined by its Extensions and @-edges, §6.15), REL (vocabulary entities don't nest), and the Template (`DEF…`) forms (vocabulary entities don't nest — explicit carve-out from rule 9 below). The matrix admits @OBJ and @REL @-edges structurally; the vocabulary convention for predicate-axiom metadata is to target concept-Objects and other RELs (§6.15).
 
-The VAL row admits exactly one occupant, of any role but VAL, the refining roles and the transport ones (§6.11 axioms 2 and 3): Object, HEAD, Record, Block, Property, Set, Node, @-Edge, REF, Template and REL. The Qualifiers, Extensions and Annotations it admits describe the slot and are not the occupant; a VAL that holds only these is malformed. A VAL directly in a VAL, a Package and a Group are not admitted. VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
+The VAL row admits exactly one occupant, of any role but VAL, the refining roles and the transport ones (§6.11 axioms 2 and 3): Object, HEAD, Record, Block, Property, Set, Node, @-Edge, REF, Template and REL. The Qualifiers, Extensions and Annotations it admits, and Sets of the first two, describe the slot and are not the occupant; a VAL that holds only these is malformed. A VAL directly in a VAL, a Package and a Group are not admitted. VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
 
-The Package row admits Templates (any `DEF…` prefix) and REL declarations as payload along with Objects and HEADs, any number of each. For clarity: a Package may directly contain Object instances (`OBJ`/`O`), HEADs (`HEAD`), Template definitions (`DEF…`), REL declarations (`REL`), Properties (metadata), Records (metadata), Sets (metadata), REFs (metadata handles — e.g., a manifest entry pointing at a payload item or at another Group), Extensions, Annotations, and Groups for transport-internal organization. A Group admits the same children as a Package except for Package itself.
+The Package row admits Templates (any `DEF…` prefix) and REL declarations as payload along with Objects and HEADs, any number of each. For clarity: a Package may directly contain Object instances (`OBJ`/`O`), HEADs (`HEAD`), Template definitions (`DEF…`), REL declarations (`REL`), Properties (metadata), Records (metadata), Sets (metadata; not Sets of Qualifiers, §6.13.5), REFs (metadata handles — e.g., a manifest entry pointing at a payload item or at another Group), Extensions, Annotations, and Groups for transport-internal organization. A Group admits the same children as a Package except for Package itself.
 
 The HEAD row covers the persistent-aggregate container (§6.17). A HEAD admits exactly one **Body** — an Object or a REL declaration (the entity roles) — together with metadata **slots** drawn from the non-entity data roles (Properties, Records) and adjunct Extensions and Annotations. The single-Body cardinality and the "Body is the sole entity-role child" rule are stated normatively in §6.17 (H1, H3); the matrix admits the roles, and the axioms constrain their multiplicity. A HEAD is admitted as a child only at the document root, as Package/Group payload, and as a VAL occupant; it is never an ordinary interior child, and never contains another HEAD.
 
@@ -2450,9 +2476,9 @@ The following rules are consequences of the matrix and are repeated here for cla
 
 4. **Annotations are leaves.** Annotations never have children and are permitted under every role except other Annotations.
 
-5. **Node elements are semi-structured.** A Node element's children MUST be Node elements, @-edges, REFs, Qualifiers, Extensions, or Annotations (§6.12). Every Node element MUST carry a `Name` (§3.2); the Node-element children of a Node element MAY share a `Name`, and no other named child may share one with a sibling (§4.4.4). Like every other rule of this matrix, the rule reads only the element's own row: structured content may appear below a Node element through an @-edge's attribute children, and Node elements below that again.
+5. **Node elements are semi-structured.** A Node element's children MUST be Node elements, @-edges, REFs, Qualifiers, Extensions, Sets of Qualifiers or of Extensions, or Annotations (§6.12). Every Node element MUST carry a `Name` (§3.2); the Node-element children of a Node element MAY share a `Name`, and no other named child may share one with a sibling (§4.4.4). Like every other rule of this matrix, the rule reads only the element's own row: structured content may appear below a Node element through an @-edge's attribute children, and Node elements below that again.
 
-6. **Sets contain members of their declared element type.** A Set's children MUST be elements whose prefix matches the Set's element type. A `STR*` Set contains `STR` members; a `REC*` Set contains `REC` members; an `@OBJ*` Set contains `@OBJ` members; a `%OBJ*` Set contains `%OBJ` members; a `VAL*` Set contains `VAL` members, whose content may differ in kind (§6.13.4). A Set never mixes these: an @-edge in a `REC*` is malformed. Qualifiers, Extensions (where permitted), and Annotations may also appear as Set children to refine or annotate the Set itself. When the Set carries no Type claim, its members MAY claim different types.
+6. **Sets contain members of their declared element type.** A Set's children MUST be elements whose prefix matches the Set's element type. A `STR*` Set contains `STR` members; a `REC*` Set contains `REC` members; an `@OBJ*` Set contains `@OBJ` members; a `%OBJ*` Set contains `%OBJ` members; a `VAL*` Set contains `VAL` members, whose content may differ in kind (§6.13.4). A Set never mixes these: an @-edge in a `REC*` is malformed. Qualifiers, Extensions (where permitted), and Annotations may also appear as Set children to refine or annotate the Set itself, and so may Sets of Qualifiers and of Extensions. In a Set of Qualifiers or of Extensions, a child with the member prefix is always a member (§6.13.5). When the Set carries no Type claim, its members MAY claim different types.
 
 6a. **A typed Set's members carry no Type claim.** A Type claim on a Set types its members (§6.13.2). When a Set carries a Type claim, no member of it may carry one, whether the member's claim matches the Set's or not. The rule is structural: it is decidable from the text alone, without resolving the claim or loading any vocabulary.
 
@@ -2460,11 +2486,11 @@ The following rules are consequences of the matrix and are repeated here for cla
 
 8. **REL declares predicates.** A REL element may carry Extension children that declare predicate semantics (domain, range, inverse, symmetry, cardinality, etc.). The vocabulary of those Extensions is defined by the GDX Common Vocabulary or by application vocabularies. This is one specific application of rule 7's adjunct-Extension mechanism.
 
-9. **Modifier transparency.** Template (`DEF…`), Qualifier (`.X`) and Extension (`_X`) modifier-bearing prefixes are validated as their base role for composition purposes. The modifier never changes what is allowed inside or what may contain the element, with two exceptions, (b) and (c) below. The Node family is not covered by this rule: `N` and its value-bearing forms are the Node role and follow the Node row (rule 5).
+9. **Template transparency.** A Template (`DEF…`) admits the children its base role admits. Where a Template may itself stand is not transparent: (b) and (c) below. The refinement modifiers are not covered by this rule. A Qualifier (`.X`) and an Extension (`_X`) are roles of their own and follow the Qualifier and Extension rows and columns, not those of a Property; `N` and its value-bearing forms are the Node role and follow the Node row (rule 5).
 
     (a) *(Removed in v0.34.0: Node elements are their own role, rule 5.)*
 
-    (b) **REL does not admit Templates.** Although REL admits Record, Property, Set, Block, and VAL (§6.15), the Template (`DEF…`) forms of those roles are NOT admitted under REL. This is an explicit carve-out: vocabulary entities (REL declarations, Template declarations) do not nest within REL declarations, even when modifier transparency would otherwise permit it. The same principle excludes nested `REL` children (already absent from the matrix REL row). The carve-out is principled rather than mechanical: a nested vocabulary declaration inside a REL would make a contextually false claim about what the REL is (§6.15).
+    (b) **REL does not admit Templates.** Although REL admits Record, Property, Set, Block, and VAL (§6.15), the Template (`DEF…`) forms of those roles are NOT admitted under REL. This is an explicit carve-out: vocabulary entities (REL declarations, Template declarations) do not nest within REL declarations, even when Template transparency would otherwise permit it. The same principle excludes nested `REL` children (already absent from the matrix REL row). The carve-out is principled rather than mechanical: a nested vocabulary declaration inside a REL would make a contextually false claim about what the REL is (§6.15).
 
     (c) **Template placement is not transparent.** The `DEF` construct's transparency covers a Template's *children* (validated by the base role's row), not its *placement*. `DEF…` elements are vocabulary declarations: they are admitted as children only of Package and Group (payload) and of a VAL, and at the document root (the Template column in §7.1). They are NOT admitted in other data-layer positions — a `DEFREC` may not sit inside an Object or Record the way a `REC` may — nor under REL (clause b). In a VAL a Template is a copy and declares nothing (§6.11 axiom 7). Declarations live at declaration positions; instances claim them by Id (`--type`, §8.5.2).
 
@@ -2516,7 +2542,7 @@ The following rules are consequences of the matrix and are repeated here for cla
     - `@%KIND` — no @-edge whose target is a REF. @-edges target independent graph-entities (§6.4 axiom E5); REFs are slot-contents, not graph-entities.
     - `%REM` — no REF whose target is an Annotation (§5.3.3).
 
-16. **REF is Property-shaped; @-Edge is statement-shaped.** A REF element (any `%KIND` or `%[KIND*]`, §6.16; not a `%KIND*`, which is a Set) MAY carry a `#predicate` (compositional alignment per R4), Qualifiers, Extensions, and Annotations as children, but MUST NOT carry structural children (Properties, @-edges, Sets, Records, Objects, Blocks, VAL, REL, Template). Its Resource is a target literal; the target lives elsewhere. An @-Edge element (`@OBJ`, `@REL`, §6.4) carries an associative `#predicate` specifying the relationship's nature — the field MAY be empty, leaving the relationship undefined pending refinement (E4, §6.4.2) — and MAY carry attribute children describing the edge-as-substance (per E3). The REF and @-Edge composition rows in §7.1 reflect this structural split. See §6.16 axiom R4 for the genus distinction and the proof-by-collapse that establishes the sigil partition.
+16. **REF is Property-shaped; @-Edge is statement-shaped.** A REF element (any `%KIND` or `%[KIND*]`, §6.16; not a `%KIND*`, which is a Set) MAY carry a `#predicate` (compositional alignment per R4), Qualifiers, Extensions, and Annotations as children, but MUST NOT carry structural children (Properties, @-edges, Sets other than Sets of Qualifiers or of Extensions, Records, Objects, Blocks, VAL, REL, Template). Its Resource is a target literal; the target lives elsewhere. An @-Edge element (`@OBJ`, `@REL`, §6.4) carries an associative `#predicate` specifying the relationship's nature — the field MAY be empty, leaving the relationship undefined pending refinement (E4, §6.4.2) — and MAY carry attribute children describing the edge-as-substance (per E3). The REF and @-Edge composition rows in §7.1 reflect this structural split. See §6.16 axiom R4 for the genus distinction and the proof-by-collapse that establishes the sigil partition.
 
 ### 7.3 Identifier Rules
 
@@ -3288,6 +3314,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Sets of VALs: a `VAL*` with occupants of different kinds, of one kind, holding Sets, and empty (positive); a `VAL*` carrying a Resource, a member that is not a VAL, a member VAL with no occupant or two, a VAL in any other Set, a `VAL*` with a Type claim (Layer 2), and `FLOAT**` (negative).
 - VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements; an @-edge, a REF and a Type claim in the content that do not resolve (conforming, the claim unevaluated), and the same three outside a VAL (Layer 2 errors); a claim in the content that resolves and is not satisfied (Layer 2 error).
 - VAL occupants: an occupant of every role §6.11 axiom 3 admits, a `VAL*` whose members hold Blocks, a VAL that holds an Object with a VAL of its own, and a VAL's own Qualifier beside its occupant (positive); a VAL with no occupant, with only Qualifiers, Extensions or Annotations, or with two occupants; a VAL, a Package or a Group directly in a VAL; a Block without an identifier, a Node element without a `Name`, a Template or a REL without an Id in a VAL; a Block directly under a Record that a VAL holds; `OBJ*`, `HEAD*` and `BLK*` in a VAL (negative); a `--type` or `#predicate` token whose only match is in the content of a VAL (unresolved).
+- Sets of Qualifiers and of Extensions: a `.STR*` under a Property, a Set, a Node element, a REF, an Object and a VAL beside its occupant, a `_STR*` under each of these and under a Qualifier, an Extension, a HEAD, a REL, a Package and a Group, an `_INT` and a `_STR*` in a `_STR*`, and two sibling `_STR*` with one `Name` (positive); a `.STR*` under a Qualifier, an Extension, a HEAD, a REL, a Package or a Group, a `STR*` under a Property or a REF, a VAL whose only child is a `.STR*`, two sibling `.STR*` with one `Name`, and a typed `.STR*` with a `.STR` child that carries a claim (negative).
 - Bracketed REFs: `%[STR*]`, `%[VAL*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
 - Typed Sets: a typed Set with untyped members and an untyped Set with members of different types (positive); a typed Set with a member carrying its own claim, matching or not (negative, §7.2 rule 6a).
 - Node elements: positive tests for each child role the Node row admits (Node element, @-edge, REF, Qualifier, Extension, Annotation) under `N` and each scalar Node form, and for structured content below an @-edge inside a Node element; negative tests for a Property, Record, Set, Block or VAL directly under a Node element, a Node element without a `Name`, an `N` with a Type claim, `NREC`, `NR`, the Node Set forms, and `NN`, `.N`, `_N`, `@N`, `DEFN`.
@@ -3353,6 +3380,29 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 ## Appendix B — Detailed Revision History
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
+
+### v0.39.0 — Sets of Qualifiers and of Extensions stand where single ones do
+
+**(103) A Set of Qualifiers follows the Qualifier column, and a Set of Extensions the Extension column (§3.2, §4.4.4, §5.3.1, §6.3, §6.9, §6.11 axiom 2, §6.12, §6.13, §6.13.5 new, §6.15, §6.16 R3, §7 opening, §7.1, §7.2 rules 5, 6, 9 and 16, A.7).** §6.11 axiom 3 says that Sets of Qualifiers and of Extensions describe the parent they stand under, as single ones do. §7 placed every Set by the Set column, so a `STR` that admits a `.STR` refused a `.STR*`, and a REL that refuses a `.STR` admitted a `.STR*`. The matrix is unchanged; the text that says which column a prefix follows now separates these two Sets from the others. The children of such a Set still follow the Set row.
+
+| Parent | Set of Qualifiers | Set of Extensions |
+|---|---|---|
+| Property, Set, Node, REF | newly admitted | newly admitted |
+| Qualifier, Extension, HEAD | refused, as before | newly admitted |
+| REL, Package, Group | no longer admitted | admitted, as before |
+| Object, Record, Block, @-Edge, VAL | admitted, as before | admitted, as before |
+
+A Template follows its base role's row: the Property Templates gain both, `DEFHEAD` gains Sets of Extensions, and `DEFREL` no longer admits a Set of Qualifiers.
+
+*A child with the member prefix is a member.* Rule 6 admits both members and Qualifiers in a Set, and in a `.STR*` a `.STR` could be read as either. It is now always a member. The cost is that a single `_STR` cannot be said about a `_STR*`; an Extension of another value-kind or a nested `_STR*` can.
+
+*Sibling Sets of Extensions may share a `Name`*, for the reason sibling Extensions may: nothing aligns to them by `Name`.
+
+*Rule 9 no longer covers Qualifiers and Extensions.* It said, as the opening of §7 did, that the modifiers never change what may contain an element. Read literally, that placed a `.STR` as a Property and refused it under a `STR`. Both now say that Qualifiers and Extensions are roles with their own rows and columns, which is how the matrix has always treated them.
+
+*Alternative considered:* removing `.STR*` and `_STR*`. Rejected: sibling Qualifiers cannot share a `Name`, so a Qualifier with several values under one name needs the Set.
+
+*Migration:* a document with a Set of Qualifiers directly under a REL, a Package, a Group or a `DEFREL` no longer conforms; the values can be a Set of Extensions or of Properties there. A `.X` in a `.X*`, or a `_X` in a `_X*`, that was meant to describe the Set is now read as a member of it.
 
 ### v0.38.0 — A VAL holds a section of GDX
 
