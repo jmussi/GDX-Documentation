@@ -1,8 +1,8 @@
 # GDX Path Expressions — Specification
 
-- **Status:** Draft v0.16 (companion to GDX Core Specification v0.37.0, working draft)
-- **Date:** 2026-12-24
-- **Companion to:** GDX Core Specification v0.37.0
+- **Status:** Draft v0.17 (companion to GDX Core Specification v0.39.0, working draft)
+- **Date:** 2026-12-25
+- **Companion to:** GDX Core Specification v0.39.0
 - **Authors:** Julian Mussi
 
 
@@ -154,7 +154,7 @@ ALPHA        ::= "A".."Z" | "a".."z"
 DIGIT        ::= "0".."9"
 ```
 
-A `NameSegment` is a bareword. It matches each child element whose `Name` field is string-equal to the segment text, using the case-sensitive ordinal comparison defined in Core Spec §3.2. A **structured parent** is a parent that is not a Node element, a Set, a Package or a Group. Under a structured parent a `NameSegment` matches at most one child, because every named child there carries a Name no sibling shares, Node elements included (Core Spec §4.4.4). Under a Set, a Package or a Group, the members or payload are not compared with each other, so a `NameSegment` may match several of them; the parent's other named children (a Set's Qualifiers, a Package's metadata Properties) are compared with each other and are unique. Under a Node parent it may match several, because two Node elements whose parent is a Node element may share a Name; a `NameOrdinalSegment` (§4.5) then selects one of them. The other named children of a Node parent (Qualifiers, Extensions, REFs, @-edges) are still unique.
+A `NameSegment` is a bareword. It matches each child element whose `Name` field is string-equal to the segment text, using the case-sensitive ordinal comparison defined in Core Spec §3.2. A **structured parent** is a parent that is not a Node element, a Set, a Package or a Group. Under a structured parent a `NameSegment` matches at most one child, because every named child there carries a Name no sibling shares, Node elements included (Core Spec §4.4.4). Under a Set, a Package or a Group, the members or payload are not compared with each other, so a `NameSegment` may match several of them; the parent's other named children (a Set's Qualifiers, a Package's metadata Properties) are compared with each other and are unique. Under a Node parent it may match several, because two Node elements whose parent is a Node element may share a Name; a `NameOrdinalSegment` (§4.5) then selects one of them. The other named children of a Node parent (Qualifiers, Sets of Qualifiers, REFs, @-edges) are still unique. Under any parent, Extensions, Sets of Extensions and Annotations are not compared, so a `NameSegment` that names one may match several.
 
 Examples:
 
@@ -212,7 +212,7 @@ The contents of `[ ]` are restricted to a base-10 numeral in v1. Wildcards (`[*]
 | `PredicateSegment` (`#R`)   | `Predicate` field             | Not unique — multiple siblings may share a Predicate                       |
 | `OrdinalSegment` (`[N]`) | Position in document order | Unique by construction                                          |
 
-The uniqueness column indicates the data-layer guarantee per Core Specification. Under a structured parent, every named child in named-attribute position carries a Name no sibling shares, Node elements included (Core Spec §4.4.4), so a `NameSegment` matches at most one such child; a document that breaks this is malformed. Extensions and Annotations are not compared (one term may be stated several times, such as one `enum` Extension per permitted value), so a `NameSegment` that names one may match several. Under a Node parent, two Node children MAY share a Name (its other named children may not), and a `NameSegment` that matches several of them yields a multi-element match set (§6.2), which is unresolved in address mode (§7). Set members and the payload of a Package or Group are in positional position and are not compared with each other for sibling names, while the parent's other named children are (Core Spec §4.4.4); a `NameSegment` among the members or payload may also match several children.
+The uniqueness column indicates the data-layer guarantee per Core Specification. Under a structured parent, every named child in named-attribute position carries a Name no sibling shares, Node elements included (Core Spec §4.4.4), so a `NameSegment` matches at most one such child; a document that breaks this is malformed. Extensions, Sets of Extensions and Annotations are not compared (one term may be stated several times, such as one `enum` Extension per permitted value), so a `NameSegment` that names one may match several. Under a Node parent, two Node children MAY share a Name (its other named children may not), and a `NameSegment` that matches several of them yields a multi-element match set (§6.2), which is unresolved in address mode (§7). Set members and the payload of a Package or Group are in positional position and are not compared with each other for sibling names, while the parent's other named children are (Core Spec §4.4.4); a `NameSegment` among the members or payload may also match several children.
 
 Id-based addressing — matching an element by its `Id` field — is not a path segment kind in v1. Ids are addressed directly via the `&Id` and `@Base&Id` target literal forms (§5). The rationale is that Ids provide location-stable targets (Core Spec §3.2); folding Id matching into path segments would couple Ids to the very location they are designed to be independent of. A path expression that matches by Name, Predicate, or ordinal at each step composes naturally with an Id lookup at the start; a path that uses Id matching mid-way is redundant with the direct Id form.
 
