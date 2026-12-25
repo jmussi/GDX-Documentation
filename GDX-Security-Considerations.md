@@ -13,7 +13,7 @@ This document is a non-normative companion to the GDX Core Specification. It dis
 
 ## Status of This Document
 
-This is the v0.18.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.38.0. v0.18.0 updates §3: from Core v0.38.0 a VAL may hold several elements, and a Template or a REL among them, which must not be registered as a declaration.
+This is the v0.18.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.38.0. v0.18.0 updates §3: from Core v0.38.0 a VAL may hold a Template or a REL, which must not be registered as a declaration.
 
 The paragraphs below describe earlier revisions and are retained as written.
 
@@ -64,9 +64,9 @@ Mitigations:
 
 ## 3. VAL Occupant Nesting
 
-VAL slots (`VAL`/`V`, per §6.11 of the Core Specification) carry one or more occupant elements each, and an occupant may itself be or contain further VAL slots. A maliciously-constructed document may use deeply-nested VAL chains to amplify traversal cost on consumers that recursively descend into slot occupants — analogous to deep-tree resource-exhaustion (§1) but with the additional consideration that each VAL contributes two element layers (the slot and its occupants) rather than one.
+VAL slots (`VAL`/`V`, per §6.11 of the Core Specification) carry exactly one occupant element each, and the occupant may itself be or contain further VAL slots. A maliciously-constructed document may use deeply-nested VAL chains to amplify traversal cost on consumers that recursively descend into slot occupants — analogous to deep-tree resource-exhaustion (§1) but with the additional consideration that each VAL contributes two element layers (the slot and its occupant) rather than one.
 
-GDX's VAL role inlines its occupants directly in the document text; it does NOT expand external references at parse time. Consequently, the classical "billion laughs"-style amplification attack (where each expansion resolves a reference that yields further expansions) does not apply to VAL as specified. Implementations that layer reference-expansion semantics on top of VAL (e.g., a vocabulary-defined "include this referenced fragment as a slot occupant" extension) MUST treat such expansions as their own attack surface and impose limits comparable to those recommended in §1.
+GDX's VAL role inlines its occupant directly in the document text; it does NOT expand external references at parse time. Consequently, the classical "billion laughs"-style amplification attack (where each expansion resolves a reference that yields further expansions) does not apply to VAL as specified. Implementations that layer reference-expansion semantics on top of VAL (e.g., a vocabulary-defined "include this referenced fragment as a slot occupant" extension) MUST treat such expansions as their own attack surface and impose limits comparable to those recommended in §1.
 
 Mitigations:
 
