@@ -1,8 +1,8 @@
 # GDX Standard Form — Grammar Specification
 
-- **Status:** Draft v0.21 (companion to GDX Core Specification v0.37.0, working draft)
+- **Status:** Draft v0.22 (companion to GDX Core Specification v0.38.0, working draft)
 - **Date:** 2026-12-24
-- **Companion to:** GDX Core Specification v0.37.0
+- **Companion to:** GDX Core Specification v0.38.0
 - **Authors:** Julian Mussi
 
 
@@ -23,7 +23,9 @@ Changes from v0.5 (revision v0.6): conformance with Core Specification v0.10.0. 
 Changes from v0.6 (this revision, v0.7): conformance with Core Specification v0.11.0. (1) **§5.6 reference literal grammar normatively specifies path-mode and key-mode.** The placeholder `PathExpression ::= (* reserved; grammar deferred *)` is replaced by a forward reference to the companion GDX Path Expressions Specification (`GDX-Path.md`). Five `ReferenceLiteral` productions are recognized: `NameReference` (`@Base`), `PathReference` (`$PathExpression`), `AnchorReference` (`&AnchorToken`), `NamePathReference` (`@Base$PathExpression`), and `NameAnchorReference` (`@Base&AnchorToken`). The `AnchorReference` and `NameAnchorReference` forms address an element by its location-stable `Anchor` anchor, scoped per Core Specification §4.4.5. The `Base` production extends the identifier portion of `@`-references with an optional `BaseRole` keyword drawn from the closed prefix vocabulary (`OBJ`, `REL`, `DEFOBJ`, `PKG`, etc.) followed by `:`, disambiguating the role of the resolved element. Default anchor role in composed references is `OBJ`. (2) **§6 identifier grammar narrows.** `NameStartChar` no longer admits `/`. Identifiers may continue to contain `/` (`NameContChar` unchanged); only the leading-`/` form is removed. This change is a breaking change for documents conforming to v0.6 or earlier; the migration is mechanical (drop the leading `/` or move to a path-mode reference). (3) Appendix A updated to reflect the new reference-literal productions, the `Base` production, and the narrowed identifier grammar. (4) Cross-references to Core Specification updated to v0.11.0.
 
 
-Changes from v0.20 (this revision, v0.21): conformance with Core Specification v0.37.0. **`DEFREL` is a Template prefix.** `TemplatePrefix` (§7.1, Appendix A) and `BaseRole` (§5.6, Appendix A) gain `"DEFREL"`, the Template of a REL declaration (Core Spec v0.37.0, entry 100).
+Changes from v0.21 (this revision, v0.22): conformance with Core Specification v0.38.0. **No production changes.** A VAL may hold several elements, and elements of more roles (Core Spec v0.38.0, entries 101 and 102). The grammar never limited a VAL's children; two comments on `ValPrefix` that spoke of a single child are corrected.
+
+Changes from v0.20 (v0.21): conformance with Core Specification v0.37.0. **`DEFREL` is a Template prefix.** `TemplatePrefix` (§7.1, Appendix A) and `BaseRole` (§5.6, Appendix A) gain `"DEFREL"`, the Template of a REL declaration (Core Spec v0.37.0, entry 100).
 
 Changes from v0.19 (v0.20): conformance with Core Specification v0.36.0. **The Set suffix applies last, and a REF to a Set is bracketed.** `Prefix ::= RefSigil? RolePrefix` with `RolePrefix ::= EdgeSigil? ModifierBase SetSuffix?` is replaced by `SetPrefix`, `SinglePrefix`, `RolePrefix`, `RefPrefix` and `UnbracketedSet` (§7.1, Appendix A). `%STR*` is now a Set of REFs, and a REF to a Set is `%[STR*]`. `SetSuffix` composes with `EdgeSigil` (`@OBJ*`, `@REL*`, `@HEAD*`) and with `ValPrefix` (`VAL*`). `%REM` is refused. The §3.1 aliases `RefElement` and `SetElement` follow. Core Specification v0.35.0 changed no production. A document that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
 
@@ -625,9 +627,9 @@ NodeComposition      ::= "N" ( "STR" | "INT" | "FLOAT" | "BOOL" | "BYTE" )?   (*
                            ExtensionComposition and TemplatePrefix take no
                            "N" base. NREC and NR are not prefixes. *)
 
-(* VAL (element-as-value slot) — canonical | minified.
-   VAL is a base prefix in its own right; the occupant is the VAL's
-   single child element (see Core Spec §6.11) and is not part of the
+(* VAL (GDX-as-value slot) — canonical | minified.
+   VAL is a base prefix in its own right; its occupants are child
+   elements, one or more (see Core Spec §6.11), and are not part of the
    prefix grammar. `VAL*` is a Set of VALs (Core Spec §6.13.4). *)
 
 ValPrefix            ::= "VAL"  | "V"
@@ -932,8 +934,8 @@ RefinementBase       ::= QualifierComposition
                        | ExtensionComposition
                        | NodeComposition
 
-// --- VAL (element-as-value slot) — canonical | minified ---
-// VAL is a base prefix; its occupant is a child element, not part of
+// --- VAL (GDX-as-value slot) — canonical | minified ---
+// VAL is a base prefix; its occupants are child elements, not part of
 // the prefix grammar. `VAL*` is a Set of VALs.
 
 ValPrefix            ::= "VAL"  | "V"

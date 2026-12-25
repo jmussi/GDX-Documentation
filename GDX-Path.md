@@ -1,8 +1,8 @@
 # GDX Path Expressions — Specification
 
-- **Status:** Draft v0.16 (companion to GDX Core Specification v0.37.0, working draft)
+- **Status:** Draft v0.17 (companion to GDX Core Specification v0.38.0, working draft)
 - **Date:** 2026-12-24
-- **Companion to:** GDX Core Specification v0.37.0
+- **Companion to:** GDX Core Specification v0.38.0
 - **Authors:** Julian Mussi
 
 
@@ -426,7 +426,7 @@ Path evaluation yielding any of the following MUST be treated as an unresolved t
 
 A target may additionally be unresolved by the `@Base` portion of a `RootPathRef`: if root lookup fails (no tier yields a root carrying the Id), the path is not evaluated and the entire target is unresolved.
 
-A path in address mode does not enter the content of a VAL (Core Spec §6.11 axiom 7): a segment that would step from a VAL to its occupant matches nothing, and the target is unresolved, unless the target literal is itself written in that content (§10.2).
+A path in address mode does not enter the content of a VAL (Core Spec §6.11 axiom 7): a segment that would step from a VAL to one of its occupants matches nothing, and the target is unresolved, unless the target literal is itself written in that content (§10.2).
 
 ### 7.1 No Implicit First-Match Selection
 
@@ -519,7 +519,7 @@ Core Spec §8.2 is amended with an explicit alignment rule: an instance child sa
 - `%REC`, `%BLK` — resolvable when the Resource is a `PathRef`, `IdRef`, `RootPathRef`, or `RootIdRef` whose terminal element is a Record or Block, respectively.
 - `%.STR`, `%.INT`, `%.FLOAT`, `%.BOOL`, `%.BYTE` — resolvable when the path or id terminal is a Qualifier of the corresponding value-kind.
 - `%_BOOL`, `%_INT`, `%_STR`, `%_FLOAT`, `%_BYTE` — resolvable when the path or id terminal is an Extension of the corresponding value-kind.
-- `%VAL` — resolvable when the path or id terminal is a VAL slot (Core Spec §6.11). Resolution targets the VAL element itself. Its occupant is content and is not a target from outside the VAL (§10.2).
+- `%VAL` — resolvable when the path or id terminal is a VAL slot (Core Spec §6.11). Resolution targets the VAL element itself. What it holds is content and is not a target from outside the VAL (§10.2).
 - `%STR`, `%INT`, `%FLOAT`, `%BOOL`, `%BYTE` to value Properties — resolvable when the path or id terminal is a value Property of the corresponding value-kind. (Distinct from references to Objects of those names, which is not a legal composition; `%STR` to an Object resolves to "non-matching role" and yields an unresolved reference.)
 - `%N`, `%NSTR`, `%NINT`, `%NFLOAT`, `%NBOOL`, `%NBYTE` — resolvable when the path or id terminal is a Node element of the corresponding value-kind (`%N`: a Node element with no value; Core Spec §6.12). Node elements are reached by path through their parents (§10.1, §4.5) or by Id.
 - `%@OBJ`, `%@REL` — resolvable when the path or id terminal is an @-edge of the corresponding family. The @-edge MUST carry identity (Core Spec §6.4 axiom E6) to be id-addressable; path-addressable edges are reached by NameSegment/PredicateSegment/OrdinalSegment traversal from a globally-addressable element.
@@ -581,10 +581,10 @@ Every segment kind keeps its meaning inside Node content. The one difference is 
 
 This item is closed; the rule below is **normative**.
 
-What a VAL holds, its occupant and everything below it, is content: one value, not part of the structure the path walks (Core Spec §6.11 axiom 7). A path in address mode may end at a VAL, by Name, Predicate or ordinal like any other child, and it stops there:
+What a VAL holds, its occupants and everything below them, is content: one value, not part of the structure the path walks (Core Spec §6.11 axiom 7). A path in address mode may end at a VAL, by Name, Predicate or ordinal like any other child, and it stops there:
 
-- `$/parent/slotName` resolves to the VAL. A further segment that selects the occupant (`$/parent/slotName/[1]`) matches nothing, and the target is unresolved.
-- A segment may step from a VAL to one of the VAL's own Qualifiers or Extensions; these describe the slot and are not content. Ordinals count the occupant among the VAL's children, as they count any child.
+- `$/parent/slotName` resolves to the VAL. A further segment that selects an occupant (`$/parent/slotName/[1]`) matches nothing, and the target is unresolved.
+- A segment may step from a VAL to one of the VAL's own Qualifiers or Extensions; these describe the slot and are not content. Ordinals count the occupants among the VAL's children, as they count any child.
 - A target literal written inside the content may reach elements of that same content, by a path that steps through the VAL or, more simply, by Id.
 
 The rule belongs to address mode (§7). It does not limit a tool that prints a path to report where in a document an error lies.
