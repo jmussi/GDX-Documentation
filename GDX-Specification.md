@@ -1,6 +1,6 @@
 # GDX — Graph Data eXchange Specification
 
-- **Status:** Draft v0.37.0 (working draft, pre-1.0)
+- **Status:** Draft v0.38.0 (working draft, pre-1.0)
 - **Date:** 2026-12-24
 - **Editors:** 
 - **Authors:** Julian Mussi
@@ -18,6 +18,7 @@ This is a pre-1.0 working draft. The specification is under active refinement; r
 
 | Version | Date       |
 |---------|------------|
+| v0.38.0 | 2026-12-24 |
 | v0.37.0 | 2026-12-24 |
 | v0.36.0 | 2026-12-23 |
 | v0.35.0 | 2026-12-20 |
@@ -1429,7 +1430,7 @@ Same edge, same key, same target — the field is filled.
 
 A Block is a **labeled section** — an organizational grouping that names a region of children sharing a common purpose or context. Conceptually, where a Record asks "what is this composite value?", a Block asks "what context do these children belong to?". A Block is not a data type — it does not represent a structured composite that the parent *has*; it labels a region of the parent's children, asserting that they share a common purpose. Structurally, a Block is a named container that holds children but does not contribute a composite value to its parent. BLK has no minified form.
 
-Blocks accept the same children as Objects and may only appear under an Object, another Block, or a REL declaration (§6.15; a Block on a REL labels a region of the predicate's metadata). The children of a Block are addressed through the Block identifier (e.g., `/article-42/head/title`).
+Blocks accept the same children as Objects and may only appear under an Object, another Block, or a REL declaration (§6.15; a Block on a REL labels a region of the predicate's metadata), or as the occupant of a VAL, where the VAL holds a copy of the section, such as its state at an earlier time (§6.11). The children of a Block are addressed through the Block identifier (e.g., `/article-42/head/title`).
 
 ```
 <OBJ Article42
@@ -1445,7 +1446,7 @@ Blocks accept the same children as Objects and may only appear under an Object, 
 >
 ```
 
-A Block label says something about its children's purpose in the Object, but is not considered "data" in the sense a Record is. Pick a Record when the children together form a single conceptual value; pick a Block when they share context but do not form a composite.
+A Block label says something about its children's purpose in the Object, but is not considered "data" in the sense a Record is. Pick a Record when the children together form a single conceptual value; pick a Block when they share context but do not form a composite. A Block in a VAL is still a Block: the VAL is the value, and what it holds is a section.
 
 ### 6.6 Annotation — `REM`
 
@@ -1661,9 +1662,9 @@ Here the VAL `nameSlot` carries `#gdx:legalName` — the slot's alignment in `pe
 
 2. **Exactly one occupant.** VAL holds exactly one *occupant* — the embedded value, which is a structural element of any data-bearing role (see Axiom 3). Annotations, Qualifiers, and Extensions MAY additionally appear as children of the VAL itself, refining the slot rather than the value. Zero occupants or multiple occupants are malformed.
 
-3. **Occupant role.** The occupant may be a Property (any value-kind), Record, Object, HEAD (§6.17), Set, Edge (as the record of a relationship, axiom 7), or Reference (as a typed-pointer value). The occupant MUST NOT be a VAL (no double-wrapping), a Template or REL (vocabulary-layer roles are not embeddable as values), a Qualifier, Extension, or Annotation (refinement and adjunct roles are not values), a Block (it labels a region of its parent's children and is not a value, §6.5; rule 3 of §7.2 admits it only under an Object, another Block or a REL), a Node element (a Node element already takes its own named position in a structured parent, `<N body …>`, so wrapping it in a slot adds nothing), or a transport-layer role (Package/Group).
+3. **Occupant role.** The occupant may be a Property (any value-kind), Record, Block, Object, HEAD (§6.17), Set, Edge (as the record of a relationship, axiom 7), or Reference (as a typed-pointer value). The occupant MUST NOT be a VAL (no double-wrapping), a Template or REL (vocabulary-layer roles are not embeddable as values), a Qualifier, Extension, or Annotation (refinement and adjunct roles are not values), a Node element (a Node element already takes its own named position in a structured parent, `<N body …>`, so wrapping it in a slot adds nothing), or a transport-layer role (Package/Group).
 
-4. **Two-level identity.** The occupant's identity fields (`Name`, `Id`, `Predicate`) are part of the embedded value and describe the value itself. The VAL's own identity fields name the slot the value fills and describe the slot's role in the parent. The occupant is in *positional* context within the VAL (the slot name comes from the VAL, not the occupant); the §3.2 identifier requirements that apply to Properties and Records in named-attribute position are accordingly relaxed for VAL occupants. The occupant MAY be anonymous (slot-named only) or identified (when its own identity carries information — for example, a `Predicate` alignment for the value's semantic content).
+4. **Two-level identity.** The occupant's identity fields (`Name`, `Id`, `Predicate`) are part of the embedded value and describe the value itself. The VAL's own identity fields name the slot the value fills and describe the slot's role in the parent. The occupant is in *positional* context within the VAL (the slot name comes from the VAL, not the occupant); the §3.2 identifier requirements that apply to Properties and Records in named-attribute position are accordingly relaxed for VAL occupants. The occupant MAY be anonymous (slot-named only) or identified (when its own identity carries information — for example, a `Predicate` alignment for the value's semantic content). A Block is the exception to the relaxation: it always carries an identifier (§7.3), in a VAL too.
 
 5. **Object licensing.** VAL is the data-layer licensing point for an Object in non-root position. The §7.2 rule-2 Object-exclusion exception that historically permitted `%O` is provided by VAL: a VAL whose occupant is an Object is the only data-layer form (besides transport-layer Package and Group payload) that may contain an Object as a non-root element. This is not nesting: the Object is the slot's value, not a structural child of the VAL's parent.
 
@@ -1749,6 +1750,28 @@ Two states of one entity, recorded in an audit entry:
 ```
 
 The two copies carry the same Ids without colliding, and neither is the live Customer that `@acme:c-1001` names. Neither `managedBy` edge is a statement of the log or of the document. `<%VAL v : @log/81$/before>` resolves to the slot; `@log/81&nm` and `@log/81$/before/[1]` resolve to nothing.
+
+Two states of one section of an Object, each held as the Block it was:
+
+```
+<OBJ &log/82
+    <%BLK section : @article-42$/body>
+    <VAL before
+        <BLK body
+            <REC intro <STR text : "GDX is a format.">>
+        >
+    >
+    <VAL after
+        <BLK body
+            <REC intro <STR text : "GDX is a data format.">>
+            <REC model <STR text : "Every element has a role.">>
+            <REC syntax <STR text : "Elements are bracketed.">>
+        >
+    >
+>
+```
+
+The Block is the level at which the state is whole: it holds one Record in the first state and three in the second.
 
 ### 6.12 Node — `N`
 
@@ -2349,7 +2372,7 @@ Modifier-bearing and operator-bearing prefixes are validated as their base role 
 | **Qualifier**       |   |   |   |   |   |   |   |   |   | ✓ | ✓ |   |   |   |   |   |   |
 | **Extension**       |   |   |   |   |   |   |   |   |   | ✓ | ✓ |   |   |   |   |   |   |
 | **Annotation**      |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
-| **VAL**             | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   | ✓ |
+| **VAL**             | ✓ | ✓ | ✓ | ✓ | ✓ |   | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   | ✓ |
 | **REL**             |   | ✓ | ✓ | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ | ✓ |   |   |   |   |   |
 | **HEAD**            | ✓ | ✓ |   | ✓ |   |   |   |   |   | ✓ | ✓ |   |   | ✓ |   |   |   |
 | **Package**         | ✓ | ✓ |   | ✓ | ✓ |   |   | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |
@@ -2370,7 +2393,7 @@ The REF row covers every `%KIND` form (§6.16) — the closed family generated b
 
 The REL row admits the full data-carrier set (Properties, Records, Sets, Blocks, VAL) along with @-edges, REFs, Extensions, and Annotations. The widening reflects the principle that a REL is defined by its *purpose* (naming a first-class predicate) rather than by a canonical structure; data carriers on a REL stand exactly as they stand on any Object, with meaning conferred by interpreting consumers (§6.15). The structurally-justified exclusions are Object (vocabulary entities don't contain data-instance Objects), Node (RELs are structured), Qualifier (a REL's meaning is refined by its Extensions and @-edges, §6.15), REL (vocabulary entities don't nest), and the Template (`DEF…`) forms (vocabulary entities don't nest — explicit carve-out from rule 9 below). The matrix admits @OBJ and @REL @-edges structurally; the vocabulary convention for predicate-axiom metadata is to target concept-Objects and other RELs (§6.15).
 
-The VAL row admits exactly one occupant of any data-bearing role (Object, HEAD, Record, Property, Set, @-Edge, REF) plus optional Annotations, Qualifiers, and Extensions as slot-level metadata (§6.11). VAL does NOT admit other VALs (no double-wrapping), Blocks (a Block is not a value, §6.5), Node elements (a Node element takes its own named position, §6.11), Templates, RELs, transport-layer roles, or refinement/adjunct-only roles (Qualifier/Extension/Annotation alone without an occupant). VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
+The VAL row admits exactly one occupant of any data-bearing role (Object, HEAD, Record, Block, Property, Set, @-Edge, REF) plus optional Annotations, Qualifiers, and Extensions as slot-level metadata (§6.11). VAL does NOT admit other VALs (no double-wrapping), Node elements (a Node element takes its own named position, §6.11), Templates, RELs, transport-layer roles, or refinement/adjunct-only roles (Qualifier/Extension/Annotation alone without an occupant). VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
 
 The Package row admits Templates (any `DEF…` prefix) and REL declarations as payload along with Objects and HEADs, any number of each. For clarity: a Package may directly contain Object instances (`OBJ`/`O`), HEADs (`HEAD`), Template definitions (`DEF…`), REL declarations (`REL`), Properties (metadata), Records (metadata), Sets (metadata), REFs (metadata handles — e.g., a manifest entry pointing at a payload item or at another Group), Extensions, Annotations, and Groups for transport-internal organization. A Group admits the same children as a Package except for Package itself.
 
@@ -2388,7 +2411,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 
 2a. **HEAD composition.** A HEAD (§6.17) contains exactly one Body — an Object or a REL declaration — plus zero or more metadata slots (Properties, Records) and adjuncts (Extensions, Annotations). A HEAD MUST NOT contain a nested HEAD, a Package, or a Group, and MUST NOT appear as an ordinary interior child of a data element (only at the document root, as Package/Group payload, or as a VAL occupant). The Body is identified structurally, as the sole entity-role child (§6.17 H3).
 
-3. **Block containment.** A Block may only appear under an Object, another Block, or a REL declaration (§6.15) — or under a `DEFOBJ` or a `DEFREL`, which compose as Object and as REL per rule 9. Blocks do not appear in transport-layer roles.
+3. **Block containment.** A Block may only appear under an Object, another Block, or a REL declaration (§6.15) — or under a `DEFOBJ` or a `DEFREL`, which compose as Object and as REL per rule 9 — or as the occupant of a VAL (§6.11). Blocks do not appear in transport-layer roles.
 
 4. **Annotations are leaves.** Annotations never have children and are permitted under every role except other Annotations.
 
@@ -2446,7 +2469,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 
     This restriction keeps the prefix vocabulary closed and bounded. The combinations expressible through nested structure are sufficient for all use cases the specification anticipates.
 
-13. **Set is a suffix, applied last.** The `*` Set marker follows the prefix of the Set's members. It composes with the value primitives, Record and VAL (`STR*`, `REC*`, `VAL*`), with the Qualifier and Extension forms of the primitives (`.STR*`, `_INT*`), with the @-Edge family (`@OBJ*`, `@REL*`, `@HEAD*`, rule 14a), and with every REF prefix (`%OBJ*`, `%.STR*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`). It does not compose with Object or HEAD (a data element does not nest them, rules 2 and 2a; §5.3.1), REL (a declaration, not collected as a Set), Block (it labels a region of its parent and is not a value, §6.5), Annotation, Package or Group, with the Node family (`N*`, `NSTR*`: Node siblings may already share a `Name`, §4.4.4), with `DEF` (Templates are root-level declarations, not collected as a Set), or with itself (`STR**`; a list of lists is a `VAL*`, §6.13.4). A REF to a Set is written in brackets, `%[KIND*]`, and is valid only where the Set prefix `KIND*` is; brackets do not nest (§5.5).
+13. **Set is a suffix, applied last.** The `*` Set marker follows the prefix of the Set's members. It composes with the value primitives, Record and VAL (`STR*`, `REC*`, `VAL*`), with the Qualifier and Extension forms of the primitives (`.STR*`, `_INT*`), with the @-Edge family (`@OBJ*`, `@REL*`, `@HEAD*`, rule 14a), and with every REF prefix (`%OBJ*`, `%.STR*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`). It does not compose with Object or HEAD (a data element does not nest them, rules 2 and 2a; §5.3.1), REL (a declaration, not collected as a Set), Block (a section is told from others by its label, §6.5, while Set members are positional; several recorded Blocks are a `VAL*`), Annotation, Package or Group, with the Node family (`N*`, `NSTR*`: Node siblings may already share a `Name`, §4.4.4), with `DEF` (Templates are root-level declarations, not collected as a Set), or with itself (`STR**`; a list of lists is a `VAL*`, §6.13.4). A REF to a Set is written in brackets, `%[KIND*]`, and is valid only where the Set prefix `KIND*` is; brackets do not nest (§5.5).
 
 14. **@-Edge family is closed at three members.** The `@` sigil produces the @-Edge family (§6.4), restricted to three members by axiom E5: `@OBJ` (target is an Object), `@REL` (target is a REL declaration), and `@HEAD` (target is a HEAD, §6.17). The sigil does not compose with any other base or modifier-base to produce additional edge prefixes; `@REC`, `@BLK`, `@.STR`, `@DEFOBJ`, `@VAL`, `@N`, `@NSTR`, and so on are NOT @-edges. To point at any of those roles, use a REF (`%REC`, `%BLK`, `%.STR`, `%DEFOBJ`, `%VAL`, `%N`, §6.16).
 
@@ -2516,7 +2539,7 @@ A conforming parser MUST reject any document containing:
 - An Object appearing as a non-root child in a position other than the occupant of a VAL slot (§6.11), a Package payload, or a Group payload.
 - A Package containing another Package.
 - A Group containing a Package.
-- A Block at the document root or in any position other than as a child of an Object or another Block.
+- A Block at the document root or in any position other than as a child of an Object, another Block, a REL, a `DEFOBJ` or a `DEFREL`, or as the occupant of a VAL slot (§7.2 rule 3).
 - A Block missing its required identifier.
 - A Group missing its required identifier.
 
@@ -3226,6 +3249,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Sets of @-edges and REFs: `@OBJ*`, `@REL*`, `@HEAD*`, `%OBJ*`, `%DEFOBJ*`, `%@OBJ*`, `%N*` and `%[STR*]*` with matching members and empty (positive); a `%STR*` or `@OBJ*` carrying a Resource, an `@OBJ` in a `REC*`, an `@REL` in an `@OBJ*`, and a member REF of another prefix (negative).
 - Sets of VALs: a `VAL*` with occupants of different kinds, of one kind, holding Sets, and empty (positive); a `VAL*` carrying a Resource, a member that is not a VAL, a member VAL with no occupant or two, a VAL in any other Set, a `VAL*` with a Type claim (Layer 2), and `FLOAT**` (negative).
 - VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements; an @-edge, a REF and a Type claim in the content that do not resolve (conforming, the claim unevaluated), and the same three outside a VAL (Layer 2 errors); a claim in the content that resolves and is not satisfied (Layer 2 error).
+- Blocks in a VAL: a VAL whose occupant is a Block, and a `VAL*` whose members hold Blocks (positive); a Block without an identifier in a VAL, two Blocks in one VAL, a Block directly under a Record that a VAL holds, and `BLK*` (negative).
 - Bracketed REFs: `%[STR*]`, `%[VAL*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
 - Typed Sets: a typed Set with untyped members and an untyped Set with members of different types (positive); a typed Set with a member carrying its own claim, matching or not (negative, §7.2 rule 6a).
 - Node elements: positive tests for each child role the Node row admits (Node element, @-edge, REF, Qualifier, Extension, Annotation) under `N` and each scalar Node form, and for structured content below an @-edge inside a Node element; negative tests for a Property, Record, Set, Block or VAL directly under a Node element, a Node element without a `Name`, an `N` with a Type claim, `NREC`, `NR`, the Node Set forms, and `NN`, `.N`, `_N`, `@N`, `DEFN`.
@@ -3292,6 +3316,14 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
 
+### v0.38.0 — A VAL may hold a Block again
+
+**(101) A Block is a VAL occupant (§6.5, §6.11 axioms 3 and 4, §7.1, §7.2 rules 3 and 13, §7.5, A.7).** This reverses entry 96. That entry settled a contradiction, axiom 3 and the matrix admitting a Block in a VAL and rule 3 refusing it, in favor of rule 3. The reason it gave, that a Block is not a value and leaves the slot nothing to hold, does not follow: an Object is not a value either, and a VAL holds one as content (axiom 7). The need is recorded state. A VAL keeps a section of an Object as it was at one time, and the section may hold one Record in one version and three in another, so the Block is the level at which the state is whole. Rule 3 now names the VAL. §7.5 also gains the REL and Template parents that rule 3 already admitted. The rest of entry 96, on HEAD and REL, stands.
+
+*A Block in a VAL keeps its identifier*, since a Block always has one. *`BLK*` stays malformed.* Its members would be positional, while a Block is a section told from others by its label. Several recorded Blocks are a `VAL*`. *Alternative considered:* recording the section as a Record, which entry 96 advised. Rejected: the copy would then have another role than the element it records.
+
+*Migration:* none. Every document that conforms to v0.37.0 still does.
+
 ### v0.37.0 — A REL may be typed: the `DEFREL` Template
 
 **(100) `DEFREL` declares the shape of a REL declaration (§4.2.6, §6.14, §6.15, §7.1, §7.2 rule 3, §8.2.2, A.5, A.7).** An Object, a HEAD and a REL are the independent graph-entities (§6.4 E5), and the REL alone had no Template form. The grammar admits a Type claim on any element, but no Template had REL as its base role, so a claim on a REL could never conform, and no text said so. `DEFREL` is the ninth `DEF` form. It composes as a REL, stands where any Template stands, and is claimed only by a REL. `%DEFREL` and `%DEFREL*` follow from the generative `%` family (§5.5), and `DEFREL*` is malformed as every `DEF…*` is. The prefix vocabulary is reopened as in entry 59, while the specification is pre-1.0.
@@ -3316,7 +3348,7 @@ This appendix records the per-revision change descriptions accumulated during th
 
 **(95) Why there is no `OBJ*` or `HEAD*` (§5.3.1, §7.2 rule 13).** The forms stay malformed; the reason given for `OBJ*` was wrong. It said that several Objects are siblings, which is true at the document root and in a Package or Group and false inside an Object, where rule 2 refuses them. The reason is that rule: a data element does not nest Objects, or HEADs (rule 2a), so a Set of them has nowhere to stand. *Alternative considered:* `OBJ*` as a list of embedded Objects, since a VAL embeds one. Rejected: a VAL's Object is the slot's value, while the members of an `OBJ*` would be Objects standing in the parent's own structure, which is nesting. A list of Objects held as values is a `VAL*` (97). A list of Objects or HEADs is a Package's payload when they travel together, and a Set of REFs or of @-edges when a data element lists them. That a Package or Group carries any number of HEADs was already so (§6.7, §7.1, §9.1); two passages that listed the payload without them now name them. §9.1 gains an example.
 
-**(96) A Block is not a VAL occupant (§6.11 axiom 3, §7.1).** Axiom 3 and the matrix admitted it, against rule 3, which places a Block only under an Object, another Block or a REL. A Block labels a region of its parent's children and is not a value (§6.5), so there is nothing for the slot to hold. *Migration:* a VAL that wraps a Block becomes the Block itself, or a VAL of a Record. The same passages now agree with the rest of the text on two points: axiom 3 names HEAD as an occupant (§6.17), and the prose on the VAL row no longer says that a REL refuses a VAL, which the matrix and §6.15 admit.
+**(96) A Block is not a VAL occupant (§6.11 axiom 3, §7.1).** *Reversed by entry 101.* Axiom 3 and the matrix admitted it, against rule 3, which places a Block only under an Object, another Block or a REL. A Block labels a region of its parent's children and is not a value (§6.5), so there is nothing for the slot to hold. *Migration:* a VAL that wraps a Block becomes the Block itself, or a VAL of a Record. The same passages now agree with the rest of the text on two points: axiom 3 names HEAD as an occupant (§6.17), and the prose on the VAL row no longer says that a REL refuses a VAL, which the matrix and §6.15 admit.
 
 **(97) `VAL*` is a Set of values that need not be of one kind (§5.3.1, §5.5, §6.11 axioms 5 and 6, §6.13, §6.13.4 new, §7.1, §7.2 rules 6 and 13, §8.2.1, §8.2.2, A.5, A.7).** v0.12.0 refused `VAL*` because a Set of `X`-typed values is written `X*` directly. That holds only when every value is of one kind. A list of mixed kinds (call arguments, a tuple, a JSON array) and a list of lists had no form except a `REC*` in which each Record exists to hold one VAL. The Set row of the matrix admits VAL, and by rule 6 only in a `VAL*`. `%[VAL*]` follows. `X*` stays the recommended form for values of one kind. *Alternative considered:* making `X*` mandatory there. Rejected: whether a list is well-formed would then depend on which values it holds at the time, and a list with room for several kinds would have to change its prefix when it holds one.
 
