@@ -1,7 +1,7 @@
 # GDX — Security Considerations
 
-- **Status:** Draft v0.17.0 (companion to GDX Core Specification v0.34.0, working draft, pre-1.0)
-- **Date:** 2026-11-30
+- **Status:** Draft v0.18.0 (companion to GDX Core Specification v0.38.0, working draft, pre-1.0)
+- **Date:** 2026-12-24
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -13,9 +13,11 @@ This document is a non-normative companion to the GDX Core Specification. It dis
 
 ## Status of This Document
 
-This is the v0.17.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.34.0. v0.17.0 adds §9 (Node Content Is Not Inert): from Core v0.34.0 a Node element may hold @-edges and REFs, so markup converted into Node content can carry links and graph statements. The former §9 (Document-Level Considerations) is now §10.
+This is the v0.18.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.38.0. v0.18.0 updates §3: from Core v0.38.0 a VAL may hold a Template or a REL, which must not be registered as a declaration.
 
 The paragraphs below describe earlier revisions and are retained as written.
+
+This is the v0.17.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.34.0. v0.17.0 adds §9 (Node Content Is Not Inert): from Core v0.34.0 a Node element may hold @-edges and REFs, so markup converted into Node content can carry links and graph statements. The former §9 (Document-Level Considerations) is now §10.
 
 This is the v0.15.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.23.0. It was previously published as Appendix C of the Core Specification through v0.10.0; it is now a separate companion document for clearer separation of normative and non-normative content.
 
@@ -62,7 +64,7 @@ Mitigations:
 
 ## 3. VAL Occupant Nesting
 
-VAL slots (`VAL`/`V`, per §7.11 of the Core Specification) carry exactly one occupant element each, and the occupant may itself contain further VAL slots. A maliciously-constructed document may use deeply-nested VAL chains to amplify traversal cost on consumers that recursively descend into slot occupants — analogous to deep-tree resource-exhaustion (§1) but with the additional consideration that each VAL contributes two element layers (the slot and its occupant) rather than one.
+VAL slots (`VAL`/`V`, per §6.11 of the Core Specification) carry exactly one occupant element each, and the occupant may itself contain further VAL slots. A maliciously-constructed document may use deeply-nested VAL chains to amplify traversal cost on consumers that recursively descend into slot occupants — analogous to deep-tree resource-exhaustion (§1) but with the additional consideration that each VAL contributes two element layers (the slot and its occupant) rather than one.
 
 GDX's VAL role inlines its occupant directly in the document text; it does NOT expand external references at parse time. Consequently, the classical "billion laughs"-style amplification attack (where each expansion resolves a reference that yields further expansions) does not apply to VAL as specified. Implementations that layer reference-expansion semantics on top of VAL (e.g., a vocabulary-defined "include this referenced fragment as a slot occupant" extension) MUST treat such expansions as their own attack surface and impose limits comparable to those recommended in §1.
 
@@ -70,6 +72,7 @@ Mitigations:
 
 - The §1 nesting-depth and element-count limits apply directly to VAL chains; no separate VAL-specific limit is normatively required.
 - Consumers walking VAL trees SHOULD count each VAL and each occupant against any element-traversal budget.
+- Loaders MUST NOT register a Template or a REL found in the content of a VAL as a declaration (Core Spec §8.5.2). Otherwise a stored copy, possibly from an untrusted source, could redefine a type or a predicate that live data claims.
 - Resolvers MUST NOT silently substitute an occupant fetched from an external source for a VAL occupant declared in the document; any vocabulary-defined inclusion mechanism is out of scope for this specification and is the responsibility of the consuming application.
 
 ## 4. Network Resolution

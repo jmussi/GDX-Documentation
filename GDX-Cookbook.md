@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.24.0 (companion to GDX Core Specification v0.36.0, working draft, pre-1.0)
-- **Date:** 2026-12-23
+- **Status:** Draft v0.25.0 (companion to GDX Core Specification v0.38.0, working draft, pre-1.0)
+- **Date:** 2026-12-24
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -18,9 +18,11 @@ Every example is a complete GDX document: its top-level elements are root-eligib
 
 ## Status of This Document
 
-This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92). Pattern 10 gains a list of values of different kinds (`VAL*`, entry 97). Pattern 11 no longer reaches inside a VAL, whose value is content (entry 98), and shows recorded copies. Pattern 8 shows typed Qualifiers (entry 99).
+This is the v0.25.0 working draft of the Cookbook, companion to the GDX Core Specification v0.38.0. v0.25.0 adds recorded versions of a section, a `VAL*` with one Block to each VAL, to Pattern 11 (Core Spec v0.38.0, entries 101 and 102).
 
 The paragraphs below describe earlier revisions and are retained as written.
+
+This is the v0.24.0 working draft of the Cookbook, companion to the GDX Core Specification v0.36.0. v0.24.0 adds two shapes to Pattern 22: a Set of REFs (`%OBJ*`) with a REF to a Set (`%[%OBJ*]`), and a Set of @-edges (`@OBJ*`) beside sibling edges (Core Spec v0.36.0, entries 91 and 92). Pattern 10 gains a list of values of different kinds (`VAL*`, entry 97). Pattern 11 no longer reaches inside a VAL, whose value is content (entry 98), and shows recorded copies. Pattern 8 shows typed Qualifiers (entry 99).
 
 This is the v0.23.0 working draft of the Cookbook, companion to the GDX Core Specification v0.34.0. v0.23.0 follows the Node-element revision of Core Spec v0.34.0: the valueless Node element is spelled `N` (`NREC` is gone), every Node element carries a Name that says its kind, Node siblings may share a Name, and Node elements may hold @-edges, REFs, Qualifiers and Extensions. Pattern 18 is rewritten as "Semi-Structured Content (Node Elements)", and Pattern 23 adds the name-and-ordinal path segment (`para[2]`).
 
@@ -308,7 +310,7 @@ Materialization does not extrapolate beyond what the Template explicitly declare
 
 ## 10. Embedded Structured Value (VAL)
 
-When a structured value must occupy a value-bearing slot, use the VAL role. VAL provides a named slot whose value is itself an element.
+When a structured value must occupy a value-bearing slot, use the VAL role. VAL provides a named slot whose value is itself an element, held in its native form instead of as a string.
 
 ```
 <OBJ contact
@@ -375,6 +377,25 @@ The same rule makes a VAL the form for a recorded copy. Copies of one entity may
     <VAL after  <OBJ &acme:c-1001 <STR name : "ACME Inc"> <@OBJ #managedBy : @acme:carol>>>
 >
 ```
+
+A section of an Object is recorded the same way, as the Block it is. Each member of the `VAL*` is one version; the second has a Record the first did not:
+
+```
+<OBJ &log/83
+    <%BLK section : @acme:article-42$/body>
+    <VAL* versions
+        <VAL <BLK body
+            <REC intro <STR text : "GDX is a format.">>
+        >>
+        <VAL <BLK body
+            <REC intro <STR text : "GDX is a data format.">>
+            <REC model <STR text : "Every element has a role.">>
+        >>
+    >
+>
+```
+
+A VAL holds exactly one element; several recorded elements are the members of a `VAL*` (Core Spec §6.11).
 
 ## 12. Width-Bounded Numeric Values
 
