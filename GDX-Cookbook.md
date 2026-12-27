@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.25.0 (companion to GDX Core Specification v0.38.0, working draft, pre-1.0)
-- **Date:** 2026-12-24
+- **Status:** Draft v0.26.0 (companion to GDX Core Specification v0.40.0, working draft, pre-1.0)
+- **Date:** 2026-12-27
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.26.0 working draft of the Cookbook, companion to the GDX Core Specification v0.40.0. v0.26.0 adds the empty HEAD to Pattern 37 (Core Spec v0.40.0, entry 105), and Template slots without a Name to Pattern 6 (entry 108).
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.25.0 working draft of the Cookbook, companion to the GDX Core Specification v0.38.0. v0.25.0 adds recorded versions of a section, a `VAL*` with one Block to each VAL, to Pattern 11 (Core Spec v0.38.0, entries 101 and 102).
 
@@ -184,6 +188,25 @@ Instance children align to Template slots by `Name` matching. When local names d
 ```
 
 Here the instance is an Object claiming an Object Template (`schema:Person`, a `DEFOBJ` not shown). Its children have local `Name`s `prenom` and `nom`, which do not match the Template's slot `Name`s. The shared `#Predicate` values (`schema:givenName`, `schema:familyName`) align them to the corresponding slots.
+
+A slot needs no `Name` when its `#Predicate` is enough, as is usual for an edge. Any number of edges may fill it, and each is checked against it:
+
+```
+<DEFOBJ &acme:Member
+    <STR name>
+    <@OBJ #acme:memberOf
+        <STR since>
+    >
+>
+
+<OBJ &people/bob --acme:Member
+    <STR name : "Bob">
+    <@OBJ #acme:memberOf : @teams/finance <STR since : "2021">>
+    <@OBJ #acme:memberOf : @teams/audit <STR since : "2024">>
+>
+```
+
+A slot with neither a `Name` nor a `#Predicate` is malformed, and so are two unnamed slots under one parent with the same prefix and `#Predicate` (Core Spec §8.2.1).
 
 The `&Id` field is NOT used for Template-instance alignment; the Id is an element's durable machine identity and location-stable target, a separate concern from the `Name`-based (and `Predicate`-bridged) alignment shown here (see Pattern 24).
 
@@ -757,7 +780,7 @@ Pick `%` when the slot's content is sourced from elsewhere; pick `@` when you wa
 
 The siblings say that `ex:run-7` uses the hopper and the press. The members of `notTaken` have the Set as their subject, so nothing here says that the run emptied the hopper (Core Spec §6.13.3). Use siblings for ordinary relationships of the parent, however many there are; use `@OBJ*` when the collection itself is what the edges are about.
 
-**Reification — REF to an @-edge.** When an @-edge carries identity (per Core Spec §6.4 axiom E6), it becomes addressable as a persistent substance. A REF prefixed `%@OBJ` or `%@REL` is a handle to such an edge:
+**Reification — REF to an @-edge.** When an @-edge carries identity (per Core Spec §6.4 axiom E6), it becomes addressable as a persistent substance. A REF prefixed `%@OBJ`, `%@REL` or `%@HEAD` is a handle to such an edge:
 
 ```
 <OBJ &alice
@@ -775,7 +798,7 @@ The edge inside `alice` carries the Id `knows-bob-2024`, its identity. The audit
 
 The audit-record references the specific edge by its Id; the edge itself remains owned by `alice` per axiom E2′. The REF asserts only "this slot holds a handle to that @OBJ-edge" — no claim about a relationship, no claim of ownership. Reification lets external documents make statements *about* a relationship without disturbing the relationship itself.
 
-The two prefixes `%@OBJ` and `%@REL` are the reification forms: a REF whose target is an Object-edge or a REL-edge respectively. This is the canonical mechanism for making statements about graph relationships — the alternative (replicating an edge to make claims about it) loses the identity that makes the assertion specific.
+The three prefixes `%@OBJ`, `%@REL` and `%@HEAD` are the reification forms: a REF whose target is an Object-edge, a REL-edge or a HEAD-edge respectively. This is the canonical mechanism for making statements about graph relationships — the alternative (replicating an edge to make claims about it) loses the identity that makes the assertion specific.
 
 ## 23. Reference to a Non-Identified Element via Path
 
@@ -1273,7 +1296,7 @@ The progression across Patterns 32 through 36 demonstrates that the same format 
 
 ## 37. Persistent Aggregate (HEAD)
 
-When a document is one persistent thing that needs metadata about the thing as a whole — a status, a revision, a retention class — wrap its principal content in a `HEAD` (Core Spec §6.17). A HEAD holds exactly one **Body**, an Object or a REL declaration, together with named typed **slots** (Properties and Records) and adjuncts (Extensions and Annotations).
+When a document is one persistent thing that needs metadata about the thing as a whole — a status, a revision, a retention class — wrap its principal content in a `HEAD` (Core Spec §6.17). A HEAD holds at most one **Body**, an Object or a REL declaration, together with named typed **slots** (Properties and Records) and adjuncts (Extensions and Annotations).
 
 ```
 <HEAD &reports/2026-q3
@@ -1295,9 +1318,19 @@ When a document is one persistent thing that needs metadata about the thing as a
 >
 ```
 
-The Body is the `report` Object: it is the HEAD's only child of an entity role, so it needs no marker, Name or position to be found (H3). `status`, `revision` and `retention` are slots describing the aggregate; the `REM` is an adjunct. A HEAD with no Body, or with two, is malformed.
+The Body is the `report` Object: it is the HEAD's only child of an entity role, so it needs no marker, Name or position to be found (H3). `status`, `revision` and `retention` are slots describing the aggregate; the `REM` is an adjunct. A HEAD with two is malformed.
 
 The HEAD's Id, `reports/2026-q3`, is a root Id. It identifies the aggregate, not the report it carries, and it is what the `@HEAD` edge from `teams/finance` resolves to. The Body is owned interior content: while it sits in the HEAD it is not an @-edge target (H4, H7), and Ids inside the HEAD are interior Ids, reached by a REF (`@reports/2026-q3&id`, or `@reports/2026-q3$/report/title` by path). The Body is replaceable — a new revision of the report can take its place without changing the HEAD's identity (H9).
 
-Choose between the three wrappers by what the boundary is for. A Package wraps any number of roots for transport and is discarded on receipt; a HEAD wraps exactly one entity as a persistent aggregate and is retained; an Object on its own has children but no division between an envelope and a body. Wrapping is never required: an unwrapped root Object stays targetable by `@OBJ` (H8). A HEAD MAY claim a `DEFHEAD` Template, which aligns its slots by Name and validates its Body structurally rather than by Name (Core Spec §6.14); a HEAD never contains another HEAD and appears only at the document root, as Package or Group payload, or as a VAL occupant.
+A HEAD may be written before its Body exists. An empty HEAD says that the aggregate exists and that no Body is present; a slot can say why:
+
+```
+<HEAD &reports/2026-q4
+    <STR status : "planned">
+>
+```
+
+Edges can already point at `@reports/2026-q4`, and they still resolve when the report is added.
+
+Choose between the three wrappers by what the boundary is for. A Package wraps any number of roots for transport and is discarded on receipt; a HEAD wraps at most one entity as a persistent aggregate and is retained; an Object on its own has children but no division between an envelope and a body. Wrapping is never required: an unwrapped root Object stays targetable by `@OBJ` (H8). A HEAD MAY claim a `DEFHEAD` Template, which aligns its slots by Name and validates its Body structurally rather than by Name (Core Spec §6.14); a HEAD never contains another HEAD and appears only at the document root, as Package or Group payload, or as a VAL occupant.
 

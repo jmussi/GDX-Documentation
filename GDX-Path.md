@@ -1,8 +1,8 @@
 # GDX Path Expressions — Specification
 
-- **Status:** Draft v0.17 (companion to GDX Core Specification v0.39.0, working draft)
-- **Date:** 2026-12-25
-- **Companion to:** GDX Core Specification v0.39.0
+- **Status:** Draft v0.18 (companion to GDX Core Specification v0.40.0, working draft)
+- **Date:** 2026-12-27
+- **Companion to:** GDX Core Specification v0.40.0
 - **Authors:** Julian Mussi
 
 
@@ -510,7 +510,7 @@ The optional `BaseRole` marker states and checks the role of the resolved root i
 
 ### 8.5 Template-Instance Alignment (Core Spec §8.2)
 
-Core Spec §8.2 is amended with an explicit alignment rule: an instance child satisfies a Template slot by matching the slot's `Name` field (case-sensitive ordinal comparison). When a Template slot declares a `Predicate`, an instance child carrying the same `Predicate` MAY align to the slot even if its local `Name` differs; in that case the `Predicate` is the alignment key. The `Id` field plays no role in Template-instance alignment.
+Core Spec §8.2 is amended with an explicit alignment rule: an instance child satisfies a Template slot by matching the slot's `Name` field (case-sensitive ordinal comparison). A child that no slot matches by `Name` aligns, where one slot qualifies, by prefix and `Predicate` (Core Spec §8.2.1, v0.40.0). The `Id` field plays no role in Template-instance alignment.
 
 ### 8.6 Composition Matrix (Core Spec §7.1)
 
@@ -522,7 +522,7 @@ Core Spec §8.2 is amended with an explicit alignment rule: an instance child sa
 - `%VAL` — resolvable when the path or id terminal is a VAL slot (Core Spec §6.11). Resolution targets the VAL element itself. Its occupant is content and is not a target from outside the VAL (§10.2).
 - `%STR`, `%INT`, `%FLOAT`, `%BOOL`, `%BYTE` to value Properties — resolvable when the path or id terminal is a value Property of the corresponding value-kind. (Distinct from references to Objects of those names, which is not a legal composition; `%STR` to an Object resolves to "non-matching role" and yields an unresolved reference.)
 - `%N`, `%NSTR`, `%NINT`, `%NFLOAT`, `%NBOOL`, `%NBYTE` — resolvable when the path or id terminal is a Node element of the corresponding value-kind (`%N`: a Node element with no value; Core Spec §6.12). Node elements are reached by path through their parents (§10.1, §4.5) or by Id.
-- `%@OBJ`, `%@REL` — resolvable when the path or id terminal is an @-edge of the corresponding family. The @-edge MUST carry identity (Core Spec §6.4 axiom E6) to be id-addressable; path-addressable edges are reached by NameSegment/PredicateSegment/OrdinalSegment traversal from a globally-addressable element.
+- `%@OBJ`, `%@REL`, `%@HEAD` — resolvable when the path or id terminal is an @-edge of the corresponding family. The @-edge MUST carry identity (Core Spec §6.4 axiom E6) to be id-addressable; path-addressable edges are reached by NameSegment/PredicateSegment/OrdinalSegment traversal from a globally-addressable element.
 - `%[STR*]`, `%[VAL*]`, `%[@OBJ*]`, `%[%OBJ*]` and the other bracketed forms — resolvable when the path or id terminal is a Set whose prefix is the one in the brackets (Core Spec §6.13.3, §6.16). A path may step through any Set to a member; a member of a Set of @-edges is a `%@OBJ`, `%@REL` or `%@HEAD` target, a member of a `VAL*` is a `%VAL` target, and a member of a Set of REFs is a REF and so no target at all (Core Spec §6.16 R6).
 
 Parent-context restrictions on where `%KIND` references may appear (Core Spec §7.1) are unchanged. Only the addressability of the **target** expands; the rules for where a reference element may sit in its parent's children are governed by the existing composition matrix.
