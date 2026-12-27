@@ -1,7 +1,7 @@
 # GDX Standard Form — Grammar Specification
 
-- **Status:** Draft v0.21 (companion to GDX Core Specification v0.37.0, working draft)
-- **Date:** 2026-12-24
+- **Status:** Draft v0.22 (companion to GDX Core Specification v0.40.0, working draft)
+- **Date:** 2026-12-27
 - **Companion to:** GDX Core Specification v0.37.0
 - **Authors:** Julian Mussi
 
@@ -23,7 +23,9 @@ Changes from v0.5 (revision v0.6): conformance with Core Specification v0.10.0. 
 Changes from v0.6 (this revision, v0.7): conformance with Core Specification v0.11.0. (1) **§5.6 reference literal grammar normatively specifies path-mode and key-mode.** The placeholder `PathExpression ::= (* reserved; grammar deferred *)` is replaced by a forward reference to the companion GDX Path Expressions Specification (`GDX-Path.md`). Five `ReferenceLiteral` productions are recognized: `NameReference` (`@Base`), `PathReference` (`$PathExpression`), `AnchorReference` (`&AnchorToken`), `NamePathReference` (`@Base$PathExpression`), and `NameAnchorReference` (`@Base&AnchorToken`). The `AnchorReference` and `NameAnchorReference` forms address an element by its location-stable `Anchor` anchor, scoped per Core Specification §4.4.5. The `Base` production extends the identifier portion of `@`-references with an optional `BaseRole` keyword drawn from the closed prefix vocabulary (`OBJ`, `REL`, `DEFOBJ`, `PKG`, etc.) followed by `:`, disambiguating the role of the resolved element. Default anchor role in composed references is `OBJ`. (2) **§6 identifier grammar narrows.** `NameStartChar` no longer admits `/`. Identifiers may continue to contain `/` (`NameContChar` unchanged); only the leading-`/` form is removed. This change is a breaking change for documents conforming to v0.6 or earlier; the migration is mechanical (drop the leading `/` or move to a path-mode reference). (3) Appendix A updated to reflect the new reference-literal productions, the `Base` production, and the narrowed identifier grammar. (4) Cross-references to Core Specification updated to v0.11.0.
 
 
-Changes from v0.20 (this revision, v0.21): conformance with Core Specification v0.37.0. **`DEFREL` is a Template prefix.** `TemplatePrefix` (§7.1, Appendix A) and `BaseRole` (§5.6, Appendix A) gain `"DEFREL"`, the Template of a REL declaration (Core Spec v0.37.0, entry 100).
+Changes from v0.21 (this revision, v0.22): conformance with Core Specification v0.40.0. **No production changes.** The note on `HeadElement` (§3.1) follows the rule that a HEAD carries at most one Body (Core Spec v0.40.0, entry 105), and the REF examples in §7.1 name `%@HEAD` (entry 107). Core Specification v0.38.0 and v0.39.0 changed no production.
+
+Changes from v0.20 (v0.21): conformance with Core Specification v0.37.0. **`DEFREL` is a Template prefix.** `TemplatePrefix` (§7.1, Appendix A) and `BaseRole` (§5.6, Appendix A) gain `"DEFREL"`, the Template of a REL declaration (Core Spec v0.37.0, entry 100).
 
 Changes from v0.19 (v0.20): conformance with Core Specification v0.36.0. **The Set suffix applies last, and a REF to a Set is bracketed.** `Prefix ::= RefSigil? RolePrefix` with `RolePrefix ::= EdgeSigil? ModifierBase SetSuffix?` is replaced by `SetPrefix`, `SinglePrefix`, `RolePrefix`, `RefPrefix` and `UnbracketedSet` (§7.1, Appendix A). `%STR*` is now a Set of REFs, and a REF to a Set is `%[STR*]`. `SetSuffix` composes with `EdgeSigil` (`@OBJ*`, `@REL*`, `@HEAD*`) and with `ValPrefix` (`VAL*`). `%REM` is refused. The §3.1 aliases `RefElement` and `SetElement` follow. Core Specification v0.35.0 changed no production. A document that uses `%KIND*` as a REF to a Set must be rewritten (Core Spec v0.36.0, entry 92).
 
@@ -156,7 +158,7 @@ PropertyElement   ::= "<" WS? PropertyPrefix ElementBody WS? ">"
 BlockElement      ::= "<" WS? BlockPrefix ElementBody WS? ">"
 AnnotationElement ::= "<" WS? AnnotationPrefix ElementBody WS? ">"
 
-(* A HeadElement carries exactly one Body (an Object or REL) plus metadata
+(* A HeadElement carries at most one Body (an Object or REL) plus metadata
    slots and adjuncts; the single-Body constraint and Body-detection rule are
    composition-level, defined in Core Specification §6.17 (H1, H3), not in the
    surface grammar. *)
@@ -709,7 +711,7 @@ Compositions of `@` with other ModifierBase forms (e.g., `@REC`, `@DEFOBJ`, `@.S
 - `%N`, `%NSTR`, `%NINT`, etc. — REF to a Node element
 - `%DEFOBJ`, `%DEFSTR`, etc. — REF to a Template
 - `%VAL` — REF to a VAL slot
-- `%@OBJ`, `%@REL` — REF to an @-edge (reification)
+- `%@OBJ`, `%@REL`, `%@HEAD` — REF to an @-edge (reification)
 - `%[STR*]`, `%[VAL*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set, valid where the Set prefix in the brackets is (there is no `%[OBJ*]` or `%[N*]`: those Sets do not exist)
 
 With `SetSuffix` the element is a Set of REFs, not a REF: `%STR*`, `%OBJ*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`.
