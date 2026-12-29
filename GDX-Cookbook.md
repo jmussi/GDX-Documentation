@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.26.0 (companion to GDX Core Specification v0.40.0, working draft, pre-1.0)
-- **Date:** 2026-12-27
+- **Status:** Draft v0.27.0 (companion to GDX Core Specification v0.40.0, working draft, pre-1.0)
+- **Date:** 2026-12-29
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.27.0 working draft of the Cookbook, companion to the GDX Core Specification v0.40.0. v0.27.0 adds Pattern 38, a statement recorded without asserting it, with guidance on which of its parts are @-edges and which are REFs, and points to it from Pattern 22. It is appended so that no other pattern is renumbered.
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.26.0 working draft of the Cookbook, companion to the GDX Core Specification v0.40.0. v0.26.0 adds the empty HEAD to Pattern 37 (Core Spec v0.40.0, entry 105), and Template slots without a Name to Pattern 6 (entry 108).
 
@@ -67,6 +71,7 @@ The Cookbook is organized by pattern type:
 - **Transport** (29–31): packaging, grouping, vocabulary export.
 - **Use-Case Framings** (32–36): typed configuration through graph-structured data.
 - **Persistent Aggregates** (37): a HEAD with its Body.
+- **Statements** (38): a claim recorded without asserting it.
 
 ---
 
@@ -745,6 +750,7 @@ For borderline cases, ask what you are asserting, not what you are pointing at:
 - *"These two entities are related"* — an @-edge. A relationship is a thing in its own right: it can be labeled, carry attributes, bear identity, and be traversed as graph structure.
 - *Need to reach inside an element* (a field, a Qualifier, an interior Record)? — necessarily a REF. Value-resolution naturally reaches interior resources; a graph edge connects whole elements only and never points into one (Core Spec §6.16, §6.4).
 - *Should removing it delete a fact about how things relate?* — if yes, it was an @-edge. Removing a REF empties a slot; removing an edge retracts a relationship.
+- *Is it a relationship this document asserts, with the element that holds it as the subject?* If not, it is not an @-edge here, even though it is a relationship. A claim that is only being recorded is a REF; see Pattern 38.
 
 Pick `%` when the slot's content is sourced from elsewhere; pick `@` when you want GDX to record the relationship as a first-class graph statement.
 
@@ -1334,3 +1340,77 @@ Edges can already point at `@reports/2026-q4`, and they still resolve when the r
 
 Choose between the three wrappers by what the boundary is for. A Package wraps any number of roots for transport and is discarded on receipt; a HEAD wraps at most one entity as a persistent aggregate and is retained; an Object on its own has children but no division between an envelope and a body. Wrapping is never required: an unwrapped root Object stays targetable by `@OBJ` (H8). A HEAD MAY claim a `DEFHEAD` Template, which aligns its slots by Name and validates its Body structurally rather than by Name (Core Spec §6.14); a HEAD never contains another HEAD and appears only at the document root, as Package or Group payload, or as a VAL occupant.
 
+## 38. Statement Recorded Without Asserting It
+
+An @-edge asserts its relationship (Core Spec §6.4, axiom E4). When the document itself holds that Bob lives in Iowa, the edge on Bob is the whole of it, and no statement Object is needed:
+
+```
+<OBJ &bob
+    <@OBJ &res-1 #ex:livesIn : @iowa
+        <@OBJ #ex:assertedBy : @alice>
+    >
+>
+```
+
+The inner edge names a source for the relationship. It does not make the relationship any less asserted: this document says that Bob lives in Iowa, and that Alice says so too.
+
+When the document records what was said and takes no position on it, the statement is an Object of its own:
+
+```
+<OBJ &s-1 --ex:statement
+    <STR text : "Bob lives in Iowa">
+    <@OBJ #ex:subject sub : @bob>
+    <%OBJ #ex:livesIn claim : @iowa
+        <.STR since : "2019">
+    >
+    <@OBJ #ex:assertedBy : @alice>
+>
+```
+
+`text` keeps the original words. `sub` is what the statement is about. `claim` is what it says of the subject: its `#predicate` is the predicate claimed and its value is the object claimed. What qualifies the claim is a Qualifier on `claim`; what is said about the statement (who made it, when it was recorded) is a child of the statement.
+
+**Edge or REF: read the line with the statement as its subject.** The element that holds an @-edge is the edge's subject (Core Spec §6.4, axiom E7), and here that element is the statement, not Bob. So put `s-1` in front of each predicate and ask whether this document means it:
+
+| Read aloud | Does the document mean it? | Written as |
+|---|---|---|
+| "`s-1` has the subject Bob" | yes | `<@OBJ #ex:subject sub : @bob>` |
+| "`s-1` is asserted by Alice" | yes | `<@OBJ #ex:assertedBy : @alice>` |
+| "`s-1` lives in Iowa" | no | `<%OBJ #ex:livesIn claim : @iowa>` |
+
+- **An @-edge is for what is true of the statement.** Its subject and its source are relationships the document does assert, so they are edges, and following the edges that point at `@bob` finds every statement whose subject is known to be him.
+- **A REF is for what the statement claims.** A REF asserts nothing about its parent, and its `#predicate` aligns the slot without stating a relationship (Core Spec §6.16, axioms R2 and R4). That is what a recorded claim needs: predicate and object are both there to be read, and nothing is asserted.
+
+Living in Iowa is a relationship between two entities, which by itself suggests an edge (Pattern 22). What decides against one is that the document does not assert it, and that the element holding it is not its subject. Two shapes to avoid follow from the same test:
+
+- `<@OBJ #ex:livesIn : @iowa>` on the statement asserts that the statement lives in Iowa.
+- The same edge placed under the `sub` edge has that edge as its subject, and asserts that the link between the statement and Bob lives in Iowa.
+
+**Accepting a claim.** The predicate and the target do not change; the sigil and the holder do. `<%OBJ #ex:livesIn claim : @iowa>` on the statement becomes `<@OBJ #ex:livesIn : @iowa>` on Bob. The statement can stay as the record of who said it.
+
+**Parts that are not identified.** Each part may be a string until it is known what it names, independently of the others:
+
+| Part | Identified | Words only |
+|---|---|---|
+| Subject | `<@OBJ #ex:subject sub : @bob>` | `<STR #ex:subject sub : "Bob">` |
+| Predicate | `#ex:livesIn` on `claim` | `<STR pred : "lives in">`, and no `#predicate` on `claim` |
+| Object | `<%OBJ … claim : @iowa>` | `<STR … claim : "Iowa">` |
+
+With neither the subject nor the predicate identified:
+
+```
+<OBJ &s-2 --ex:statement
+    <STR text : "Bob lives in Iowa">
+    <STR #ex:subject sub : "Bob">
+    <STR pred : "lives in">
+    <%OBJ claim : @iowa>
+    <@OBJ #ex:assertedBy : @alice>
+>
+```
+
+As a part is identified, its element is replaced, and `text` still holds the words. Use `pred` only while no predicate has been chosen: `#ex:livesIn` is valid whether or not a REL declares it (Core Spec §6.15). A statement carries `pred` or a `#predicate` on `claim`, never both. A claimed value that is a number, a date or another literal is a Property in the same way (`<INT #ex:age claim : 46>`).
+
+**A literal claim relies on the type.** `%OBJ` and `@OBJ` tell a claim from an assertion by their sigils. A Property has no such pair: `<STR #ex:livesIn claim : "Iowa">` has the form of any property of `s-1`, and a tool that turns every aligned Property into a triple would report that `s-1` lives in Iowa. The definition of `ex:statement` therefore has to say that `claim` is claimed of the subject and is not a property of the statement.
+
+**One Template does not cover every variation.** A Template declares a slot with one prefix, while `sub` may be an `@OBJ` or a `STR` and `claim` a `%OBJ` or any Property. The variations are all well-formed; how one Template would declare them is an open question.
+
+**Two neighbouring patterns.** To say something about a relationship the document does assert, give the edge an Id and point at it with a `%@OBJ` REF (Pattern 22); that needs an edge that exists, so it does not record a claim the document leaves open. To keep a verbatim copy of someone else's GDX, hold it in a VAL (Pattern 11): nothing in it is asserted, and nothing outside can refer to its parts (Core Spec §6.11, axiom 7).
