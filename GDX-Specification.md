@@ -1,7 +1,7 @@
 # GDX — Graph Data eXchange Specification
 
-- **Status:** Draft v0.40.0 (working draft, pre-1.0)
-- **Date:** 2026-12-27
+- **Status:** Draft v0.41.0 (working draft, pre-1.0)
+- **Date:** 2026-12-29
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -18,6 +18,7 @@ This is a pre-1.0 working draft. The specification is under active refinement; r
 
 | Version | Date       |
 |---------|------------|
+| v0.41.0 | 2026-12-29 |
 | v0.40.0 | 2026-12-27 |
 | v0.39.0 | 2026-12-25 |
 | v0.38.0 | 2026-12-24 |
@@ -213,7 +214,7 @@ An element has six model fields plus an out-of-model metadata channel. The Prefi
 |------------|---------|
 | `Prefix`   | Declares the element's role. Required. Drawn from the closed vocabulary in §5. |
 | `Id`      | The element's **durable machine identity** — a position-independent token, scoped per §4.4.5, that persistence and every link and reference bind to. A root element's Id is what an `@Base` target literal resolves to, whether an @-edge or a REF carries it (§4.2.6, §6.4); any element's Id is what an `&Id` target literal resolves to within its document. Changing an element's Id **re-identifies** it. |
-| `Predicate`      | A predicate-style label naming the relationship between this element and its parent. |
+| `Predicate`      | Names the relationship between the element's parent and its value: `#P` states `P(parent, value)` (§3.1.1). |
 | `Name`       | The element's **descriptive name** — a local or resource name used for Template slot alignment (§8.2), for path segments (`GDX-Path.md`), and for display. A Name is a label, not an address: no target literal resolves by Name except through a path (§4.2.6). Names are **not durable**: renaming an element does not change its machine identity. |
 | `Resource` | The element's typed scalar value. |
 | `Type`     | A Type claim: the Id of a Template the element claims to satisfy. The `--type` token resolves to the Template by the Template's **Id** (§8.5.2), not its descriptive Name. On a Set the claim types the Set's members, not the Set (§6.13.2). |
@@ -229,6 +230,54 @@ Implementations MUST represent these fields as distinct elements of an element's
 
 **Decision: every element divides into an identity portion and a value portion.** The six fields partition into identity (`Prefix`, `Id`, `Predicate`, `Name`) and value (`Resource`, `Type`), with the `:` separator marking the boundary in the text form (§4). *Alternatives considered:* JSON-style bare key-value pairs (identity and content on one syntactic level, with no way to distinguish "this element claims to be of type X" from "this element has value X"); XML-style attribute-versus-element placement (where either can carry identity or content by convention); RDF-style separate triples that must be reassembled to recover an element's full meaning. *Rejected because:* collapsing identity and value forces every richer claim — type, predicate alignment, stable id — to be bolted on by external convention rather than stated on the element itself. The explicit split is what makes an element self-describing (the self-describing-element concept; see the GDX Primer): a consumer can read the identity portion and know the element's role, type, and alignment, then read the value portion for its content, with no external schema. This is the structural basis for the typed-elements and inline-semantic-alignment goals (§1.2). The split is introduced conceptually in the GDX Primer; this is its authoritative basis in the data model.
 
+#### 3.1.1 What Each Field States
+
+An element makes several statements at once, one for each field it fills. Take a parent `p` that holds an element `e` whose value is `v`:
+
+| Level     | Written as          | States                                   |
+|-----------|---------------------|------------------------------------------|
+| Value     | Prefix and Resource | `p` holds `e`, and `e` has the value `v` |
+| Structure | `Name`              | `e` is the field of `p` with this name   |
+| Meaning   | `#Predicate`        | `P(p, v)`: `p` stands in relation `P` to `v` |
+| Identity  | `&Id`               | `e` is the element with this Id          |
+| Type      | `--Type`            | `e` satisfies this Template              |
+
+**The statements are independent.** Filling a field adds one statement and changes none of the others, so a reader can work at one level and ignore the rest:
+
+```
+<STR home : "Iowa">                      ← on Bob's Object: Bob has a field home, and it holds "Iowa"
+<STR #ex:livesIn home : "Iowa">          ← the same, and livesIn(bob, "Iowa")
+<STR &h1 #ex:livesIn home : "Iowa">      ← the same, and the element can be found as h1
+```
+
+It follows that a `Name` cannot soften a `Predicate`. On an Object that represents a statement, `<STR #ex:livesIn claim : "Iowa">` says that the *statement* lives in Iowa, whatever the field is called.
+
+**`#P` states `P(parent, value)` on every element.** Only what counts as the value depends on the role:
+
+| Element                        | Value                             |
+|--------------------------------|-----------------------------------|
+| Property, Qualifier, Extension | the scalar                        |
+| Record                         | the Record                        |
+| Set                            | the collection, not each member (§6.13.3) |
+| VAL                            | its content, as one value (§6.11) |
+| REF                            | the target (§6.16)                |
+| @-edge                         | the target (§6.4)                 |
+
+An element with no value (§3.3.3) makes no such statement. An @-edge states one thing more than the others: that a relationship exists, which can be described and identified in its own right. Core records what is stated. Whether it is true, and what follows from it, is for the vocabulary that defines the predicate.
+
+**A child speaks about what its parent stands for.** The element that holds a child is its *holder*; what the child is about is its *subject*. They are the same except in the last three rows:
+
+| Holder                          | Subject of its children                                                 |
+|---------------------------------|-------------------------------------------------------------------------|
+| Object, Record, Set, Property, REL and any role not named below | the holder itself                       |
+| @-edge                          | the relationship that the edge records (§6.4 E3)                          |
+| REF                             | the target, as an outside claim (§6.16 R3)                                |
+| Block                           | the nearest holder that is not a Block (§6.5)                             |
+
+So one question decides whether a child belongs where it stands: *does it make sense said of the subject?*
+
+Three things are not statements. The content of a VAL is recorded, not stated (§6.11 axiom 7). A slot of a Template says what an instance is to state (§8.1). And the Node-element children of a Node element are its content, arranged by kind: a `#predicate` on one says what that content means and leaves its subject open to the format that defines the kind (§6.12).
+
 ### 3.2 Identifier Requirements
 
 Identifier requirements apply to elements in *named-attribute positions* — positions where the element represents a distinct named property of its parent.
@@ -240,6 +289,8 @@ The following roles, when in named-attribute position, MUST carry at least one o
 - Property (`STR`/`S`, `INT`/`I`, `FLOAT`/`F`, `BOOL`/`L`, `BYTE`/`B`, and their template variants) when not in Set member position
 - Template (any `DEF…`)
 - VAL (`VAL`/`V`) when not in Set member position (rare; VAL is typically a named slot)
+
+A REF (§6.16), when in named-attribute position, MUST carry a `Name` or a `Predicate`. With neither, nothing says which field its target fills.
 
 A **Node element** (§6.12) MUST carry a `Name`, wherever it appears; an `Id` or `Predicate` alone does not satisfy this. Under a Node parent the `Name` says what kind of element the child is (`section`, `para`), so a Node element without one has no kind.
 
@@ -1084,7 +1135,7 @@ The `@` prefix marks an element as a member of the **@-Edge family** (§6.4) —
 - `@REL` — @-edge to a REL declaration (predicate-to-predicate or REL-to-concept-Object)
 - `@HEAD` — @-edge to a HEAD (a persistent aggregate head, §6.17)
 
-@-edges carry an associative `#predicate` specifying the relationship's nature — the field MAY be empty, leaving the relationship undefined pending refinement (§6.4 axiom E4, §6.4.2) — and MAY carry attribute children, identity (`Name`/`Id`), Qualifiers, Extensions, and Annotations.
+@-edges carry a `#predicate` specifying the relationship's nature — the field MAY be empty, leaving the relationship undefined pending refinement (§6.4 axiom E4, §6.4.2) — and MAY carry attribute children, identity (`Name`/`Id`), Qualifiers, Extensions, and Annotations.
 
 ```
 <@OBJ #knows : @bob>                  ← @-edge: alice knows the root with Id bob
@@ -1099,7 +1150,7 @@ The `@` prefix marks an element as a member of the **@-Edge family** (§6.4) —
 Two compositions are malformed:
 
 - **`@@KIND`** — no @-edge-to-@-edge directly. To reify a specific @-edge from outside, use a `%@OBJ`, `%@REL` or `%@HEAD` REF with the edge's Id (see §5.3.3 and §6.16).
-- **`@%KIND`** — no @-edge-to-REF. @-edges target only independent graph-entities (§6.4 axiom E5); REFs are slot-contents, not graph-entities.
+- **`@%KIND`** — no @-edge-to-REF. @-edges target only independent graph-entities (§6.4 axiom E5); a REF is a field of its parent, not a graph-entity.
 
 The Set suffix composes with all three members: `@OBJ*`, `@REL*` and `@HEAD*` are Sets whose members are @-edges (§6.13.3).
 
@@ -1107,7 +1158,7 @@ Detailed treatment of the @-Edge family is in §6.4.
 
 #### 5.3.3 The Sigil `%` — REF Family
 
-The `%` prefix marks an element as a member of the **%-Reference family** (§6.16) — a slot-filler whose Resource is a typed handle to an independently-existing element. The `%` sigil wraps any layer-1 role-prefix, or a Set prefix in brackets, to produce a REF-to-that-role:
+The `%` prefix marks an element as a member of the **%-Reference family** (§6.16) — a field whose value is another element, given by its address. The `%` sigil wraps any layer-1 role-prefix, or a Set prefix in brackets, to produce a REF-to-that-role:
 
 ```
 % [layer-1 role-prefix]
@@ -1129,11 +1180,11 @@ where the layer-1 role-prefix follows the established pattern `[@?][refinement-m
 
 A prefix that ends in `*` is never a REF: `%STR*` is a Set whose members are `%STR` REFs (§6.13.3), and `%[STR*]` is one REF to a Set of strings.
 
-REFs MAY carry a `#predicate` (compositional — aligns the slot to a vocabulary predicate; see §6.16 axiom R4), Qualifiers, Extensions, an `Name` (slot name), and Annotations. They MUST NOT carry structural children — that would make a REF a substance rather than a handle.
+A REF MUST carry a `Name` or a `#predicate`, or both, unless it is a member of a Set or the occupant of a VAL (§7.3). It admits the children that an element of the wrapped role admits, root-level elements excepted, and they are claims about its target (§6.16 R3).
 
 ```
 <%OBJ database : @primary-db>                ← REF: handle to a root Object, by its Id
-<%DEFOBJ #conformsTo : @ServerConfigV2>      ← REF: handle to a Template (a root), slot aligned
+<%DEFOBJ #conformsTo : @ServerConfigV2>      ← REF: handle to a Template (a root), by its Id
 <%REC mailing : @alice$/addresses/[1]>       ← REF: handle to an interior Record, by path
 <%@OBJ source : @alice&knows-bob-2024>       ← REF: handle to an @-edge by its Id (reification)
 ```
@@ -1145,7 +1196,7 @@ Four compositions are malformed:
 - **`%REM`** — no REF to an Annotation. An Annotation carries no semantic weight and data interpretation does not depend on it (§6.6), so it is not a value a slot can take its content from.
 - **Nested brackets** (`%[%[STR*]*]`) — brackets hold a Set prefix that has no brackets of its own. The limit keeps the prefix vocabulary finite.
 
-The `@` and `%` sigils mark distinct genera and are never synonyms: `@` asserts a relationship (associative `#predicate`); `%` fills a slot (compositional `#predicate`). See §6.16 axiom R4 for the genus split and the proof-by-collapse.
+The `@` and `%` sigils are never synonyms. Both state `P(parent, target)` when they carry a `#predicate`. An `@` element also records a relationship, which its children describe; a `%` element fills a field of its parent, and its children are about the target. §6.16 has a guide to choosing between them.
 
 Detailed treatment of the REF family is in §6.16.
 
@@ -1323,15 +1374,15 @@ An **@-edge** is a **first-class but dependent relationship** — a persistent e
 
 **E2′ — First-class but dependent.** An @-edge is its own entity in the data model — it can carry identity, predicate, and attribute children — but it does not exist independently of its source: it is owned by and serialized within the source element. The edge *relates* its source to its target; it does NOT contain either. An edge dies with its source (delete the source and the edge is gone; relational projections SHOULD model this with `ON DELETE CASCADE` on the source side). An edge dangles if its target is removed (the edge persists as a structurally well-formed element with an unresolved target; the consumer decides how to handle dangling). This distinguishes @-edges from VAL: VAL *contains* its value as an occupant; an @-edge *points at* its target.
 
-**E3 — Attribute children describe the relationship-entity.** Children of an @-edge — Properties (`STR`, `INT`, …), Qualifiers, and other adjunct elements — describe the edge itself: when it started, its confidence, who recorded it, and so on. When the edge carries identity (per E6), those attributes belong to the persistent edge-entity, not to any single predication; an edge whose `#predicate` is rewritten retains its attribute children unless those attributes are also rewritten. Attributes are properties of the edge-as-substance, not of the current predication.
+**E3 — Attribute children describe the relationship-entity.** Think of the edge as an Object that stands for the link itself, such as "Alice's job at Acme": a child belongs on the edge if that Object would have it. (This is only a way to decide; an edge is held by its source and is no edge's target.) Children of an @-edge — Properties (`STR`, `INT`, …), Qualifiers, and other adjunct elements — describe the edge itself: when it started, its confidence, who recorded it, and so on. When the edge carries identity (per E6), those attributes belong to the persistent edge-entity, not to any single predication; an edge whose `#predicate` is rewritten retains its attribute children unless those attributes are also rewritten. Attributes are properties of the edge-as-substance, not of the current predication. An ordinary attribute of the link, such as its start date, is a Property. A Qualifier on an edge does what it does on an Object: it refines how the whole is read (§6.9).
 
-**E4 — The role asserts existence; the `#predicate` field specifies nature and MAY be empty.** An @-edge is, by its role, the assertion that a relationship *exists* between its source and its target. The `#predicate` field specifies *what* that relationship is; when present, it is associative (it asserts the parent-to-target meaning), and it MAY be empty. An edge with no `#predicate` parses to a null Predicate, is well-formed, and denotes a relationship **undefined as to nature** — to be refined later by filling the field on the same edge (§6.4.2). An empty predicate is therefore never ambiguous about whether a relationship exists; the role settled that. Since the v0.13 sigil partition, the construct discrimination this field once carried lives in the sigil itself: `@`-prefixed elements are @-edges and `%`-prefixed elements are REFs, with or without a `#predicate`. The empty predicate is not an idiom for *permanent* type-free adjacency — empty means "not yet specified," and a relationship whose intended meaning is bare adjacency is expressed with a designated predicate value (e.g., `<@OBJ #gdx:adjacent : @target>`).
+**E4 — The role asserts existence; the `#predicate` field specifies nature and MAY be empty.** An @-edge is, by its role, the assertion that a relationship *exists* between its source and its target. The `#predicate` field specifies *what* that relationship is; when present, it states `P(source, target)` (§3.1.1), and it MAY be empty. An edge with no `#predicate` parses to a null Predicate, is well-formed, and denotes a relationship **undefined as to nature** — to be refined later by filling the field on the same edge (§6.4.2). An empty predicate is therefore never ambiguous about whether a relationship exists; the role settled that. Since the v0.13 sigil partition, the construct discrimination this field once carried lives in the sigil itself: `@`-prefixed elements are @-edges and `%`-prefixed elements are REFs, with or without a `#predicate`. The empty predicate is not an idiom for *permanent* type-free adjacency — empty means "not yet specified," and a relationship whose intended meaning is bare adjacency is expressed with a designated predicate value (e.g., `<@OBJ #gdx:adjacent : @target>`).
 
 **E5 — Family is enumerated by target role and restricted to independent graph-entities.** The family consists of exactly `@OBJ`, `@REL`, and `@HEAD`. The restriction is principled: only Objects (including concept-Objects, since GDX uses concept-as-Object for ontology layering — see §6.15), REL declarations, and HEAD aggregates (§6.17) are independent graph-entities. An @-edge resolves only to such an entity at **root-level position** (a document-root element, or an element promoted to root — §7.2); it never resolves to an interior element. A target is addressed by its root Id (`@id`), so a root that is to be an edge target MUST carry an Id; interior ids and structural paths are Reference territory, never edge targets (see Resolution, below). Source role is orthogonal to membership: any role admitted as a parent of an @-edge by the composition matrix (§7.1) may carry @-edges; the family enumeration is over targets only. The Set forms `@OBJ*`, `@REL*`, and `@HEAD*` add no member to the family: they are Sets (§6.13.3), and each member is one @-edge and one graph statement (per E2′).
 
 **E6 — Identity is optional and orthogonal to predicate; the Id is the substance, the Name names it.** An @-edge MAY carry an `Id` (its durable machine identity) and/or a `Name` (a descriptive name). The **Id** is the edge's *substance* — the persistent entity (per E2′) that endures across changes to predicate, attributes, target, or Name, and that disambiguates multiple edges between the same endpoints. The substance/predication distinction is the spine of the model: the `Id` is what the edge *is* (the enduring thing); the `#predicate` is what it currently *asserts*; the `Name` is a descriptive label for alignment and display; attribute children ride on the substance. Changing an edge's predicate, target, or Name does not change its identity; changing its Id does. An id-bearing edge with an empty predicate is well-formed and is the canonical capture-first pattern (§6.4.2 — the substance exists, the predication is pending); predicate-without-identity is the common case (most edges are content with anonymous substance). Two @-edges that share the same source, predicate, and target ARE distinct edges if they carry different Ids; uniqueness is by identity, not by the (source, predicate, target) triple.
 
-**E7 — The source is the subject; the root is the context.** An @-edge states `predicate(source, target)`: its source, the element that holds it, is the **subject** of the statement. The root that holds the source (§7.2 rule 1; in a Package or Group, the payload root; for a HEAD, the HEAD itself) is the statement's **context**: where it is stated, not what it is about. A source need not be a graph-entity: E5 limits targets, not sources. A source at root level is addressed as `@id`; an interior source is addressed as `@root&id` when it carries an Id (§4.4.5), and otherwise only by its position within its root. An edge under another @-edge has that edge as its source, so it describes the edge (E3). An @-edge anywhere in the content of a VAL (§6.11 axiom 7) is recorded, not stated: it is part of a value, and neither the VAL's parent nor the document asserts it. A member of an `@OBJ*`, `@REL*` or `@HEAD*` has the Set as its source, so the Set, not the Set's parent, is the subject (§6.13.3). An @-edge in a Template (`DEF…`) declares an edge slot for instances and is not itself a statement.
+**E7 — The source is the subject; the root is the context.** An @-edge states `predicate(source, target)`: its source, the element that holds it, is the **subject** of the statement, with two exceptions that hold for every child (§3.1.1). An edge held by a Block has as its subject the nearest holder that is not a Block (§6.5). An edge held by a REF has the REF's target as its subject, and is a claim made about it from outside (§6.16 R3). In both cases the source, which owns the edge and with which it is deleted (E2′), is still the element that holds it. The root that holds the source (§7.2 rule 1; in a Package or Group, the payload root; for a HEAD, the HEAD itself) is the statement's **context**: where it is stated, not what it is about. A source need not be a graph-entity: E5 limits targets, not sources. A source at root level is addressed as `@id`; an interior source is addressed as `@root&id` when it carries an Id (§4.4.5), and otherwise only by its position within its root. An edge under another @-edge has that edge as its source, so it describes the edge (E3). An @-edge anywhere in the content of a VAL (§6.11 axiom 7) is recorded, not stated: it is part of a value, and neither the VAL's parent nor the document asserts it. A member of an `@OBJ*`, `@REL*` or `@HEAD*` has the Set as its source, so the Set, not the Set's parent, is the subject (§6.13.3). An @-edge in a Template (`DEF…`) declares an edge slot for instances and is not itself a statement.
 
 ```
 <OBJ &doc:review-7
@@ -1352,7 +1403,7 @@ The two edges are two statements with two subjects, `@doc:review-7&a` refutes `e
 
 **Predicate-to-predicate and concept-Object edges.** @-edges from a REL to another REL (vocabulary metadata: inverse, subPropertyOf, equivalentProperty) and from a REL to a concept-Object (domain, range) are first-class edges. They are how a vocabulary document expresses the predicate-axiom layer (§6.15) without leaving the same element form used for everyday data. The substance/predication split applies uniformly: a `<@REL &eid #gdx:inverse : @gdx:reportsTo>` edge with identity `eid` is a trackable assertion about predicate relationships, addressable from other documents and editable independently of the predication it currently carries.
 
-**Composition.** Per §7.1, @-edges are admitted as children of Object, Record, Block, Node (a statement made by part of a semi-structured element, §6.12), Edge (recursion: an edge's attribute children may themselves be edges), Set (as the members of an `@OBJ*`, `@REL*` or `@HEAD*`, §6.13.3), VAL (when the slot's value records a relationship, which the document does not assert, E7), Template (declaring an edge slot), and REL (carrying vocabulary metadata about the predicate). Sources of @-edges are determined by where they are admitted; targets are determined by the prefix.
+**Composition.** Per §7.1, @-edges are admitted as children of Object, Record, Block, REF (where the wrapped role admits them, §6.16 R3), Node (a statement made by part of a semi-structured element, §6.12), Edge (recursion: an edge's attribute children may themselves be edges), Set (as the members of an `@OBJ*`, `@REL*` or `@HEAD*`, §6.13.3), VAL (when the slot's value records a relationship, which the document does not assert, E7), Template (declaring an edge slot), and REL (carrying vocabulary metadata about the predicate). Sources of @-edges are determined by where they are admitted; targets are determined by the prefix.
 
 **The substance/predication split as the spine.** Identity is the substance; `#predicate` is the predication; attributes ride on the substance. This pattern keeps GDX out of RDF-style reification machinery (no `rdf:Statement` indirection, no quadruple-form rewriting) while delivering everything reification provides: named edges, predicate mutation over stable identity, attribute attachment to the edge rather than to the predication, and multi-edge disambiguation between the same endpoints. All of this follows from E2′ (first-class but dependent) with no new structural machinery.
 
@@ -1432,7 +1483,7 @@ Same edge, same key, same target — the field is filled.
 
 A Block is a **labeled section** — an organizational grouping that names a region of children sharing a common purpose or context. Conceptually, where a Record asks "what is this composite value?", a Block asks "what context do these children belong to?". A Block is not a data type — it does not represent a structured composite that the parent *has*; it labels a region of the parent's children, asserting that they share a common purpose. Structurally, a Block is a named container that holds children but does not contribute a composite value to its parent. BLK has no minified form.
 
-Blocks accept the same children as Objects and may only appear under an Object, another Block, or a REL declaration (§6.15; a Block on a REL labels a region of the predicate's metadata), or as the occupant of a VAL, where the VAL holds a copy of the section, such as its state at an earlier time (§6.11). The children of a Block are addressed through the Block identifier (e.g., `/article-42/head/title`).
+Blocks accept the same children as Objects and may only appear under an Object, another Block, a REL declaration (§6.15; a Block on a REL labels a region of the predicate's metadata), or a REF to one of these (§7.2 rule 16), or as the occupant of a VAL, where the VAL holds a copy of the section, such as its state at an earlier time (§6.11). The children of a Block are addressed through the Block identifier (e.g., `/article-42/head/title`).
 
 ```
 <OBJ Article42
@@ -1449,6 +1500,20 @@ Blocks accept the same children as Objects and may only appear under an Object, 
 ```
 
 A Block label says something about its children's purpose in the Object, but is not considered "data" in the sense a Record is. Pick a Record when the children together form a single conceptual value; pick a Block when they share context but do not form a composite. A Block in a VAL is still a Block: the VAL is the value, and what it holds is a section.
+
+**A Block is not the subject of what it holds.** Because a Block is not data, what its children state is about the nearest holder that is not a Block (§3.1.1). In
+
+```
+<OBJ &bob
+    <BLK contact
+        <@OBJ #ex:livesIn : @iowa>
+    >
+>
+```
+
+it is Bob who lives in Iowa, as it would be without the Block. The Block still holds the edge: a path steps through it (`@bob$/contact/…`), and `Name`s are unique among its own children. When the label is meant to change what the children say, as in a group of actions *not* taken, a Block is the wrong element; use a Record or a Set, which are subjects of their own (§6.13.3).
+
+**Decision: a Block is transparent to statements.** *Alternative considered:* the Block as the subject, as a Record is. *Rejected because:* a statement would then be about a label, and moving a line into a Block, which is meant only to organise, would change what the line says.
 
 ### 6.6 Annotation — `REM`
 
@@ -1511,6 +1576,8 @@ A Group is a **transport partition** — a named subset within a Package, used t
 
 A Qualifier is a **refinement of how its parent is read** — the meaning of the parent's value or, for a parent that carries no value (an Object, a Record, a REL, an `N`), the meaning of the parent itself. Conceptually, a Qualifier says "the parent, but read it with this additional context": a unit on a measurement, a confidence on an observation, a mode on a configuration value, the language of a piece of text, the formal language of a piece of code. Qualifiers are constitutive: they travel with the data, and removing a Qualifier changes what the data means.
 
+What a Qualifier refines is what its parent stands for (§3.1.1). On an @-edge that is the relationship. On a REF it is the target, and the Qualifier is a claim from outside: a unit on a REF to a weight says how the holder of the REF reads that weight, and the weight keeps the unit it has.
+
 Structurally, the `.` modifier marks an element as a Qualifier. Qualifiers may contain Annotations and Extensions only (per the §7.1 matrix), Sets of Extensions included (§6.13.5); an Extension on a Qualifier is an adjunct statement about the refinement itself.
 
 Qualifier is best understood by contrast with Extension (§6.10). Both attach to an element and both travel with it; they differ in whether the element depends on them. A **Qualifier** is part of what its parent means: remove it and the data means something else (21.5 without its unit is not the same measurement). An **Extension** is a statement made alongside its parent: a consumer that knows its vocabulary acts on it, one that does not ignores it, and removing it does not change what the parent is or means. A constraint on a Template, predicate semantics on a REL, provenance on an Object and display formatting on a Node element are all Extensions. The `.` sigil signals "this refines what its parent *means*"; the `_` sigil signals "this is said *about* its parent".
@@ -1547,18 +1614,18 @@ An Extension is an **adjunct statement** — a vocabulary-defined assertion atta
 
 Extensions range broadly. Schema-validation rules on Templates (numeric bounds, string patterns — §8.4) are one application. Predicate semantics on RELs (domain, range, inverse, cardinality — §6.15) are another. Provenance metadata, presentation hints, migration directives, ontology axioms, and any other vocabulary-defined assertion attachable to an element all share the same adjunct shape — offered alongside the element rather than constituting it. The Extension is uniformly opaque to GDX-core; the world around it (validator, renderer, migration tool, ontology reasoner) decides how much weight to give it.
 
-Even when a Template incorporates an Extension into a conformance claim — e.g., a `_INT xsd:minInclusive` that the validator enforces against instance values — the Extension itself remains adjunct in nature. Its bindingness is conferred by the validator or Template that chooses to honor its vocabulary, not by the Extension itself. An Extension always speaks about the element it is attached to: on a Template that element is a type, so a constraint reads as a rule for the type's instances; on an instance it is that instance. A vocabulary says where each of its Extensions applies; an Extension a vocabulary defines for Templates means nothing on an instance.
+Even when a Template incorporates an Extension into a conformance claim — e.g., a `_INT xsd:minInclusive` that the validator enforces against instance values — the Extension itself remains adjunct in nature. Its bindingness is conferred by the validator or Template that chooses to honor its vocabulary, not by the Extension itself. An Extension always speaks about the element it is attached to (on a REF, about its target, §6.16 R3): on a Template that element is a type, so a constraint reads as a rule for the type's instances; on an instance it is that instance. A vocabulary says where each of its Extensions applies; an Extension a vocabulary defines for Templates means nothing on an instance.
 
 Display formatting is an Extension. How a piece of semi-structured text is shown (emphasis, numbering, where a note is placed) is said about the text, not part of it: a reader that ignores it still has all the information. So a formatted run is `<NSTR text : "typed" <_BOOL em : true>>`, and a consumer that does not present the data drops `_` children without needing the vocabulary that defines them. What changes how the text is understood (its language, the formal language of code) is a Qualifier (§6.9).
 
 Structurally, the `_` modifier marks an element as an Extension. Extensions MAY appear as children of any element that admits children (the composition matrix §7.1 lists Extension as an admitted child role on all data-bearing and declaration-bearing parents). The Extension carries a vocabulary-defined identifier in its `Name`-position field (the assertion's name) and a typed Resource (the assertion's value, of value-kind matching the Extension's prefix family).
 
-**Extensions carry primitive value-kinds only.** The closed Extension prefix vocabulary admits string, int, float, bool, and bytes (the table below). To express an adjunct statement whose value is another element (a *target*), the construct depends on whether the assertion is a graph statement or a slot binding:
+**Extensions carry primitive value-kinds only.** The closed Extension prefix vocabulary admits string, int, float, bool, and bytes (the table below). To express an adjunct statement whose value is another element (a *target*), use an @-edge or a REF:
 
-- For **graph statements between graph-entities** (Objects, RELs, HEADs) — e.g., "this predicate has `gdx:Person` as domain," "this REL is the inverse of `gdx:knownBy`" — use an @-edge (`@OBJ`, `@REL` or `@HEAD`, §6.4) with an associative `#predicate`: `<@OBJ #gdx:domain : @gdx:Person>`, `<@REL #gdx:inverse : @gdx:knownBy>`.
-- For **handle slots pointing at non-graph-entities** (Templates, Records, value-Properties, Qualifiers, etc.) — e.g., "this slot holds a handle to the schema that types the range" — use a REF (`%KIND`, §6.16) with optional compositional `#predicate`: `<%DEFOBJ #gdx:rangeSchema : @PersonTemplate>`, `<%REC defaultMailing : @global-defaults$/mailing>`.
+- For **graph statements between graph-entities** (Objects, RELs, HEADs) — e.g., "this predicate has `gdx:Person` as domain," "this REL is the inverse of `gdx:knownBy`" — use an @-edge (`@OBJ`, `@REL` or `@HEAD`, §6.4) with a `#predicate`: `<@OBJ #gdx:domain : @gdx:Person>`, `<@REL #gdx:inverse : @gdx:knownBy>`.
+- For **handle slots pointing at non-graph-entities** (Templates, Records, value-Properties, Qualifiers, etc.) — e.g., "this slot holds a handle to the schema that types the range" — use a REF (`%KIND`, §6.16): `<%DEFOBJ #gdx:rangeSchema : @PersonTemplate>`, `<%REC defaultMailing : @global-defaults$/mailing>`.
 
-Extensions, @-edges, and REFs together cover the adjunct-statement surface: Extensions for primitive-valued assertions, @-edges for graph-statement assertions, REFs for handle-valued assertions. All three attach to elements as vocabulary-keyed children; the choice follows the value-kind and genus (slot-filling vs relationship-asserting) of the assertion.
+Extensions, @-edges, and REFs together cover the adjunct-statement surface: Extensions for primitive-valued assertions, @-edges for graph-statement assertions, REFs for handle-valued assertions. All three attach to elements as vocabulary-keyed children. §6.16 has a guide to choosing between the last two.
 
 See §6.9 for the contrast with Qualifier — both attach to elements, but Qualifier is *constitutive* (refining what the parent's value means; removing changes meaning), while Extension is *adjunct* (an assertion alongside; removing does not change what the parent is or means). See §6.6 for the contrast with Annotation (REM) — Annotation is free-text without a vocabulary identifier; Extension is vocabulary-keyed and typed.
 
@@ -1834,7 +1901,7 @@ Structurally, the Node family is the bare `N`, which carries no value, and the `
 - an **@-edge** makes the parent the subject of a graph statement (E7, §6.4): a term in a text that refers to an entity, a passage attributed to a person;
 - an **Annotation** is a comment.
 
-Composition is decided by each element's own row and never by its ancestors, so structured content may sit below a Node element through an @-edge's attributes, and Node elements may sit below that again.
+Composition is decided by each element's own row and never by its ancestors, so structured content may sit below a Node element through an @-edge's attributes or a REF's children, and Node elements may sit below that again.
 
 **Names.** Every Node element MUST carry a `Name` (§3.2): it is the element's kind. The Node-element children of a Node element MAY share a `Name`; a Qualifier, Set of Qualifiers, REF or @-edge child that carries a `Name` MUST NOT share it with any sibling. Extensions, Sets of Extensions and Annotations are not compared (§4.4.4). Under a structured parent a Node element names one field like any other, so its `Name` is unique there (§4.4.4). Because kinds repeat, Node elements are reached by Id or by `name[n]` in a path (`GDX-Path.md`), and there are no Node Sets: repetition needs no Set.
 
@@ -1973,9 +2040,9 @@ The members say what the `notTaken` collection holds. They do not say that `ex:r
 
 The choice of form is therefore a choice of subject. **When the parent is the subject, write sibling @-edges**; siblings need no names and may share a predicate (`<@OBJ #knows : @bob> <@OBJ #knows : @carol>`). **When the collection is the subject, write a Set.** The two are different statements, not two spellings of one, and a consumer MUST NOT rewrite one as the other. A consumer that enumerates the graph statements of a document reads the members of edge Sets as it reads any other interior edge, and passes over the content of VALs (§6.4 E7).
 
-**The Set's `#predicate` is the Set's own.** It aligns the Set within its parent, as on any element that is not an @-edge, and is not a predicate of the members. A member with no `#predicate` is a relationship undefined as to nature (§6.4.2), whatever the Set carries. An @-edge Set is itself not an @-edge: it has no target and states nothing by itself, so an empty one makes no statement.
+**The Set's `#predicate` is the Set's own.** It relates the Set's parent to the collection (§3.1.1), and is not a predicate of the members. A member with no `#predicate` is a relationship undefined as to nature (§6.4.2), whatever the Set carries. An @-edge Set is itself not an @-edge: it has no target, and an empty one records no relationship.
 
-**A Set of REFs is a list of handles.** A REF asserts nothing about its parent (§6.16 R2), so no question of subject arises:
+**A Set of REFs is one field with several targets.** Its `Name` and `#predicate` are the Set's, as for any Set. A member needs neither:
 
 ```
 <OBJ &acme:defaults
@@ -2041,7 +2108,7 @@ A Set of Qualifiers (`.STR*`, `.INT*`, …) refines how its parent is read, as a
 >
 ```
 
-**Placement.** A Set of Qualifiers stands wherever a Qualifier may, and a Set of Extensions wherever an Extension may: the Qualifier and Extension columns of §7.1 decide, not the Set column. So a `.STR*` may stand under a `STR` or a REF, which hold no other Set, and may not stand under a Package or a Group, which hold other Sets but no Qualifier. Where this specification says that an element admits Qualifiers or Extensions, it admits Sets of them; where it says that an element admits no Set, these two are not meant. Only the prefix of the Set itself counts: `%.STR*` is a Set of REFs (§6.13.3).
+**Placement.** A Set of Qualifiers stands wherever a Qualifier may, and a Set of Extensions wherever an Extension may: the Qualifier and Extension columns of §7.1 decide, not the Set column. So a `.STR*` may stand under a `STR`, which holds no other Set, and may not stand under a Package or a Group, which hold other Sets but no Qualifier. Where this specification says that an element admits Qualifiers or Extensions, it admits Sets of them; where it says that an element admits no Set, these two are not meant. Only the prefix of the Set itself counts: `%.STR*` is a Set of REFs (§6.13.3).
 
 **Members.** The children of such a Set follow the Set row, as any Set's do. A child whose prefix is the Set's member prefix is always a member, never a Qualifier or an Extension of the Set itself: every `.STR` in a `.STR*` is a member, and so is every `_STR` in a `_STR*`. Any other Qualifier or Extension child describes the Set, a Set of them included. An `_INT` in a `_STR*` is said about the Set, and so is a `_STR*` in a `_STR*`, which is how a string Extension is said about a Set of string Extensions. It is not a list of lists.
 
@@ -2170,7 +2237,7 @@ A Qualifier on a REL refines the predicate itself, wherever it is used. What ref
 
 The interplay among the three vocabulary-related constructs is:
 
-- The `#predicate` field on any element names a predicate by identifier (§6.15). The token is lightweight — it asserts "this element represents this predicate" without requiring the predicate to be declared anywhere. An undeclared `#predicate` is well-formed and simply does not resolve (there is no REL to resolve to); this is the well-formed-but-undefined posture GDX takes throughout.
+- The `#predicate` field on any element names a predicate by identifier (§6.15). The token is lightweight — it states `P(parent, value)` (§3.1.1) without requiring the predicate to be declared anywhere. An undeclared `#predicate` is well-formed and simply does not resolve (there is no REL to resolve to); this is the well-formed-but-undefined posture GDX takes throughout.
 - A `REL` element declares the predicate with its metadata, making the predicate's semantics part of the data model. The REL's `Id` is the predicate identity.
 - An `@REL` @-edge from one REL declaration to another expresses a first-class predicate-to-predicate axiom (inverse, subPropertyOf, etc.).
 
@@ -2223,11 +2290,11 @@ A REL declaration MAY appear at the document root (alongside or instead of prima
 
 ### 6.16 The %-Reference Family — `%KIND`
 
-A %-Reference is GDX's **value-resolution construct**: a slot whose effective content is the resolved target — "my content comes from there." Structurally, it is a **slot-filler whose Resource is a typed handle to an independently-existing element**: the slot carries the address; the target lives elsewhere; dereferencing yields the target. A Reference asserts no relationship about its parent (that is Edge's job, §6.4), does not contain its target (that is VAL's job, §6.11), and is inert toward the target while elaborated toward its own slot, exactly as any Property is.
+A %-Reference is GDX's **value-resolution construct**: a field whose value is another element. Read `<%OBJ customer : @bob>` as "the customer is Bob". It is a Property whose value lives elsewhere: the REF carries the target's address, and dereferencing it yields the target. A REF records no relationship that could be described in its own right (that is Edge's job, §6.4), does not contain its target (that is VAL's job, §6.11), and never changes it.
 
 REF is *defined* by value-resolution, not by what it may target. Resolving to a non-identifiable interior field (a Record's street, a Qualifier's unit) is its most common use, but resolving to a whole identifiable element used as a value is equally a REF. The capability boundary between the two link constructs falls exactly on their conceptual boundary: REF-into-a-field is coherent — value-resolution naturally reaches interior resources — while EDGE-into-a-field is incoherent — a labeled relationship connects whole elements; one does not draw a graph edge to half of an object. That what each construct *can address* coincides with what each construct *means* is the structural evidence that REF and @-Edge are genuinely different constructs, not variants of one mechanism.
 
-Choosing between REF and @-Edge in borderline cases is authoring guidance, not spec ambiguity: value-sourcing ("this slot's value is that element, or that field") takes a REF; a labeled relationship ("these two stand in this relation") takes an @-edge. The non-normative guidance lives in the GDX Primer and the Cookbook.
+Both constructs can point at the same Object, and both can say the same thing about it. *Choosing Between a REF and an @-Edge*, below, says how to decide; the Cookbook (Pattern 38) works through more examples.
 
 #### Family Generation: `%` Wraps Any Role-Prefix
 
@@ -2256,7 +2323,7 @@ The transport-wrapper forms (`%PKG`, `%GRP`) follow from the generation rule lik
 Five compositions are malformed:
 
 - **`%%KIND`** — no REF-to-REF. A REF is not a reference target (axiom R6); to point at what a REF points at, write the address of the target directly.
-- **`@%KIND`** — no @-edge-to-REF. @-edges target only independent graph-entities (§6.4 axiom E5); REFs are slot-contents.
+- **`@%KIND`** — no @-edge-to-REF. @-edges target only independent graph-entities (§6.4 axiom E5); a REF is a field of its parent.
 - **`@@KIND`** — no @-edge-to-@-edge directly. To reify a specific @-edge, use a `%@OBJ`, `%@REL` or `%@HEAD` REF with the edge's key.
 - **`%REM`** — no REF to an Annotation. An Annotation carries no semantic weight and data interpretation does not depend on it (§6.6), so it is not a value a slot can take its content from.
 - **Nested brackets** (`%[%[STR*]*]`) — brackets hold a Set prefix that has no brackets of its own. The limit keeps the prefix vocabulary finite.
@@ -2269,42 +2336,92 @@ The prefix is a *role-to-dereference* (`%OBJ` → resolves to an Object element)
 
 **R1a — The role-assertion is a resolution constraint, particularly pronounced for path and id resolution.** Because path and id targets may be locatable only at resolution time, the role-check piggybacks on the dereference step rather than being verifiable at parse time. The same constraint applies in principle to the root form but can often be verified earlier (when the root is in the same document). The constraint is structural — it stands whether enforcement happens at parse time or resolution time.
 
-**R2 — A REF fills a slot; it asserts nothing about its parent.** The REF's only assertion is "this slot holds a handle to that element." No relationship (vs. @-Edge), no containment (vs. VAL). Removing a REF removes a slot's content — not a relationship, not a contained thing, and never the target (which exists independently and is unaffected by the REF).
+**R2 — A REF fills a field with its target.** `<%OBJ customer : @bob>` on an order states that the order has a field `customer` and that its value is Bob. The field is named by the REF's `Name`, its `#predicate` or both, and one of them is required (§7.3). A REF records no relationship (vs. @-Edge) and contains nothing (vs. VAL). Removing it empties the field, and never affects the target.
 
-**R3 — A REF is Property-shaped.** It carries Property elaboration and nothing more. It MAY carry:
-- a `#predicate` field (compositional alignment — see R4),
-- Qualifiers (refining the slot's binding, exactly as on any Property),
-- Extensions (adjunct vocabulary-keyed assertions about the slot or its binding — e.g., provenance about how the handle was selected, audit info about the binding),
-- an `Name` (the slot name within its parent's scope),
-- Annotations.
+**R3 — A REF admits what its target's role admits, and its children are outside claims about the target.** A `%KIND` composes by the row of KIND, as a Template composes by the row of its base role (§7.2 rules 9 and 16). A `%OBJ` may hold Properties, Records, @-edges and further REFs; a `%STR` only what a `STR` may.
 
-It MUST NOT carry structural children (Properties, @-edges, Sets other than Sets of Qualifiers or of Extensions, Records, Objects, Blocks, VAL, REL, Template). Structural children would make the REF a substance rather than a handle, collapsing the genus distinction with VAL and Edge.
+The children belong to the REF. What they state is about the target, claimed by the root that holds the REF (the context, §6.4 E7):
 
-**R4 — A REF MAY carry a `#predicate`; on a REF the `#predicate` is always *compositional alignment*.** The `#predicate` aligns the slot to a vocabulary predicate (§6.15); it does NOT assert a relationship the parent has. An associative predicate (a relationship a parent has) is the exclusive province of @-Edge. The same `#predicate` token aligns-a-slot on `%` and asserts-a-relationship on `@`; this role-parameterization of `#predicate` (§6.4, §6.15) is what keeps the two sigils from collapsing into synonyms.
+```
+<OBJ &s-1 --ex:statement
+    <%OBJ #ex:subject sub : @bob
+        <@OBJ #ex:livesIn : @iowa>
+        <STR #ex:name name : "not bob">
+    >
+>
+```
 
-The structural test (proof by collapse): if `<%OBJ #X x : @T>` and `<@OBJ #X : @T>` could both assert "parent X T," the sigils would be interchangeable spellings and the partition would dissolve. They do not assert the same thing, by R4 — the `%` form is "slot named `x` holds a handle to `T`, slot semantically aligned with `#X`"; the `@` form is "parent stands in relation `#X` to `T`."
+`s-1` claims that Bob lives in Iowa and that his name is "not bob". Each line says of Bob what it would say on Bob's own Object. Bob's Object may agree, disagree or say nothing, and it is not changed. Four rules follow:
+
+- *The target is never consulted.* Whether the document is well-formed does not depend on what the target holds. A child MAY repeat a `Name` that the target uses; it then reads as a different value proposed for that field.
+- *Names, order and Ids are the REF's side.* A child's `Name` is unique among the REF's children (§4.4.4), its `Id` is scoped to the root that holds the REF (§4.4.5), and a path into the target does not find it.
+- *Templates apply on the REF's side.* A Template may declare the REF as a slot and declare slots inside it (§8.2.1). The target's own Template does not see the children, and they fill no slot of it.
+- *A consumer MUST NOT report an outside claim as part of the target.* It reports the claim with its context, or leaves it out.
+
+If the target is a Block, the children are about what the Block's own children are about (§6.5). A REF with no target makes no claim. In the content of a VAL the REF and its children are recorded, not stated (§6.11 axiom 7).
+
+*Nothing under a REF describes the link.* A `since` on a REF to Iowa says something about Iowa. As soon as there is something to say about how the parent and the target are connected, use an @-edge, or a Record that holds the REF beside the other facts.
+
+**Decision: a REF's children are claims about its target.** *Alternatives considered:* (a) no structural children, and Qualifiers and Extensions that describe the slot's binding, as before v0.41.0. *Rejected because:* the children of a REF then had a different subject from the REF's value, and a claim about an existing element had no direct form. (b) Children as shadow fields that add to or override the target's. *Rejected because:* a reader would need a rule for which value wins, and a writer would have to look at the target before adding a field. (c) Only children with a `#predicate` and no `Name`. *Rejected because:* a `Name` would be invalid under one family of elements only, and a Template could not find the child by it.
+
+**R4 — A `#predicate` on a REF states `P(parent, target)`, as on every element.** `<%DEFOBJ #gdx:supersedes : @CustomerV1>` on `CustomerV2` says that V2 supersedes V1 (§3.1.1).
+
+This does not make the sigils synonyms. `<%OBJ #X x : @T>` and `<@OBJ #X : @T>` both state `X(parent, T)`. The edge also states that there is a relationship, which can carry an Id, a start date or a source. The REF also states that the parent has a field and that the target is its value. Neither follows from the other: take the `#predicate` away and that difference is what remains.
 
 **R5 — A REF may target any addressable element, by any form of target literal.** An element in the content of a VAL is addressable only from within that content (§6.11 axiom 7). Root elements by their Id (`@root`), id-bearing elements of the current document (including @-edges via E6 identity) by Id (`&id`), elements without an Id by path (`$path`), and elements inside another root by the composed forms (`@root&id`, `@root$path`). The full addressable space — including the interior and reification reach that the @-Edge family (root targets by `@root` only, §6.4 resolution rule) cannot provide — is Reference territory.
 
 The `Base` of a composed form is always a root element (an Object, REL, HEAD, Template, or transport wrapper — see §4.2.6), found by its Id. The "any addressable element" of R5 refers to the *target*, not the `Base`; reaching an interior target is accomplished by a root plus an Id or a path.
 
-**R6 — A REF has no identity of its own beyond the slot it fills.** A handle is not a substance; the only name a REF bears is its slot name (a Property's `Name`), which is the parent's concern. A REF is **never itself a reference target** — to point at what a REF points at, point at the target directly; do not chain through the intermediate REF. A Set of REFs is not a REF: it is an element with its own `Name` and `Id`, and `%[%KIND*]` addresses it (§6.13.3).
+**R6 — A REF has no identity of its own beyond the field it fills.** Its `Name` and `#predicate` say which field that is, which is the parent's concern. A REF is **never itself a reference target** — to point at what a REF points at, point at the target directly; do not chain through the intermediate REF. A Set of REFs is not a REF: it is an element with its own `Name` and `Id`, and `%[%KIND*]` addresses it (§6.13.3).
 
-To attach adjunct metadata about a specific binding (provenance, audit, confidence in the resolution), use Extensions *on* the REF (per R3). The asymmetry with @-Edge is intentional: @-edges have identity (E6) and ARE addressable substances; REFs are slot-contents and are NOT. Reification — making a statement *about* a relationship — is the @-Edge's identity-bearing job, accessed from outside via a `%@OBJ`, `%@REL` or `%@HEAD` REF.
+To say something about the link between the parent and the target (who recorded it, when, how surely), use an @-edge, whose children describe the link and which can be identified (E6). To say something about an existing edge from outside, use a `%@OBJ`, `%@REL` or `%@HEAD` REF: its target is the relationship, so its children are claims about the relationship (R3).
 
 #### Element Shape and Composition
 
-A REF element is admitted wherever the §7.1 matrix shows REF as a child: under Object, Record, Block, @-Edge (as an attribute child), Set (as a member, when the Set's element type is a `%KIND*` form), REL, Templates (via their base role's row), VAL (as the occupant), and the transport wrappers Package and Group (as metadata handles). It admits Qualifiers, Extensions, and Annotations as children; it admits no structural children. Its Resource is a target literal per §4.2.6.
+A REF element is admitted wherever the §7.1 matrix shows REF as a child: under Object, Record, another REF (where the wrapped role admits it), Block, @-Edge (as an attribute child), Set (as a member, when the Set's element type is a `%KIND*` form), REL, Templates (via their base role's row), VAL (as the occupant), and the transport wrappers Package and Group (as metadata handles). Its own children follow the row of the role it wraps (R3, §7.2 rule 16). Its Resource is a target literal per §4.2.6.
 
-#### Earning Its Keep
+#### Choosing Between a REF and an @-Edge
 
-REF earns its keep on three jobs no other role can do:
+*This section is guidance and adds no rules.*
 
-- **Configuration and wiring** — typed slot-content pointing at independently-existing entities: `<%OBJ database : @primary-db>`, `<%OBJ fallback : @secondary-db>`.
-- **Reification** — pointing at an @-edge by its identity to make a statement about the relationship: `<%@OBJ source : @alice&knows-bob-2024>`.
-- **Interior and cross-document addressing** — pointing at Records, Blocks, Qualifiers, Extensions, value-Properties, or any other interior element by path or Id: `<%REC home : @com.acme$/locations/[1]>`, `<%.STR unit : @units$/celsius>`.
+Both forms point at something that lives elsewhere. The difference is what you are telling the reader:
 
-All three are one shape: a typed handle held in a slot.
+- A **REF** says *what a field contains*. "The order's customer **is** Bob."
+- An **@-edge** says *how two things are connected*. "Alice **knows** Bob."
+
+Go through these questions in order and stop at the first yes:
+
+| Ask | If yes |
+|-----|--------|
+| 1. Is the target something other than a whole Object, REL or HEAD, such as an address inside a customer, one string or a Template? | **REF.** An edge cannot reach it. |
+| 2. Is there anything to say about the connection itself: since when, how many, in what role, according to whom? | **Edge.** Its children describe the connection. A REF's children describe the target. |
+| 3. Would you want to follow the connection, count it, or refer to it from elsewhere? | **Edge.** It is part of the graph and can have an Id. |
+| 4. Would the parent be incomplete without it, as a form is with a blank box? | **REF.** It is one of the parent's own fields. |
+| 5. Still unsure? | **Edge.** It leaves room to say more later. |
+
+Some common cases:
+
+| You want to say | Write |
+|-----------------|-------|
+| Alice knows Bob | `<@OBJ #ex:knows : @bob>` |
+| Alice has worked for Acme since 2019 | `<@OBJ #ex:worksFor : @acme <INT since : 2019>>` |
+| This order's customer is Bob | `<%OBJ customer : @bob>` |
+| This server uses that database | `<%OBJ database : @primary-db>` |
+| Ship to the address Bob calls home | `<%REC shipTo : @bob&home>` |
+| Three of that product were ordered | `<@OBJ #ex:orders : @product-7 <INT quantity : 3>>` |
+| Someone claims that Bob lives in Iowa | `<%OBJ #ex:subject sub : @bob <@OBJ #ex:livesIn : @iowa>>` |
+
+**The mistake to watch for** is putting a fact about the connection on a REF:
+
+```
+<%OBJ item : @product-7 <INT quantity : 3>>              ← says the product's quantity is 3
+<@OBJ #ex:orders : @product-7 <INT quantity : 3>>        ← says 3 were ordered
+<REC line <%OBJ item : @product-7> <INT quantity : 3>>   ← also right: the line has an item and a quantity
+```
+
+To check a child, read it aloud about what it describes. Under a REF: "*the product* has a quantity of 3." Under an edge: "*this ordering of the product* has a quantity of 3."
+
+When nothing is ever said about the connection, both forms state the same fact, and what differs is how software treats it. A reader of the parent expects a REF's target to be shown or fetched as part of the parent, and an edge's target to be a link. A query that walks the graph follows edges. A named field holds one target, so a second one needs a Set of REFs (§6.13.3), while a second edge is just another edge.
 
 #### Examples
 
@@ -2341,18 +2458,28 @@ Reification (REF to an @-edge):
 >
 ```
 
-The audit-record references the specific @-edge by its Id; the edge itself remains owned by `alice` per E2′. The REF asserts only "this slot holds a handle to that @OBJ-edge" — no relationship, no containment, no claim over the edge.
-
-Adjunct metadata about a binding (R6 workaround):
+The audit-record references the specific @-edge by its Id; the edge itself remains owned by `alice` per E2′. The audit-record's own fields, `confidence` and `auditedBy`, are about the audit-record. A claim about the relationship is a child of the REF:
 
 ```
-<%OBJ employer : @com.acme
+<OBJ &correction-3
+    <%@OBJ about : @alice&knows-bob-2024
+        <INT since : 2021>
+    >
+>
+```
+
+`correction-3` claims that Alice has known Bob since 2021. The edge itself is not changed.
+
+Facts about a link are children of an @-edge, not of a REF:
+
+```
+<@OBJ #ex:employer employer : @com.acme
     <_STR audit:bindBy : "import-2024">
     <_STR audit:source : "hr-system">
 >
 ```
 
-The Extensions describe how this *binding* was made (who selected the handle, when), not the target. The REF itself remains a slot-content; the Extensions ride alongside as adjunct statements about the binding-decision.
+The Extensions say how this link was recorded. On `<%OBJ employer : @com.acme …>` they would say it of `com.acme`.
 
 REF to a Set:
 
@@ -2360,7 +2487,7 @@ REF to a Set:
 <%[STR*] allowedTags : @global-defaults&tag-set>
 ```
 
-A `%[KIND*]` REF is a single REF whose target is a `KIND*` Set element: `%[STR*]` resolves to a `<STR* …>` Set. It carries a Resource (the Set's address) and no members. A `%KIND*` element is the other construct, a Set of REFs: it carries members and no Resource (§6.13.3).
+A `%[KIND*]` REF is a single REF whose target is a `KIND*` Set element: `%[STR*]` resolves to a `<STR* …>` Set. It carries a Resource, the Set's address. Members written under it are claims about what that Set holds (R3), and add nothing to it. A `%KIND*` element is the other construct, a Set of REFs: it carries members and no Resource (§6.13.3).
 
 #### Resolution
 
@@ -2375,7 +2502,7 @@ A REF's Resource MUST resolve to exactly one element of the matching role, whate
 
 #### Summary
 
-A %-reference is GDX's value-resolution construct: structurally, a slot-filler whose Resource is a typed handle — the slot stores the resolved address of an independently-existing target whose role the prefix asserts, and dereferencing yields that target as the slot's effective content. The prefix declares the target's role; the Resource gives its address by Id or by path; resolution dereferences and verifies the role. A REF asserts no relationship about its parent (its `#predicate`, if present, aligns the slot — it never associates), does not contain its target (vs. VAL), and is inert toward the target while elaborated toward its own slot, exactly as any Property is.
+A %-reference is a field whose value is another element. The prefix declares the target's role; the Resource gives its address by Id or by path; resolution dereferences the address and verifies the role. A `#predicate` states `P(parent, target)`, as on every element. The children are claims about the target, made by the root that holds the REF. A REF does not contain its target (vs. VAL), does not change it, and records no relationship to describe (vs. @-Edge).
 
 ### 6.17 HEAD — `HEAD` (persistent aggregate head)
 
@@ -2436,7 +2563,7 @@ Modifier-bearing and operator-bearing prefixes are matched to a row and a column
 
 - **Refinement modifiers** (`.`, `_`) produce the Qualifier and Extension roles, whatever the value-kind. Each has its own row and column. The Node family (`N`, `NSTR`, …) is the Node role and follows the Node row, whatever its value-kind (§6.12). The **`DEF` declaration construct** is transparent for an element's *children* — a Template's contents are validated by its base role's row (`DEFOBJ` composes as Object, `DEFREC` as Record, `DEFREL` as REL, `DEFHEAD` as HEAD, `DEFSTR`/`DEFINT`/… as Property) — but NOT for its *placement*: `DEF…` elements are declarations, admitted as children only where the Template column shows ✓ (Package and Group payload, and a VAL's content) and at the document root (rule 9(c)). VAL is a role rather than a modifier (§6.11), governed by its own row in §7.1.
 
-- **The `*` suffix** (Set), **the `@` sigil**, and **the `%` sigil** produce roles whose composition rules are distinct from their bases. A Set's children follow the Set row, whatever its members (`STR*`, `@OBJ*`, `%OBJ*`, `.STR*`). Its placement follows the Set column, except that a Set of Qualifiers (`.STR*`) follows the Qualifier column and a Set of Extensions (`_STR*`) the Extension column (§6.13.5); `@OBJ`, `@REL` and `@HEAD` follow the @-Edge row (§6.4); all `%KIND` and `%[KIND*]` forms follow the REF row (§6.16).
+- **The `*` suffix** (Set), **the `@` sigil**, and **the `%` sigil** produce roles whose composition rules are distinct from their bases. A Set's children follow the Set row, whatever its members (`STR*`, `@OBJ*`, `%OBJ*`, `.STR*`). Its placement follows the Set column, except that a Set of Qualifiers (`.STR*`) follows the Qualifier column and a Set of Extensions (`_STR*`) the Extension column (§6.13.5); `@OBJ`, `@REL` and `@HEAD` follow the @-Edge row (§6.4); a `%KIND` or `%[KIND*]` follows the REF column for its placement and the row of the role it wraps for its children (rule 16, §6.16).
 
 ### 7.1 Allowed Children Matrix
 
@@ -2449,7 +2576,6 @@ Modifier-bearing and operator-bearing prefixes are matched to a row and a column
 | **Set**             |   | ✓ |   | ✓ |   |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |
 | **Node**            |   |   |   |   |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |   |
 | **@-Edge**          |   | ✓ |   | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |   |   |   |   |   |
-| **REF**             |   |   |   |   |   |   |   |   | ✓ | ✓ | ✓ |   |   |   |   |   |   |
 | **Qualifier**       |   |   |   |   |   |   |   |   |   | ✓ | ✓ |   |   |   |   |   |   |
 | **Extension**       |   |   |   |   |   |   |   |   |   | ✓ | ✓ |   |   |   |   |   |   |
 | **Annotation**      |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |   |
@@ -2460,21 +2586,21 @@ Modifier-bearing and operator-bearing prefixes are matched to a row and a column
 | **Group**           | ✓ | ✓ |   | ✓ | ✓ |   |   | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |
 | **Document root**   | ✓ |   |   |   |   |   |   |   |   |   |   |   | ✓ | ✓ | ✓ |   | ✓ |
 
-There is no Template *row*: per rule 9, a `DEF…` element's children are validated by its base role's row (`DEFOBJ` admits what Object admits, `DEFREC` what Record admits, `DEFREL` what REL admits, `DEFHEAD` what HEAD admits, Property Templates what Property admits). The Template *column* governs where `DEF…` elements may be placed — Package and Group payload, a VAL's content, and the document root (rule 9(c)).
+There is no REF *row*: a `%KIND` admits what KIND admits, less the root-level elements, by rule 16. There is no Template *row* either: per rule 9, a `DEF…` element's children are validated by its base role's row (`DEFOBJ` admits what Object admits, `DEFREC` what Record admits, `DEFREL` what REL admits, `DEFHEAD` what HEAD admits, Property Templates what Property admits). The Template *column* governs where `DEF…` elements may be placed — Package and Group payload, a VAL's content, and the document root (rule 9(c)).
 
 **Extension admittance is broad.** Extensions are adjunct statements (§6.10) — vocabulary-defined assertions attached to an element that consumers may interpret and act on. Because Extensions don't constitute the element they attach to, they may appear under almost any parent role: data-bearing elements (Object, Record, Property, etc.) for provenance, presentation hints, and other instance-level adjuncts; vocabulary and schema elements (REL, Template) for predicate semantics and schema constraints; transport-layer wrappers (Package, Group) for transport metadata such as signing or routing directives. The Extension column in the matrix shows ✓ for all parent roles that admit children; the one exception is Annotation (leaf-only). On a Node element, Extensions carry display formatting among other adjuncts (§6.10).
 
-The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Block or VAL, and no Set but those of Qualifiers and of Extensions (§6.13.5): structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges, REFs and VALs, which by the same rule stand only in a Set of that prefix (§6.13.3, §6.13.4).
+The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Block or VAL, and no Set but those of Qualifiers and of Extensions (§6.13.5): structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row, or a REF's children, by rule 16. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges, REFs and VALs, which by the same rule stand only in a Set of that prefix (§6.13.3, §6.13.4).
 
 Template (`DEF…`) prefixes compose by their base role's row (rule 9): a `DEFOBJ` admits what an Object admits (including Blocks), a `DEFREC` what a Record admits, a `DEFREL` what a REL admits, a `DEFHEAD` what a HEAD admits, and the Property Templates what a Property admits. In every case this includes Extensions (carrying constraints that the validator enforces against instances — §8.4), REFs (for cross-references to Templates, configuration handles, interior pointers), and — on structure-base Templates — @-edges (declaring edge slots on instances). The Template column fixes their placement: Package and Group payload, a VAL's content, and the document root (rule 9(c)).
 
 The @-Edge row covers `@OBJ`, `@REL` and `@HEAD` (§6.4). Per axiom E3, attribute children describe the edge-as-substance. @-edges admit Records, Properties, Sets, Nodes, other @-edges (recursive: an edge's attribute may itself be an edge), REFs (handles in the attribute structure), VAL, and the adjunct triplet (Qualifier/Extension/Annotation).
 
-The REF row covers every `%KIND` form (§6.16) — the closed family generated by `%` wrapping any layer-1 role-prefix. REFs are slot-fillers (Property-shaped): they admit Qualifiers (refining the slot binding), Extensions (adjunct metadata about the binding), and Annotations. They MUST NOT carry structural children (Properties, @-edges, Sets other than Sets of Qualifiers or of Extensions, Records, Objects, Blocks, VAL, REL, Template) — that would make a REF a substance rather than a handle.
+A REF (every `%KIND` and `%[KIND*]`, §6.16) has no row of its own. A `%OBJ` admits what the Object row admits, a `%STR` what the Property row admits, a `%@OBJ` what the @-Edge row admits, a `%[STR*]` what the Set row admits for a `STR*`. The children are claims about the target and do not become part of it (R3). Rule 16 says which elements no REF admits.
 
 The REL row admits the full data-carrier set (Properties, Records, Sets, Blocks, VAL) along with @-edges, REFs, Qualifiers, Extensions, and Annotations. It admits Qualifiers as the Object and Record rows do. The widening reflects the principle that a REL is defined by its *purpose* (naming a first-class predicate) rather than by a canonical structure; data carriers on a REL stand exactly as they stand on any Object, with meaning conferred by interpreting consumers (§6.15). The structurally-justified exclusions are Object (vocabulary entities don't contain data-instance Objects), Node (RELs are structured), REL (vocabulary entities don't nest), and the Template (`DEF…`) forms (vocabulary entities don't nest — explicit carve-out from rule 9 below). The matrix admits every @-edge structurally; the vocabulary convention for predicate-axiom metadata is to target concept-Objects and other RELs (§6.15).
 
-The VAL row admits exactly one occupant, of any role but VAL, the refining roles and the transport ones (§6.11 axioms 2 and 3): Object, HEAD, Record, Block, Property, Set, Node, @-Edge, REF, Template and REL. The Qualifiers, Extensions and Annotations it admits, and Sets of the first two, describe the slot and are not the occupant; a VAL that holds only these is malformed. A VAL directly in a VAL, a Package and a Group are not admitted. VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), REFs (leaf-like, no structural children), or transport-layer wrappers (which contain Objects directly as payload). A VAL containing a REF as its occupant is structurally valid but degenerate — `<VAL slot <%OBJ : @t>>` is data-model-equivalent to `<%OBJ slot : @t>`; prefer the direct form.
+The VAL row admits exactly one occupant, of any role but VAL, the refining roles and the transport ones (§6.11 axioms 2 and 3): Object, HEAD, Record, Block, Property, Set, Node, @-Edge, REF, Template and REL. The Qualifiers, Extensions and Annotations it admits, and Sets of the first two, describe the slot and are not the occupant; a VAL that holds only these is malformed. A VAL directly in a VAL, a Package and a Group are not admitted. VAL is admitted by data-container parents (Object, Record, Block, @-Edge, REL), by a `VAL*` as its members (§6.13.4), and by Templates as a slot type; it is NOT admitted by Properties (which are scalar leaves), any other Set (whose members match its prefix), or transport-layer wrappers (which contain Objects directly as payload). A REF admits a VAL where the role it wraps does (rule 16). A VAL whose occupant is a REF with no `#predicate` and no children adds nothing: prefer `<%OBJ slot : @t>` to `<VAL slot <%OBJ : @t>>`. (With either, the VAL records what a REF would state, §6.11 axiom 7.)
 
 The Package row admits Templates (any `DEF…` prefix) and REL declarations as payload along with Objects and HEADs, any number of each. For clarity: a Package may directly contain Object instances (`OBJ`/`O`), HEADs (`HEAD`), Template definitions (`DEF…`), REL declarations (`REL`), Properties (metadata), Records (metadata), Sets (metadata; not Sets of Qualifiers, §6.13.5), REFs (metadata handles — e.g., a manifest entry pointing at a payload item or at another Group), Extensions, Annotations, and Groups for transport-internal organization. A Group admits the same children as a Package except for Package itself.
 
@@ -2492,11 +2618,11 @@ The following rules are consequences of the matrix and are repeated here for cla
 
 2a. **HEAD composition.** A HEAD (§6.17) contains at most one Body — an Object or a REL declaration — plus zero or more metadata slots (Properties, Records) and adjuncts (Extensions, Annotations). A HEAD MUST NOT contain a nested HEAD, a Package, or a Group, and MUST NOT appear as an ordinary interior child of a data element (only at the document root, as Package/Group payload, or as a VAL occupant). The Body is identified structurally, as the sole entity-role child (§6.17 H3).
 
-3. **Block containment.** A Block may only appear under an Object, another Block, or a REL declaration (§6.15) — or under a `DEFOBJ` or a `DEFREL`, which compose as Object and as REL per rule 9 — or as the occupant of a VAL (§6.11). Blocks do not appear in transport-layer roles.
+3. **Block containment.** A Block may only appear under an Object, another Block, or a REL declaration (§6.15) — or under a `DEFOBJ` or a `DEFREL`, which compose as Object and as REL per rule 9 — or under a REF that wraps one of these (rule 16), or as the occupant of a VAL (§6.11). Blocks do not appear in transport-layer roles.
 
 4. **Annotations are leaves.** Annotations never have children and are permitted under every role except other Annotations.
 
-5. **Node elements are semi-structured.** A Node element's children MUST be Node elements, @-edges, REFs, Qualifiers, Extensions, Sets of Qualifiers or of Extensions, or Annotations (§6.12). Every Node element MUST carry a `Name` (§3.2); the Node-element children of a Node element MAY share a `Name`, and no other named child may share one with a sibling (§4.4.4). Like every other rule of this matrix, the rule reads only the element's own row: structured content may appear below a Node element through an @-edge's attribute children, and Node elements below that again.
+5. **Node elements are semi-structured.** A Node element's children MUST be Node elements, @-edges, REFs, Qualifiers, Extensions, Sets of Qualifiers or of Extensions, or Annotations (§6.12). Every Node element MUST carry a `Name` (§3.2); the Node-element children of a Node element MAY share a `Name`, and no other named child may share one with a sibling (§4.4.4). Like every other rule of this matrix, the rule reads only the element's own row: structured content may appear below a Node element through an @-edge's attribute children or a REF's children, and Node elements below that again.
 
 6. **Sets contain members of their declared element type.** A Set's children MUST be elements whose prefix matches the Set's element type. A `STR*` Set contains `STR` members; a `REC*` Set contains `REC` members; an `@OBJ*` Set contains `@OBJ` members; a `%OBJ*` Set contains `%OBJ` members; a `VAL*` Set contains `VAL` members, whose content may differ in kind (§6.13.4). A Set never mixes these: an @-edge in a `REC*` is malformed. Qualifiers, Extensions (where permitted), and Annotations may also appear as Set children to refine or annotate the Set itself, and so may Sets of Qualifiers and of Extensions. In a Set of Qualifiers or of Extensions, a child with the member prefix is always a member (§6.13.5). When the Set carries no Type claim, its members MAY claim different types.
 
@@ -2559,10 +2685,16 @@ The following rules are consequences of the matrix and are repeated here for cla
 15. **Sigil composition prohibitions.** The following compositions are malformed:
     - `@@KIND` — no @-edge whose target is itself an @-edge. To reify a specific @-edge, use a `%@OBJ`, `%@REL` or `%@HEAD` REF with the edge's key (§6.16 R5).
     - `%%KIND` — no REF whose target is itself a REF (§6.16 axiom R6). A REF is not a reference target; to point at what a REF points at, address the target directly.
-    - `@%KIND` — no @-edge whose target is a REF. @-edges target independent graph-entities (§6.4 axiom E5); REFs are slot-contents, not graph-entities.
+    - `@%KIND` — no @-edge whose target is a REF. @-edges target independent graph-entities (§6.4 axiom E5); a REF is a field of its parent, not a graph-entity.
     - `%REM` — no REF whose target is an Annotation (§5.3.3).
 
-16. **REF is Property-shaped; @-Edge is statement-shaped.** A REF element (any `%KIND` or `%[KIND*]`, §6.16; not a `%KIND*`, which is a Set) MAY carry a `#predicate` (compositional alignment per R4), Qualifiers, Extensions, and Annotations as children, but MUST NOT carry structural children (Properties, @-edges, Sets other than Sets of Qualifiers or of Extensions, Records, Objects, Blocks, VAL, REL, Template). Its Resource is a target literal; the target lives elsewhere. An @-Edge element (`@OBJ`, `@REL`, `@HEAD`, §6.4) carries an associative `#predicate` specifying the relationship's nature — the field MAY be empty, leaving the relationship undefined pending refinement (E4, §6.4.2) — and MAY carry attribute children describing the edge-as-substance (per E3). The REF and @-Edge composition rows in §7.1 reflect this structural split. See §6.16 axiom R4 for the genus distinction and the proof-by-collapse that establishes the sigil partition.
+16. **A REF composes by the role it wraps.** A `%KIND` admits the children that KIND's row admits, and a `%[KIND*]` those of a `KIND*`; a `%DEF…` follows its base role (rule 9). The children are outside claims about the target (§6.16 R3). Two limits apply:
+
+    (a) *No root-level element.* A REF admits no Object, HEAD, Template, REL, Package or Group, whatever the row says. Rule 2 already refuses the Object: a REF is not one of the roles that may contain one. So a `%HEAD` admits the HEAD's slots and no Body, a `%PKG` or `%GRP` admits metadata and no payload, and a `%VAL` admits an occupant only of the other roles.
+
+    (b) *Nothing is required.* A rule that a role must hold something, such as a VAL its one occupant, is met by the target. A `%VAL` holds one occupant or none, never two.
+
+    A REF's Resource is a target literal (§4.2.6), and it carries a `Name` or a `#predicate` (§7.3). A `%KIND*` is not a REF but a Set, and follows the Set row.
 
 ### 7.3 Identifier Rules
 
@@ -2575,6 +2707,7 @@ Per §3.2, the following roles MUST carry at least one identifier (`Name`, `Id`,
 - Template (any `DEF…`) — MUST carry an `Id` specifically (the resolution target for `--type`, §8.5.2); a Name alone does not satisfy this
 - REL (`REL`) — MUST carry an `Id` specifically (the resolution target for `#predicate` and `@REL`, §6.15, §8.5.2); a Name alone does not satisfy this
 - VAL (`VAL`/`V`) when not in Set member position and when used as a named slot
+- REF (`%KIND`, `%[KIND*]`) when not in Set member position or a VAL's occupant — MUST carry a `Name` or a `Predicate`: it fills a field, and one of the two says which (§6.16 R2)
 - Block (`BLK`) — Blocks always require an identifier; the identifier names the partition
 - Group (`GRP`) — Groups always require an identifier; the identifier names the partition within a Package
 
@@ -2607,7 +2740,7 @@ Object, Block, Record, the valueless Node element (`N`), Set, Template (all `DEF
 A conforming parser MUST reject any document containing:
 
 - An element whose prefix is not in the closed vocabulary (§5.2).
-- A child element whose role is not admitted by the parent role's row in §7.1.
+- A child element whose role is not admitted by the parent role's row in §7.1, or, under a REF, by §7.2 rule 16.
 - A required identifier that is missing (§7.3).
 - A Resource whose value-kind does not match the prefix family (§7.4).
 - A Node element without a `Name` (§7.3).
@@ -2623,7 +2756,7 @@ A conforming parser MUST reject any document containing:
 - A HEAD with more than one entity-role child (§6.17). A HEAD with none is accepted.
 - A Package containing another Package.
 - A Group containing a Package.
-- A Block at the document root or in any position other than as a child of an Object, another Block, a REL, a `DEFOBJ` or a `DEFREL`, or as the occupant of a VAL slot (§7.2 rule 3).
+- A Block at the document root or in any position other than as a child of an Object, another Block, a REL, a `DEFOBJ` or a `DEFREL`, of a REF that wraps one of these (§7.2 rule 16), or as the occupant of a VAL slot (§7.2 rule 3).
 - A Block missing its required identifier.
 - A Group missing its required identifier.
 
@@ -2688,7 +2821,7 @@ The Type claim is a Layer 2 (structural) assertion (§2.2). Resolving the token 
 
 Slot alignment is the second step of Template conformance: it applies *after* the `--type` token has been resolved to a Template by Id (§8.5.2). Resolution answers "which Template"; alignment answers "do this instance's children fill that Template's slots." The two steps use different keys — resolution keys on the Template's Id, alignment keys on `Name`, then on `Predicate`.
 
-Alignment compares the children of one instance element with the slots of the Template element it aligns to. The rules below apply again at every level at which the Template declares slots: under a nested Record, a Block or an @-edge as under the Template itself. All comparisons are case-sensitive ordinal (§3.1).
+Alignment compares the children of one instance element with the slots of the Template element it aligns to. The rules below apply again at every level at which the Template declares slots: under a nested Record, a Block, an @-edge or a REF as under the Template itself. The children of a REF are aligned to the slots declared under the REF's slot, never to those of the target's Template (§6.16 R3). All comparisons are case-sensitive ordinal (§3.1).
 
 1. **By `Name`.** An instance child whose `Name` is a slot's `Name` aligns to that slot.
 2. **By `Predicate`.** An instance child that no slot matches by `Name`, because it carries none or carries another, and that carries a `Predicate`, MUST align to a slot with the same prefix and the same `Predicate`:
@@ -2724,7 +2857,7 @@ Alignment by `Predicate` supports cross-vocabulary instances, whose local names 
 
 These children are not slots: they take no part in steps 1 to 3, and the two rules do not apply to them: Extensions, Sets of Extensions and Annotations, which are adjunct; the children of a Node element, which no Template aligns on (§6.12); Set members and a VAL's occupant, which are positional (§3.2); and the Body of a `DEFHEAD`, which is matched by its role (§6.17).
 
-When an element is untyped, its `Name`s are free identifiers — they carry semantic weight on their own, because there is no Template to resolve them against. When an element claims a `--type`, resolution (by Id, §8.5.2) locates the Template, and the type then declares a set of expected slot names to which the instance's `Name`s bind — the name's role shifts from carrying meaning to aligning with the meaning the type defines. The name must still be carried by the instance because alignment is an instance-to-template match: which filler claims which slot is irreducible instance information the type cannot supply. `Name` and `--type` therefore operate at different levels — `--type` resolves the Template by Id; `Name` aligns the instance's children to that Template's slots — and reinforce rather than duplicate, with the child-naming responsibility migrating to slot-alignment on type-claim.
+When an element is untyped, its `Name`s are free identifiers — they carry semantic weight on their own, because there is no Template to resolve them against. When an element claims a `--type`, resolution (by Id, §8.5.2) locates the Template, and the type then declares a set of expected slot names to which the instance's `Name`s bind. The `Name` still says which field of its parent the child is (§3.1.1); the type adds what that field means. The name must still be carried by the instance because alignment is an instance-to-template match: which filler claims which slot is irreducible instance information the type cannot supply. `Name` and `--type` therefore operate at different levels — `--type` resolves the Template by Id; `Name` aligns the instance's children to that Template's slots — and reinforce rather than duplicate.
 
 **Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, never onto its members (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the effective claim on the Set comes from the Template, a member that carries its own claim is Layer 2 non-conforming: materializing the Set would make the document malformed (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers>`) is declared the same way, without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's. So is a `<VAL* args>` slot (§6.13.4).
 
@@ -3145,6 +3278,10 @@ A single table can store an arbitrary GDX document with the following column str
 
 The `Type` column holds the claim as written, so a member of a typed Set has NULL there and its parent Set's row holds the claim. The rows below a `VAL` row are that slot's content (§6.11 axiom 7): a lookup that starts outside it, and a query for the statements a document makes, pass over them. A query that selects on type selects on the *effective* type (§6.13.2): the row's own `Type`, or, for a Set member, its parent Set's. A store MAY index the effective type directly.
 
+**Finding what is said about an element.** The statements about Bob are in two groups of rows: those whose parent is Bob's row, and those whose parent is a REF row whose value is Bob. The first are Bob's own record; the second are outside claims (§6.16 R3), and a query reports them with their `RootId`, which says who makes them. The second group is one join on the value a REF row already holds. The query MUST select on the `%` prefix as well as the value: an @-edge to Bob holds the same target, and its children describe the relationship.
+
+A Block has no value to join on. The subject of a row under a Block is found by climbing `ParentId` past every Block (§6.5), so a store that holds Blocks MAY index the subject's `RowId` beside the parent's.
+
 This single-schema approach allows GDX storage without per-document schema migration. Adding a new Object role, Property, or Template requires no schema changes — just additional rows.
 
 Store-native columns beyond those above (a persistence identifier, a row version, delta-handling state) are the at-rest form of an element's metadata channel (§4.8): they annotate how the element is stored, not what it means, and they are the natural source and sink for the `{...}` block when the element is serialized out or parsed in. Because metadata is out-of-model, these columns are outside the round-trip contract (§A.2) — a backend MAY carry, add, or drop them without affecting model-conforming round-trip.
@@ -3371,10 +3508,12 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Sets of VALs: a `VAL*` with occupants of different kinds, of one kind, holding Sets, and empty (positive); a `VAL*` carrying a Resource, a member that is not a VAL, a member VAL with no occupant or two, a VAL in any other Set, a `VAL*` with a Type claim (Layer 2), and `FLOAT**` (negative).
 - VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements; an @-edge, a REF and a Type claim in the content that do not resolve (conforming, the claim unevaluated), and the same three outside a VAL (Layer 2 errors); a claim in the content that resolves and is not satisfied (Layer 2 error).
 - VAL occupants: an occupant of every role §6.11 axiom 3 admits, a `VAL*` whose members hold Blocks, a VAL that holds an Object with a VAL of its own, and a VAL's own Qualifier beside its occupant (positive); a VAL with no occupant, with only Qualifiers, Extensions or Annotations, or with two occupants; a VAL, a Package or a Group directly in a VAL; a Block without an identifier, a Node element without a `Name`, a Template or a REL without an Id in a VAL; a Block directly under a Record that a VAL holds; `OBJ*`, `HEAD*` and `BLK*` in a VAL (negative); a `--type` or `#predicate` token whose only match is in the content of a VAL (unresolved).
-- Sets of Qualifiers and of Extensions: a `.STR*` under a Property, a Set, a Node element, a REF, an Object, a REL and a VAL beside its occupant, a `_STR*` under each of these and under a Qualifier, an Extension, a HEAD, a Package and a Group, an `_INT` and a `_STR*` in a `_STR*`, and two sibling `_STR*` with one `Name` (positive); a `.STR*` under a Qualifier, an Extension, a HEAD, a Package or a Group, a `STR*` under a Property or a REF, a VAL whose only child is a `.STR*`, two sibling `.STR*` with one `Name`, and a typed `.STR*` with a `.STR` child that carries a claim (negative).
+- Sets of Qualifiers and of Extensions: a `.STR*` under a Property, a Set, a Node element, a `%STR`, an Object, a REL and a VAL beside its occupant, a `_STR*` under each of these and under a Qualifier, an Extension, a HEAD, a Package and a Group, an `_INT` and a `_STR*` in a `_STR*`, and two sibling `_STR*` with one `Name` (positive); a `.STR*` under a Qualifier, an Extension, a HEAD, a Package or a Group, a `STR*` under a Property or a `%STR`, a VAL whose only child is a `.STR*`, two sibling `.STR*` with one `Name`, and a typed `.STR*` with a `.STR` child that carries a claim (negative).
 - HEAD Bodies: a HEAD with an Object, with a REL, with slots and no Body, and with no children at all (positive); a HEAD with two Objects, or with an Object and a REL (negative).
 - Template slot keys, tested on the Template's own children and on those of a Record, a Block and an @-edge inside it: two unnamed slots with different Predicates, or with one Predicate and different prefixes, and the same unnamed slot under two different parents (positive); a slot with neither `Name` nor `Predicate`, one with only an `Id`, and two unnamed siblings with the same prefix and Predicate (negative).
 - Qualifiers on a REL: a Qualifier of each value-kind and a Set of them under a REL and under a `DEFREL` (positive).
+- REF children: each row of §7.1 under a REF that wraps its role, including a Property, a Record, an @-edge and a Block under a `%OBJ`, a Property under a `%@OBJ`, a member under a `%[STR*]`, an occupant under a `%VAL` and none, and a child that repeats a `Name` of the target (positive); a Property under a `%STR`, a Block under a `%REC`, an Object under a `%HEAD`, a `%PKG` or a `%VAL`, a Template under a `%PKG`, a member of another prefix under a `%[STR*]`, two occupants under a `%VAL`, and two children of one REF sharing a `Name` (negative).
+- REF identifiers: a REF with a `Name`, with a `Predicate` and with both, and a REF with neither in a Set or as a VAL's occupant (positive); a REF with neither anywhere else (negative).
 - Bracketed REFs: `%[STR*]`, `%[VAL*]`, `%[@OBJ*]` and `%[%STR*]` (positive); `%[STR]`, `%[OBJ*]`, `%[N*]`, `%[%[STR*]*]`, `@[OBJ*]`, `%REM`, whitespace inside the brackets, and `%[STR*]` with a bare `@Base` (negative).
 - Typed Sets: a typed Set with untyped members and an untyped Set with members of different types (positive); a typed Set with a member carrying its own claim, matching or not (negative, §7.2 rule 6a).
 - Node elements: positive tests for each child role the Node row admits (Node element, @-edge, REF, Qualifier, Extension, Annotation) under `N` and each scalar Node form, and for structured content below an @-edge inside a Node element; negative tests for a Property, Record, Set, Block or VAL directly under a Node element, a Node element without a `Name`, an `N` with a Type claim, `NREC`, `NR`, the Node Set forms, and `NN`, `.N`, `_N`, `@N`, `DEFN`.
@@ -3403,6 +3542,8 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Validator modes: strict and lenient mode behavior on the same input documents.
 - Error accumulation: validator returns multiple errors from a single pass (per §8.5.4).
 - @-Edge target resolution: tests confirming §6.4.1 behavior for resolved and unresolved `@OBJ`/`@REL`/`@HEAD` targets, including role-mismatch detection (an `@OBJ` resolving to a REL is unresolved).
+- Outside claims: the children of a REF aligned to the slots declared under the REF's slot; the target's conformance to its own Template unchanged by them; a path into the target that does not find them; the children enumerated with the target as subject and the holding root as context (positive).
+- Subjects: an edge under a Block, and under a Block in a Block, enumerated with the nearest holder that is not a Block as its subject; an edge in an `@OBJ*` under a Block with the Set as its subject.
 - REF target resolution: tests confirming §6.16 behavior for resolved and unresolved REFs, including role-mismatch detection.
 
 **Constraint conformance tests (Layer 3):**
@@ -3442,6 +3583,28 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 ## Appendix B — Detailed Revision History
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
+
+### v0.41.0 — What edges, REFs and predicates state
+
+The specification gave a `#predicate` a different reading in different places. §3.1 said that it names the relationship between an element and its parent, §6.15 that the element "represents" the predicate, and §6.16 R4 that on a REF it asserts nothing. The specification's own examples, such as `<%DEFOBJ #gdx:supersedes : @CustomerV1>`, need the first. These entries give one reading and fit the two link constructs to it.
+
+**(109) A `#predicate` states `P(parent, value)` on every element (§3.1, new §3.1.1, §5.3.2, §5.3.3, §6.4 E4, §6.10, §6.13.3, §6.15, §6.16 R2 and R4, §8.2.1).** §3.1.1 lists what each field states and that the statements are independent. R4 is reversed and the proof by collapse goes: an edge and a REF may both state `P(parent, target)` and still differ, because an edge also records a relationship and a REF also fills a field.
+
+*Alternative considered:* keeping R4, so that a predicate on a REF only labels the slot. Rejected: `livesIn` would hold of a parent when its value is the string "Iowa" and not when it is a REF to Iowa.
+
+**(110) A REF's children are outside claims about its target (§5.3.3, §6.4 E7, §6.9, §6.10, §6.13.5, §6.16 lead, R2, R3, R6 and examples, §7 opening, §7.1, §7.2 rules 3 and 16, §7.5, §8.2.1, §10.2, A.7).** A REF admitted only Qualifiers, Extensions and Annotations, which described its binding. It now admits what its target's role admits, root-level elements excepted, and all its children are about the target. They belong to the REF, change nothing in the target and need no knowledge of it. R3 records the alternatives. The matrix loses its REF row, as Templates have none.
+
+*Migration:* a Qualifier or an Extension on a REF that described the binding now reads as a claim about the target. Write the link as an @-edge and put it there, or put the REF in a Record beside it. A Qualifier under a REF whose target's role admits none (`%.STR`, `%_STR`, `%HEAD`, `%PKG`, `%GRP`) is now malformed.
+
+**(111) A REF needs a `Name` or a `Predicate` (§3.2, §5.3.3, §6.16 R2, §7.3, A.7).** Outside a Set and a VAL, a REF with neither filled a field that nothing identified.
+
+*Migration:* give such a REF a `Name` or a `Predicate`. No example in this specification or its companions lacks both.
+
+**(112) A Block is not the subject of what it holds (§3.1.1, §6.4 E7, §6.5, §10.2, A.7).** §6.5 says that a Block is a label and not data, while E7 made it the subject of an edge inside it. The subject is now the nearest holder that is not a Block. The Block still holds the edge.
+
+*Migration:* a Block whose label was meant to change what its edges say becomes a Record or a Set.
+
+**(113) A guide to choosing between a REF and an @-edge (§6.16).** Plain-language guidance, with no rules. It replaces *Earning Its Keep*, whose three uses of a REF are in the examples.
 
 ### v0.40.0 — A HEAD may be empty; slots without a Name align by Predicate
 
