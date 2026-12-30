@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.26.0 (companion to GDX Core Specification v0.40.0, working draft, pre-1.0)
-- **Date:** 2026-12-27
+- **Status:** Draft v0.27.0 (companion to GDX Core Specification v0.41.0, working draft, pre-1.0)
+- **Date:** 2026-12-29
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.27.0 working draft of the Cookbook, companion to the GDX Core Specification v0.41.0. v0.27.0 adds a guide to choosing between a REF and an @-edge (Pattern 38) and the form for recording what someone says about an existing element (Pattern 39). Pattern 22 follows the new reading of a REF's children, which are claims about its target (Core Spec v0.41.0, entries 109 to 111): its `role` example is now an @-edge. Patterns 7, 25 and 27 are aligned.
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.26.0 working draft of the Cookbook, companion to the GDX Core Specification v0.40.0. v0.26.0 adds the empty HEAD to Pattern 37 (Core Spec v0.40.0, entry 105), and Template slots without a Name to Pattern 6 (entry 108).
 
@@ -67,6 +71,7 @@ The Cookbook is organized by pattern type:
 - **Transport** (29–31): packaging, grouping, vocabulary export.
 - **Use-Case Framings** (32–36): typed configuration through graph-structured data.
 - **Persistent Aggregates** (37): a HEAD with its Body.
+- **Linking** (38–39): choosing between a REF and an @-edge, and recording what someone says about an existing element.
 
 ---
 
@@ -250,7 +255,7 @@ An @-edge with identity is a persistent edge-entity — its substance endures ac
 
 The Id `employment-1` is the edge's substance (Core Spec §6.4 axiom E6); the `#worksFor` predicate is its current assertion; the attributes describe the edge itself. Two edges with the same source, predicate, and target are distinct if their Ids differ. An edge may also carry a Name, but a Name only labels it; the identity is the Id. Another document reaches this edge with a REF to `@alice&employment-1` (see the reification example in Pattern 22).
 
-An @-edge asserts a graph statement and admits attribute children. When you want value-resolution instead — a slot whose content is sourced from another element, with no relationship assertion — use the Reference family (Pattern 22, which also carries the guidance for borderline cases).
+An @-edge asserts a graph statement and admits attribute children. When the other element is instead the value of one of the parent's fields, use a REF (Pattern 22). Pattern 38 helps you choose.
 
 **Capture-first: the undefined relationship.** An edge's `#predicate` may be omitted entirely. The role asserts that a relationship *exists* (it's an edge); the `#predicate` field specifies *what* it is, and may be empty — the relationship is then undefined as to nature (Core Spec §6.4.2). This is the shape for connections captured before their form is known: real-time capture, pending classification, a link observed before its nature is determined.
 
@@ -702,7 +707,7 @@ The resolver finds each root by its Id, first among this document's roots, then 
 
 ## 22. Typed REF — Slot Holding a Handle to an Independent Element
 
-When a slot's content should be *sourced from another element* — a configuration pointing at a service, a schema-bound instance pointing at its Template, a derived view pulling a value from an interior position in a source document — use the REF family (Core Spec §6.16). A REF is GDX's **value-resolution** construct: "the value here is the value of the resolved target." The document stores the address (that is what round-trips); dereferencing yields the target — a whole element used as a value, or a field inside one. REFs are slot-fillers: they identify the target and stop, with no relationship assertion about the parent and no attribute children. REFs use the `%KIND` prefix, distinguishing them from @-edges (`@OBJ`, `@REL`, `@HEAD`) which assert relationships and belong to graph-entity targets.
+When a slot's content should be *sourced from another element* — a configuration pointing at a service, a schema-bound instance pointing at its Template, a derived view pulling a value from an interior position in a source document — use the REF family (Core Spec §6.16). A REF is GDX's **value-resolution** construct: "the value here is the value of the resolved target." The document stores the address (that is what round-trips); dereferencing yields the target — a whole element used as a value, or a field inside one. Read `<%OBJ database : @primary-db>` as "the database is primary-db". REFs use the `%KIND` prefix, which tells them from @-edges (`@OBJ`, `@REL`, `@HEAD`): an edge records a relationship between two whole entities.
 
 Configuration / wiring:
 
@@ -720,33 +725,30 @@ Configuration / wiring:
 
 The literal says how far the reference reaches. `@primary-db` and `@ServerConfigV2` take the root form: each names a root (an Object, a Template) by its Id. `@global-defaults$/server-defaults` is a root plus a path, reaching a Record inside the root `global-defaults`. A plain `@root` can only ever find a root, so it is malformed under a prefix whose role is never a root — `%REC`, `%STR`, `%.STR`, `%@OBJ`, a REF to a Set — and such targets are reached with `&id`, `$path`, `@root&id` or `@root$path` instead (Core Spec §4.2.6).
 
-The closed REF family is generated by a single rule: `%` wraps any role-prefix, or a Set prefix in brackets, to produce a REF-to-that-role. Qualifiers may refine the slot binding:
+The closed REF family is generated by a single rule: `%` wraps any role-prefix, or a Set prefix in brackets, to produce a REF-to-that-role.
+
+**Facts about the link do not go on a REF.** A REF's children are about its target (Core Spec §6.16 R3). A `role` written under `<%OBJ database : @primary-db>` would say that `primary-db` itself is read-write. To say that this server uses it for reading and writing, use an @-edge:
 
 ```
 <OBJ &ServerConfig
-    <%OBJ database : @primary-db
-        <.STR role : "read-write">
+    <@OBJ #acme:usesDatabase database : @primary-db
+        <STR role : "read-write">
     >
 >
 ```
 
-The Qualifier annotates the slot binding: "this pointer is the read-write database."
+Or keep the REF and put it in a Record with the other fact:
 
-**REF vs @-Edge — choosing the right construct.** Both `%OBJ` and `@OBJ` carry a Resource pointing at an Object, but they make different assertions:
+```
+<OBJ &ServerConfig
+    <REC database
+        <%OBJ server : @primary-db>
+        <STR role : "read-write">
+    >
+>
+```
 
-- `<%OBJ database : @primary-db>` — "this slot named `database` holds a handle to the root whose Id is `primary-db`; its value resolves to that Object." Value-sourcing, with no claim about a relationship.
-- `<@OBJ #usesBackend : @primary-db>` — "the parent stands in a `usesBackend` relationship to `primary-db`." A graph statement, asserting the relationship.
-
-Both read the literal `@primary-db` the same way — the root with that Id — and differ only in what they may address: an @-edge takes a plain `@root` and nothing else, a REF any of the five forms.
-
-For borderline cases, ask what you are asserting, not what you are pointing at:
-
-- *"This field's value is that whole object"* — a REF. Value-sourcing stays a REF even when the target is a whole, identified entity; what makes a REF a REF is that the slot's content comes from the target, not that the target is small or interior.
-- *"These two entities are related"* — an @-edge. A relationship is a thing in its own right: it can be labeled, carry attributes, bear identity, and be traversed as graph structure.
-- *Need to reach inside an element* (a field, a Qualifier, an interior Record)? — necessarily a REF. Value-resolution naturally reaches interior resources; a graph edge connects whole elements only and never points into one (Core Spec §6.16, §6.4).
-- *Should removing it delete a fact about how things relate?* — if yes, it was an @-edge. Removing a REF empties a slot; removing an edge retracts a relationship.
-
-Pick `%` when the slot's content is sourced from elsewhere; pick `@` when you want GDX to record the relationship as a first-class graph statement.
+**REF or @-edge?** A REF says what a field contains; an @-edge says how two entities are connected. Pattern 38 has the questions to ask and worked examples.
 
 **Many references.** When one slot holds a list of handles, use a Set of REFs. When the list lives in another element, point at it with a bracketed REF:
 
@@ -796,7 +798,7 @@ The siblings say that `ex:run-7` uses the hopper and the press. The members of `
 
 The edge inside `alice` carries the Id `knows-bob-2024`, its identity. The audit-record's REF `@alice&knows-bob-2024` is a root plus an Id: it finds the root whose Id is `alice`, then the element with Id `knows-bob-2024` inside it. An edge is never a root, so a plain `@knows-bob-2024` would be malformed under `%@OBJ`; within the same document, `&knows-bob-2024` would also reach it.
 
-The audit-record references the specific edge by its Id; the edge itself remains owned by `alice` per axiom E2′. The REF asserts only "this slot holds a handle to that @OBJ-edge" — no claim about a relationship, no claim of ownership. Reification lets external documents make statements *about* a relationship without disturbing the relationship itself.
+The audit-record references the specific edge by its Id; the edge itself remains owned by `alice` per axiom E2′. The fields `confidence` and `auditedBy` beside the REF are about the audit-record. To say something about the relationship itself, write it under the REF (Pattern 39). Reification lets external documents make statements *about* a relationship without disturbing the relationship itself.
 
 The three prefixes `%@OBJ`, `%@REL` and `%@HEAD` are the reification forms: a REF whose target is an Object-edge, a REL-edge or a HEAD-edge respectively. This is the canonical mechanism for making statements about graph relationships — the alternative (replicating an edge to make claims about it) loses the identity that makes the assertion specific.
 
@@ -927,7 +929,7 @@ Schema cross-references between predicates and Templates use the same mechanism:
 >
 ```
 
-The `%DEFOBJ` child of `gdx:hasAuthor` declares that the predicate's range is the `Person` Template — instances reached through `gdx:hasAuthor` edges should conform to the `Person` contract. The Template is a root, so the REF names it with the root form, `@Person`, which resolves to the Template's Id. Note: this is a REF (slot pointing at a Template, not a graph statement) because Templates are vocabulary-layer artifacts, not graph-entities; only `@OBJ`, `@REL` and `@HEAD` are in the @-Edge family. For domain/range pointing at *concept-Objects* (which are Objects and therefore graph-entities), use `@OBJ` instead: `<@OBJ #gdx:domain : @acme:Person>`.
+The `%DEFOBJ` child of `gdx:hasAuthor` declares that the predicate's range is the `Person` Template — instances reached through `gdx:hasAuthor` edges should conform to the `Person` contract. The Template is a root, so the REF names it with the root form, `@Person`, which resolves to the Template's Id. This is a REF because an @-edge reaches only Objects, REL declarations and HEADs, and a Template is none of these. The `#gdx:range` predicate means the same on either. For domain/range pointing at *concept-Objects* (which are Objects and therefore graph-entities), use `@OBJ` instead: `<@OBJ #gdx:domain : @acme:Person>`.
 
 ## 26. Complete Vocabulary Document
 
@@ -1012,7 +1014,7 @@ Templates can reference other Templates to declare version succession, supersess
 >
 ```
 
-The `%DEFOBJ` element inside `CustomerV2` declares that this Template's `supersedes` slot points at `CustomerV1`, the root Template whose Id is `CustomerV1`. A migration tool consuming both documents can follow the chain to understand which Templates are predecessors and which are successors.
+The `%DEFOBJ` element inside `CustomerV2` says that `CustomerV2` supersedes `CustomerV1`, the root Template with that Id. A migration tool consuming both documents can follow the chain to understand which Templates are predecessors and which are successors.
 
 The same mechanism works for marking deprecation:
 
@@ -1024,9 +1026,9 @@ The same mechanism works for marking deprecation:
 >
 ```
 
-**Note on the conceptual shift.** Template version chains are expressed as REFs (`%DEFOBJ`), not as @-edges. Under the GDX partition, the @-Edge family is restricted to targets that are independent graph-entities — Objects, REL declarations and HEADs. Templates are vocabulary-layer artifacts; pointing at a Template is slot-filling (a slot whose value is a handle to a Template), not graph-statement-making. Authors who think of version chains as "relationships between Templates" should read the structure as "slots holding handles to predecessor/successor Templates, semantically aligned via `#predicate` to the vocabulary's version predicates." The semantic interpretation is up to the consumer (migration tools, schema registries); GDX records the slot bindings, not graph statements about Templates.
+**Why a REF and not an @-edge.** An edge reaches only Objects, REL declarations and HEADs, and a Template is none of these. The `#predicate` means the same on both: it says how the parent and the target are related (Core Spec §3.1.1).
 
-These are vocabulary patterns — the specific predicates (`gdx:supersedes`, `gdx:supersededBy`) are defined by the GDX Common Vocabulary or application-specific vocabularies, not by the core specification. What the core specification provides is the `%DEFOBJ` mechanism for typed Template handles; the vocabulary provides the predicates that align the slots to shared meaning.
+These are vocabulary patterns — the specific predicates (`gdx:supersedes`, `gdx:supersededBy`) are defined by the GDX Common Vocabulary or application-specific vocabularies, not by the core specification. What the core specification provides is the `%DEFOBJ` mechanism for typed Template handles; the vocabulary provides the predicates and defines what follows from them.
 
 ## 28. Null, Absent, and Present
 
@@ -1334,3 +1336,183 @@ Edges can already point at `@reports/2026-q4`, and they still resolve when the r
 
 Choose between the three wrappers by what the boundary is for. A Package wraps any number of roots for transport and is discarded on receipt; a HEAD wraps at most one entity as a persistent aggregate and is retained; an Object on its own has children but no division between an envelope and a body. Wrapping is never required: an unwrapped root Object stays targetable by `@OBJ` (H8). A HEAD MAY claim a `DEFHEAD` Template, which aligns its slots by Name and validates its Body structurally rather than by Name (Core Spec §6.14); a HEAD never contains another HEAD and appears only at the document root, as Package or Group payload, or as a VAL occupant.
 
+## 38. Choosing Between a REF and an @-Edge
+
+Both point at something that lives elsewhere, and either can often be made to work. The difference is what you are telling the reader:
+
+- A **REF** (`%`) says *what a field contains*: "The order's customer **is** Bob."
+- An **@-edge** (`@`) says *how two things are connected*: "Alice **knows** Bob."
+
+**The quick test.** Go through these in order and stop at the first yes.
+
+1. *Is the target something other than a whole Object, REL or HEAD?* An address inside a customer, a single string and a Template are examples. Use a **REF**; an edge cannot reach it.
+2. *Is there anything to say about the connection itself?* Since when, how many, in what role, according to whom. Use an **edge**.
+3. *Would you want to follow the connection, count it, or refer to it from elsewhere?* Use an **edge**.
+4. *Would the parent be incomplete without it, like a form with a blank box?* Use a **REF**.
+5. *Still unsure?* Use an **edge**. Changing a REF into an edge later means changing every Template and query that expects the REF. An edge has room for more from the start.
+
+### Two people: an edge
+
+```
+<OBJ &people/alice
+    <STR name : "Alice">
+    <@OBJ #ex:knows : @people/bob>
+    <@OBJ #ex:knows : @people/carol>
+>
+```
+
+Alice is complete without Bob. That she knows him is a fact about the two of them, so it is an edge, even if nothing more is ever said about it. Knowing a second person is simply a second edge.
+
+### An order and its customer: a REF
+
+```
+<OBJ &orders/1001
+    <STR placed : "2026-12-29">
+    <%OBJ customer : @people/bob>
+    <%REC shipTo : @people/bob&home>
+>
+```
+
+An order has a box marked "customer", and Bob goes in it. Whoever reads the order expects to see him there. `shipTo` could only be a REF, because it points at one address inside Bob's Object.
+
+### A job: an edge, because the job has facts of its own
+
+```
+<OBJ &people/alice
+    <@OBJ #ex:worksFor : @com.acme
+        <STR title : "Engineer">
+        <INT since : 2019>
+    >
+>
+```
+
+The title and the year belong to neither Alice nor Acme. They belong to the job. To decide what goes on an edge, imagine an Object that stood for the connection, here "Alice's job at Acme", and ask what fields it would have.
+
+These are ordinary Properties. A Qualifier (`.STR`) is for something that changes how the whole is read, as it is on any Object (Pattern 8).
+
+### An order line: the usual mistake
+
+You want to say that three of a product were ordered.
+
+```
+<OBJ &orders/1001
+    <%OBJ item : @products/7
+        <INT quantity : 3>
+    >
+>
+```
+
+This is well-formed and says the wrong thing. What stands under a REF is about the target, so it says that *the product* has a quantity of 3. Either of these says what was meant:
+
+```
+<OBJ &orders/1001
+    <@OBJ #ex:orders : @products/7
+        <INT quantity : 3>
+    >
+>
+```
+
+```
+<OBJ &orders/1001
+    <REC* lines
+        <REC
+            <%OBJ item : @products/7>
+            <INT quantity : 3>
+        >
+    >
+>
+```
+
+In the first, the quantity belongs to the ordering. In the second, it belongs to the line, which has two fields: an item and a quantity. The first suits data that is read as a graph, the second data that is read as a document.
+
+**Read it aloud to check.** Say each child as a sentence about what it describes. Under a REF, start with the target: "*The product* has a quantity of 3." Under an edge, start with the connection: "*This ordering* has a quantity of 3." The sentence that is true tells you which form to use.
+
+### When there is nothing to say about the connection
+
+`<@OBJ #ex:knows : @people/bob>` and `<%OBJ #ex:knows friend : @people/bob>` on Alice both say that Alice knows Bob: a `#predicate` means the same wherever it stands. What differs is what software will do:
+
+| | @-edge | REF |
+|---|---|---|
+| Showing Alice | Bob appears as a link | Bob may be shown in the field, as a value would be |
+| "Who is connected to Alice?" | found | missed by a query that follows edges |
+| A second one | write another edge | the field is taken; use a Set of REFs (`%OBJ*`) |
+| Later adding `since` | add a Property to the edge | replace the REF with an edge |
+| Pointing at the connection from elsewhere | give the edge an Id | not possible |
+
+## 39. Recording What Someone Says About an Element
+
+Sometimes a document needs to say something about an element it does not own: a claim to be checked, a proposed correction, a note from another system. Point at the element with a REF, and write what is claimed under it.
+
+```
+<OBJ &statements/1
+    <STR text : "Bob has lived in Iowa since 1995">
+    <%OBJ #ex:subject sub : @people/bob
+        <@OBJ #ex:livesIn : @places/iowa
+            <INT #ex:since since : 1995>
+        >
+    >
+    <@OBJ #ex:assertedBy : @people/alice>
+>
+```
+
+The line under `sub` is exactly what could be written on Bob's own Object, and it means the same: Bob lives in Iowa. What differs is who says it. Here it is a claim made by `statements/1`, and Bob's Object is not changed. To accept the claim, write the line on Bob's Object.
+
+Each part has the form it does for a reason:
+
+- `sub` is a REF. It says which element the statement is about.
+- `livesIn` is an edge, because Iowa is an entity and there is something to say about living there: `since`.
+- `assertedBy` is an edge of the statement, because it is about the statement and not about Bob.
+
+**When a value is only a string,** use a Property:
+
+```
+<OBJ &statements/2
+    <%OBJ #ex:subject sub : @people/bob
+        <STR #ex:livesIn home : "Iowa">
+    >
+>
+```
+
+**When the subject is not in the system,** use a Record in place of the REF. The claim under it does not change:
+
+```
+<OBJ &statements/3
+    <REC #ex:subject sub
+        <STR name : "Bob">
+        <STR #ex:livesIn home : "Iowa">
+    >
+>
+```
+
+**A correction** may use a field name that the target already has:
+
+```
+<OBJ &corrections/12
+    <%OBJ #ex:corrects target : @people/bob
+        <STR name : "Robert">
+    >
+    <@OBJ #ex:proposedBy : @people/alice>
+>
+```
+
+Nothing has to be looked up before writing this, and Bob's `name` stays as it is. A reader sees two values from two sources: Bob's record, and a proposal.
+
+**A claim about a relationship** points at the edge, which needs an Id:
+
+```
+<OBJ &people/alice
+    <@OBJ &job-1 #ex:worksFor : @com.acme>
+>
+
+<OBJ &corrections/13
+    <%@OBJ #ex:corrects target : @people/alice&job-1
+        <INT since : 2019>
+    >
+>
+```
+
+`corrections/13` says that Alice's job at Acme began in 2019.
+
+**Reading the data back.** What Bob's Object holds is his record. What stands under a REF to Bob is somebody's claim. A query for what is said about Bob can return both, and must say which document each claim comes from (Core Spec §6.16 R3, §10.2).
+
+**REF or VAL?** What is under a REF is a claim about an element that exists. A `VAL` (Pattern 11) holds a copy of some GDX and claims nothing. Use a VAL to keep what a record looked like at some time.
