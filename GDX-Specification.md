@@ -1,6 +1,6 @@
 # GDX — Graph Data eXchange Specification
 
-- **Status:** Draft v0.42.0 (working draft, pre-1.0)
+- **Status:** Draft v0.43.0 (working draft, pre-1.0)
 - **Date:** 2026-12-31
 - **Editors:** 
 - **Authors:** Julian Mussi
@@ -18,6 +18,7 @@ This is a pre-1.0 working draft. The specification is under active refinement; r
 
 | Version | Date       |
 |---------|------------|
+| v0.43.0 | 2026-12-31 |
 | v0.42.0 | 2026-12-31 |
 | v0.41.0 | 2026-12-29 |
 | v0.40.0 | 2026-12-27 |
@@ -218,7 +219,7 @@ An element has six model fields plus an out-of-model metadata channel. The Prefi
 | `Predicate`      | Names the relationship between the element's parent and its value: `#P` states `P(parent, value)` (§3.1.1). |
 | `Name`       | The element's **descriptive name** — a local or resource name used for Template slot alignment (§8.2), for path segments (`GDX-Path.md`), and for display. A Name is a label, not an address: no target literal resolves by Name except through a path (§4.2.6). Names are **not durable**: renaming an element does not change its machine identity. |
 | `Resource` | The element's typed scalar value. |
-| `Type`     | A Type claim: the Id of a Template the element claims to satisfy. The `--type` token resolves to the Template by the Template's **Id** (§8.5.2), not its descriptive Name. On a Set the claim types the Set's members, not the Set (§6.13.2); on a REF it types the target (§6.16 R7). |
+| `Type`     | A Type claim: the Id of a Template the element claims to satisfy. The `--type` token resolves to the Template by the Template's **Id** (§8.5.2), not its descriptive Name. On a Set the claim types the Set's members, not the Set (§6.13.2); on a REF it types the target (§6.16 R7); on a Template it names the Template's supertype (§8.2.5). |
 | `Metadata` | *(Out-of-model.)* Realization-layer carriage annotation — flat key/value pairs about how the element is stored or transmitted, not about what it means. Not model content; see §4.8. |
 
 All identity fields (`Name`, `Id`, `Predicate`) use case-sensitive ordinal comparison.
@@ -745,11 +746,11 @@ A Type claim attaches to an element via the `--` sigil and follows the Resource 
 >
 ```
 
-In the first element, `--com.acme.Address` resolves to the Template whose Id is `com.acme.Address`. In the second, the declaring Template's Id `&MyAddress` is the token by which instances will claim it, and the Template additionally `--type`-claims `schema:address`. A Template or REL declaration carries its Id in the `&` field like any other element; a bare identifier on it is its Name, which nothing resolves (§3.1, §4.2.6).
+In the first element, `--com.acme.Address` resolves to the Template whose Id is `com.acme.Address`. In the second, the declaring Template's Id `&MyAddress` is the token by which instances will claim it, and its own Type claim declares a supertype: every `MyAddress` is a `schema:address` (§8.2.5). A Template or REL declaration carries its Id in the `&` field like any other element; a bare identifier on it is its Name, which nothing resolves (§3.1, §4.2.6).
 
 The `--` sigil MUST be preceded by whitespace separating it from the previous token, and MUST be immediately followed by a Type identifier with no intervening whitespace. The Type identifier follows the lexical rules in §4.4.
 
-A Type claim asserts that the element's contents satisfy the named Template; on a Set it asserts this of each member instead (§6.13.2), and on a REF of the target (§6.16 R7). The identifier after `--` is resolved to a Template by matching the Template's **Id** (§8.5.2) — not its descriptive Name. Resolution locates the Template entity; the subsequent structural check (does the instance's children align to the located Template's slots) is a distinct operation keyed on `Name` (§8.2.1). These are two steps — *resolve the token by Id, then align by Name* — described together in §8.
+A Type claim asserts that the element's contents satisfy the named Template; on a Set it asserts this of each member instead (§6.13.2), and on a REF of the target (§6.16 R7). On a Template it declares that every instance of the Template is also an instance of the named one (§8.2.5). The identifier after `--` is resolved to a Template by matching the Template's **Id** (§8.5.2) — not its descriptive Name. Resolution locates the Template entity; the subsequent structural check (does the instance's children align to the located Template's slots) is a distinct operation keyed on `Name` (§8.2.1). These are two steps — *resolve the token by Id, then align by Name* — described together in §8.
 
 ### 4.4 Identifier Lexical Rules
 
@@ -2154,7 +2155,7 @@ A Set of Qualifiers (`.STR*`, `.INT*`, …) refines how its parent is read, as a
 
 A Template is a **type contract** — a declaration of the shape and constraints an instance must satisfy to claim conformance to a named type (§8). Conceptually, a Template is written in instance vocabulary: it looks like the elements it describes, with the same prefixes and the same composition rules, but with `DEF` declaring "this is the contract, not the data." A Template is what an instance points to through its `--type` field; the instance asserts identity, the Template defines what that identity means structurally.
 
-Structurally, the `DEF` prefix-fragment marks an element as a Template definition. A Template MUST carry an `Id` (its type identity — the token a `--type` claim resolves to, §8.5.2) and follows the composition rules of its base role. Like most roles, Templates admit Extension children (§6.10); on a Template, Extensions carry the constraints a validator enforces against instances (§8.4). Template prefixes are canonical-only; they have no minified form.
+Structurally, the `DEF` prefix-fragment marks an element as a Template definition. A Template MUST carry an `Id` (its type identity — the token a `--type` claim resolves to, §8.5.2) and follows the composition rules of its base role. Like most roles, Templates admit Extension children (§6.10); on a Template, Extensions carry the constraints a validator enforces against instances (§8.4). Template prefixes are canonical-only; they have no minified form. A Template MAY carry a Type claim of its own, which names its one supertype (§8.2.5).
 
 | Canonical  | Base role |
 |------------|-----------|
@@ -2413,16 +2414,21 @@ The `Base` of a composed form is always a root element (an Object, REL, HEAD, Te
 
 To say something about the link between the parent and the target (who recorded it, when, how surely), use an @-edge, whose children describe the link and which can be identified (E6). To say something about an existing edge from outside, use a `%@OBJ`, `%@REL` or `%@HEAD` REF: its target is the relationship, so its children are claims about the relationship (R3).
 
-**R7 — A Type claim on a REF is about its target.** The prefix says what role the target has; a `--type` says which type it has. `<%OBJ customer : @bob --acme:Person>` reads "the customer is Bob, an `acme:Person`". A `%KIND` MAY claim what a KIND may, and a `%[KIND*]` what a `KIND*` may (§8.2.2). The claim is reconciled with the target's effective type (§6.13.2) as a Template's is with an instance's (§8.2.3):
+**R7 — A Type claim on a REF is about its target.** The prefix says what role the target has; a `--type` says which type it has. `<%OBJ customer : @bob --acme:Person>` reads "the customer is Bob, an `acme:Person`". A `%KIND` MAY claim what a KIND may, and a `%[KIND*]` what a `KIND*` may (§8.2.2). The claim is reconciled with the target's effective type (§6.13.2) as a Template's is with an instance's (§8.2.3), so a declared subtype (§8.2.5) satisfies it:
 
 | Target                        | Result                                                          |
 |-------------------------------|-----------------------------------------------------------------|
 | claims the same Template      | The claim holds.                                                |
-| claims another Template       | The REF is Layer 2 non-conforming. The target is not.           |
+| claims a subtype of it        | The claim holds. The target keeps its own type.                 |
+| claims any other Template     | The REF is Layer 2 non-conforming. The target is not.           |
 | claims none                   | The target is checked against the Template as if it claimed it. If it does not satisfy it, the REF is non-conforming. |
 | absent or unresolved          | The claim is not evaluated.                                     |
 
-The claim changes nothing in the target: an untyped target stays untyped for every other reader, and no value default is taken from the Template. Nor does the Template apply to the REF's own children, which are partial statements about the target (R3): a REF to an `acme:Person` does not have to repeat what a Person requires. In a Template, a claim on a REF slot says what type the slot accepts, and reconciles with the instance's REF like any nested `--type`.
+The claim changes nothing in the target: an untyped target stays untyped for every other reader, and no value default is taken from the Template. Nor does the Template apply to the REF's own children, which are partial statements about the target (R3): a REF to an `acme:Person` does not have to repeat what a Person requires. In a Template, a claim on a REF slot says what type the slot accepts, and reconciles with the instance's REF like any nested `--type`: under a slot `<%OBJ customer --acme:Person>`, `<%OBJ customer : @bob --acme:Employee>` conforms if `acme:Employee` is a declared subtype and Bob is one.
+
+A supertype does not satisfy a claim for its subtype: a REF that claims `acme:Employee` is non-conforming when its target claims `acme:Person`.
+
+Where the target is itself a Template (`%DEFOBJ` and the like), the claim holds if the target is the claimed Template or a declared subtype of it, and otherwise does not. A Template that declares no supertype is not untyped; it is a type with none, so it is not checked by shape.
 
 This checks the REF, not what its children say, so it does not contradict R3: role and type both say what kind of element the address must lead to (R1).
 
@@ -2828,7 +2834,7 @@ Schemas in GDX are themselves GDX documents. This section defines the schema mec
 
 - **Template structure (§8.1, §8.3).** Templates are GDX elements with `DEF…` prefixes. They declare the structural shape an instance is expected to satisfy: which child slots exist, what role each carries, what Predicate each aligns to, what Type each claims. Templates are GDX-native: this specification defines their grammar, their composition rules, and how they are resolved.
 
-- **Template-instance alignment (§8.2).** An instance carrying a Type claim asserts that its structure aligns to the claimed Template. Conformance is two steps: the `--type` token is first resolved to a Template by the Template's `Id` (§8.5.2), then the instance's children are aligned to that Template's slots by `Name`, and where no `Name` matches by prefix and `Predicate` (§8.2.1). The universal claim rule (§8.2.3) governs how Template-declared and instance-declared values reconcile on aligned slots; materialization (§8.2.4) is the recommended persistence form. Both steps are part of Layer 2 — Structural Conformance (§2.2).
+- **Template-instance alignment (§8.2).** An instance carrying a Type claim asserts that its structure aligns to the claimed Template. Conformance is two steps: the `--type` token is first resolved to a Template by the Template's `Id` (§8.5.2), then the instance's children are aligned to that Template's slots by `Name`, and where no `Name` matches by prefix and `Predicate` (§8.2.1). The universal claim rule (§8.2.3) governs how Template-declared and instance-declared values reconcile on aligned slots; a Template may declare one supertype, whose slots then accept its instances (§8.2.5); materialization (§8.2.4) is the recommended persistence form. Both steps are part of Layer 2 — Structural Conformance (§2.2).
 
 - **Constraint Extensions (§8.4).** Constraint vocabularies — XSD, JSON Schema, OWL profiles, bespoke domain vocabularies — are expressed as Extension elements on Template slots. The Extension carriers (`_STR`, `_INT`, `_%KIND`, etc.) are GDX-native. The constraint identifiers they carry (`xsd:minInclusive`, `json:pattern`, etc.) are vocabulary-defined and opaque to GDX. This is Layer 3 — Constraint Conformance (§2.2). Multiple constraint vocabularies MAY coexist on the same Template; each is interpreted independently by consumers that understand its identifiers.
 
@@ -2867,9 +2873,9 @@ An instance element claims a Template by writing the Template's `Id` in its `--t
 
 The Type claim is a Layer 2 (structural) assertion (§2.2). Resolving the token and validating the instance against the Template are operations performed after parsing and representation validation. An instance may be representation-conforming (Layer 1) without being structurally conforming (Layer 2): the structure is well-formed, but the contents may not satisfy the claimed Template.
 
-**Type identity is nominal, not structural.** An instance carrying `--com.acme.Customer` asserts that it is of type `com.acme.Customer` — the identity is the Template's Id, resolved as such (§8.5.2). Two Templates that happen to declare the same shape are nonetheless distinct types, because their Ids differ; an instance of one is not silently an instance of the other. Nominal typing is exactly what Id-based resolution provides: identity travels as a durable token, independent of structural coincidence and independent of any descriptive Name either Template carries.
+**Type identity is nominal, not structural.** An instance carrying `--com.acme.Customer` asserts that it is of type `com.acme.Customer` — the identity is the Template's Id, resolved as such (§8.5.2). Two Templates that happen to declare the same shape are nonetheless distinct types, because their Ids differ; an instance of one is not silently an instance of the other. It is one only where a Template declares the other as its supertype (§8.2.5). Nominal typing is exactly what Id-based resolution provides: identity travels as a durable token, independent of structural coincidence and independent of any descriptive Name either Template carries.
 
-**Conformance is a separately observable relation.** An instance of type A MAY structurally conform to a Template B — its children align to B's slots, its values satisfy B's declared metadata — without B being its type. This cross-type conformance is observable and useful: validators can check an instance against multiple schemas, versioning tools can detect that the Template with Id `acme:swatch.v1` conforms to the one with Id `acme:swatch.v2`, migration tooling can identify candidate transformations between related types. But conformance does not redefine identity: the `--type` claim — resolved by Id — is what travels with the data. Consumers MUST NOT silently substitute one type for another even when their instances mutually conform; the original type claim is preserved and any cross-conformance is surfaced as a derived observation, not a rewrite.
+**Conformance is a separately observable relation.** An instance of type A MAY structurally conform to a Template B — its children align to B's slots, its values satisfy B's declared metadata — without B being its type. This cross-type conformance is observable and useful: validators can check an instance against multiple schemas, versioning tools can detect that the Template with Id `acme:swatch.v1` conforms to the one with Id `acme:swatch.v2`, migration tooling can identify candidate transformations between related types. But conformance does not redefine identity: the `--type` claim — resolved by Id — is what travels with the data. Consumers MUST NOT silently substitute one type for another even when their instances mutually conform; the original type claim is preserved and any cross-conformance is surfaced as a derived observation, not a rewrite. Accepting an instance of a declared subtype (§8.2.5) is not such a substitution: the relation is declared and checked, and the instance keeps its own type.
 
 #### 8.2.1 Slot Alignment
 
@@ -2913,7 +2919,7 @@ These children are not slots: they take no part in steps 1 to 3, and the two rul
 
 When an element is untyped, its `Name`s are free identifiers — they carry semantic weight on their own, because there is no Template to resolve them against. When an element claims a `--type`, resolution (by Id, §8.5.2) locates the Template, and the type then declares a set of expected slot names to which the instance's `Name`s bind. The `Name` still says which field of its parent the child is (§3.1.1); the type adds what that field means. The name must still be carried by the instance because alignment is an instance-to-template match: which filler claims which slot is irreducible instance information the type cannot supply. `Name` and `--type` therefore operate at different levels — `--type` resolves the Template by Id; `Name` aligns the instance's children to that Template's slots — and reinforce rather than duplicate.
 
-**Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, never onto its members (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the effective claim on the Set comes from the Template, a member that carries its own claim is Layer 2 non-conforming: materializing the Set would make the document malformed (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers --acme:Person>`) is declared the same way, the first without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's. So is a `<VAL* args>` slot (§6.13.4).
+**Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, not onto its members, unless a member carries a claim of its own (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the instance Set carries no claim and a member does, the slot's claim reconciles with each member instead: a member that claims the slot's Template or a subtype of it (§8.2.5) conforms, any other claim is a conflict, and a member with no claim takes the slot's. One Set can therefore hold several subtypes of the slot's type. A Set that carries a claim itself types all its members, and none of them may carry one (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers --acme:Person>`) is declared the same way, the first without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's. So is a `<VAL* args>` slot (§6.13.4).
 
 ```
 <DEFREC &x:roll
@@ -2940,6 +2946,7 @@ A `--type` token MUST resolve to a Template whose base role matches the instance
 - A `REL` may claim `DEFREL` only (§6.15). An @-edge may not claim one, `@REL` included: a `DEFREL` describes the declaration of a predicate, not an edge.
 - A `HEAD` may claim `DEFHEAD` only (§6.17).
 - A Qualifier or an Extension claims the Property Template of its value-kind, by the Property row above: `.STR`/`.S` and `_STR`/`_S` may claim `DEFSTR` only, `.INT` and `_INT` `DEFINT` only, `.FLOAT` and `_FLOAT` `DEFFLOAT` only, `.BOOL` and `_BOOL` `DEFBOOL` only, `.BYTE` and `_BYTE` `DEFBYTE` only. The claim types the value: only the Template's value constraints and value default apply (§6.9, §6.10).
+- A Template claims a Template with the same prefix, its supertype (§8.2.5): a `DEFOBJ` may claim a `DEFOBJ` only, a `DEFREC` a `DEFREC` only, and so on.
 - A REF claims the Template of its **target** (§6.16 R7), by the row of the role it wraps: `%STR` may claim `DEFSTR` only, `%OBJ` `DEFOBJ` only, `%[REC*]` `DEFREC` only, and a `%DEF…` what its base role may. A REF to a role that claims nothing (`%N`, `%BLK`, `%VAL`, `%@OBJ`, `%PKG` and so on) may claim none. An Extension that carries a REF (`_%KIND`) claims as its `%KIND` does.
 - A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of REFs claims as its members do. A Set of @-edges or of VALs may claim none, because no Template has an @-edge or a VAL as its base role (§6.13.3, §6.13.4).
 - A scalar Node element claims the Property Template of its value-kind, by the Property row above: `NSTR`/`NS` may claim `DEFSTR` only, `NINT`/`NI` `DEFINT` only, `NFLOAT`/`NF` `DEFFLOAT` only, `NBOOL`/`NL` `DEFBOOL` only, `NBYTE`/`NB` `DEFBYTE` only. The claim types the value, as a Property's does (§8.3): only the Template's value constraints and value default apply. Its child slots are neither checked against the element's children nor materialised onto it, and take no part in the claim rule (§8.2.3). An `N` carries no claim (§6.12).
@@ -2958,17 +2965,20 @@ A Template MAY declare values for fields that the instance can also carry: the `
 | silent | claimed | instance | The instance freely supplies a value; the Template imposes no constraint. |
 | claimed | silent | Template | The Template's value is the effective value, implicitly carried by the instance. |
 | claimed | claimed (matching) | confirmed | Both sides agree. The claim is affirmed. |
-| claimed | claimed (differing) | — | **Conflict.** The instance is Layer 2 non-conforming. |
+| claimed | claimed (a declared subtype; `Type` only) | instance | **Narrowed.** The instance conforms, and is checked against the Template it claims (§8.2.5). |
+| claimed | claimed (differing otherwise) | — | **Conflict.** The instance is Layer 2 non-conforming. |
 
 The rule applies independently to each field. An instance MAY satisfy the rule for `Predicate` (case 3 — Template-supplied) while freely supplying its own `Resource` value where the Template declares no default (case 2 — free instance claim), with both outcomes being valid.
 
 **The `Id` field is excluded from the claim rule.** An Id is an addressing decision of the document it is written in, never a Template claim. A Template is an element like any other, so an Id on one of its slots is that slot's identity within the Template (declaration-scoped, §4.4.5): other definitions MAY refer to the slot by it, as a REF reaches any interior id (§6.16), and it stays stable when the slot's Name changes. It is not a claim on the slot's instances: it is not reconciled with an instance's Id, not materialized onto the instance (§8.2.4), and not consulted during schema validation (§8.2.1). The exclusion is structural, not stylistic: Ids are scope-unique (§4.4.5) while a Template is a reusable shape, so a slot's Id offered to every instance would stamp a scope-unique value onto each — two instances of the same Template within one Object scope, or the members of a typed Set, would carry colliding Ids, producing a malformed document from conforming inputs — and would take the instance's own Id, which is what its references bind to. Instances freely carry Ids of their own. Whether a Template may, through vocabulary-defined metadata, offer its slot's Id to an instance in particular situations (for example a slot that occurs once in each instance, so that references to the instance's element survive a rename of the field) is not defined by this specification.
 
+**The `Type` field accepts a declared subtype.** Where a slot claims `acme:Person`, an instance that claims `acme:Employee` conforms if `acme:Employee` declares `acme:Person` as its supertype, directly or through others (§8.2.5). The instance's claim is the effective one and is never rewritten to the slot's. The reverse is a conflict: a slot that claims `acme:Employee` does not accept an `acme:Person`. The rule for the other fields is unchanged.
+
 The differing-claims case (the conflict row) MUST be reported as a Layer 2 non-conformance. Implementations MUST NOT silently prefer one side over the other.
 
 **Empty predicates under the claim rule.** An @-edge with an empty predicate (§6.4.2) is *silent* on the `Predicate` field: the relationship's existence is asserted by the role, but the field carries no claim about its nature. The standard matrix applies — when the aligned Template slot declares a predicate, the Template's name is the effective value (case 3), and materialization (§8.2.4) fills the field on the same edge (such an edge can only have aligned by its `Name`, §8.2.1): refinement of what was left open, never mutation of a prior claim. A Template MAY instead declare, through a vocabulary-defined constraint (§8.4), that undefined relationships are unacceptable for a slot or document class; an instance edge with an empty predicate is then Layer 3 non-conforming with respect to that vocabulary.
 
-**Scope of "default."** Templates declaring a default `Resource` value declare the value as a fallback: when the instance is silent, the default applies; when the instance carries a value, the instance's value is the effective value. This is case 3 of the rule. A future revision MAY define a "fixed" claim scope, in which a Template's value is required (and a differing instance is a conflict) rather than a default; the distinction is one of claim scope, but the four-case matrix above is unchanged.
+**Scope of "default."** Templates declaring a default `Resource` value declare the value as a fallback: when the instance is silent, the default applies; when the instance carries a value, the instance's value is the effective value. This is case 3 of the rule. A future revision MAY define a "fixed" claim scope, in which a Template's value is required (and a differing instance is a conflict) rather than a default; the distinction is one of claim scope, but the matrix above is unchanged.
 
 #### 8.2.4 Materialization
 
@@ -2998,11 +3008,55 @@ This creates a real difference between the instance's logical content and its pe
 >
 ```
 
-Materialization applies to the claim-bearing fields named in §8.2.3: `Predicate`, `Resource` defaults, and nested `--type` claims. A nested `--type` on a Set slot materializes onto the instance Set only; its members take it as their effective type (§6.13.2) and are not given a claim of their own. It does NOT extrapolate beyond what the Template explicitly declares; missing slots are not added — including slots for which the Template declares a default Resource — and Constraint Extensions (§8.4) are not copied from Template to instance (constraints are vocabulary-defined and remain Template-scoped). The absent-slot rule is deliberate: the instance is the reality, and a slot's absence may itself be meaningful (the slot may have been deliberately removed); materialization refines what is present, it never resurrects what is not. A default Resource therefore materializes only into a *present-but-null* slot. Imparting Template defaults into a brand-new instance — filling in every defaulted slot at creation time — is an *instantiation* operation performed by authoring tooling, not part of materialization; once instantiated, the materialized representation is authoritative.
+Materialization applies to the claim-bearing fields named in §8.2.3: `Predicate`, `Resource` defaults, and nested `--type` claims. A nested `--type` on a Set slot materializes onto the instance Set only; its members take it as their effective type (§6.13.2) and are not given a claim of their own. The exception is an instance Set without a claim in which a member carries one (§8.2.1): the slot's claim then materializes onto each member that has none, and not onto the Set, which would be malformed (§7.2 rule 6a). A claim narrowed to a subtype (§8.2.3) is already written and stays as it is. It does NOT extrapolate beyond what the Template explicitly declares; missing slots are not added — including slots for which the Template declares a default Resource — and Constraint Extensions (§8.4) are not copied from Template to instance (constraints are vocabulary-defined and remain Template-scoped). The absent-slot rule is deliberate: the instance is the reality, and a slot's absence may itself be meaningful (the slot may have been deliberately removed); materialization refines what is present, it never resurrects what is not. A default Resource therefore materializes only into a *present-but-null* slot. Imparting Template defaults into a brand-new instance — filling in every defaulted slot at creation time — is an *instantiation* operation performed by authoring tooling, not part of materialization; once instantiated, the materialized representation is authoritative.
 
 **Materialization is RECOMMENDED for persistence and exchange.** Documents that will be persisted, transmitted, archived, or signed SHOULD be materialized before they are written. This preserves the search and self-description properties of the data when the Template is not accessible at read time. Materialization is OPTIONAL for in-memory processing; tools MAY apply the §8.2.3 claim rule on-the-fly during processing without rewriting the document.
 
 A materialized instance is semantically equivalent to its non-materialized form: per §8.2.3 case 4, every materialized field's value matches the Template's claim, producing affirmed conformance. A receiver of a materialized document MUST treat it as equivalent to the corresponding non-materialized document.
+
+#### 8.2.5 Supertypes
+
+A Type claim on a Template declares the Template's **supertype**. `<DEFOBJ &acme:Employee --acme:Person …>` says that every `acme:Employee` is an `acme:Person`: an instance of Employee is accepted wherever a Person is claimed.
+
+```
+<DEFOBJ &acme:Person
+    <STR #schema:name name>
+    <REC home --acme:Address>
+>
+
+<DEFOBJ &acme:Employee --acme:Person
+    <STR #schema:name name>
+    <REC home --acme:USAddress>
+    <STR badge>
+>
+
+<DEFOBJ &acme:Invoice
+    <%OBJ customer --acme:Person>
+>
+```
+
+If Bob claims `acme:Employee`, an invoice's `customer` may be Bob. `acme:USAddress` is taken to declare `acme:Address` as its supertype.
+
+**One supertype.** A Template declares at most one, because an element carries at most one Type claim. Supertypes chain: if Manager declares Employee and Employee declares Person, a Manager is a Person. Template B is a **subtype** of Template A when following the supertypes from B reaches A. A chain MUST NOT return to a Template already in it; every Template in such a cycle is Layer 2 non-conforming.
+
+**Nothing is inherited.** The subtype writes out every slot it has, those it shares with its supertype included (§8.6). No slot, `Predicate`, default or Extension is copied from the supertype to the subtype or to the subtype's instances. An instance is checked against the Template it claims, and not again against the supertypes.
+
+**The declaration is checked.** The supertype is resolved as any Type claim is (§8.5.2). The subtype's slots are then aligned to the supertype's by the rules that align an instance's children (§8.2.1), and at every level at which the supertype declares slots:
+
+- Every slot of the supertype MUST be filled by a slot of the subtype with the same prefix. A slot without a `Name` does not fill a named one, since it takes any number of children and a named slot takes one.
+- Where the supertype's slot carries a `Predicate`, the subtype's MUST carry the same one.
+- Where the supertype's slot carries a Type claim, the subtype's MUST claim the same Template or a subtype of it. While a declaration is being checked it is taken to hold, so a type may refer to itself: Person may have a slot of type Person which Employee narrows to Employee.
+- What is matched by position or by role and not by name, such as the occupant of a VAL or the Body of a `DEFHEAD`, is compared in the same way.
+
+The subtype MAY do anything else: add slots, add a `Predicate` or a Type claim where the supertype's slot has none, and set, change or omit a default Resource, which is a fallback and not a requirement (§8.2.3).
+
+**Extensions are not compared.** What they mean belongs to their vocabulary (§8.4). A validator that knows the vocabulary SHOULD report a subtype whose constraints accept what its supertype's refuse, including a slot that the supertype requires and the subtype marks optional. That is a Layer 3 finding about the subtype.
+
+**When the check fails.** The subtype is Layer 2 non-conforming, and the report names the subtype and the slot at fault. A supertype that does not resolve is reported on the subtype as any unresolved claim is (§8.5.3). In both cases, and in a cycle, the declaration establishes nothing: the Template is still a type, but its instances are not accepted as instances of the supertype.
+
+**An instance has one type.** Bob's type is `acme:Employee`, whichever slot Bob fills. A reader that is asked for the type answers with that claim; a reader that is asked whether Bob is an `acme:Person` follows the supertypes.
+
+**Decision: a Template's own `--type` declares one supertype, which is checked and gives the subtype nothing.** *Alternative considered:* unrelated Templates, as before v0.43.0. *Rejected because:* a slot could then accept one type and no variant of it, and a vocabulary cannot repair that: a vocabulary may refuse what the core accepts, but not accept what the core refuses. *Alternative considered:* inheriting the supertype's slots. *Rejected because:* of the failures described in §8.6. A checked declaration has the opposite effect, since a subtype that no longer fits is reported. *Alternative considered:* accepting any Template whose shape fits. *Rejected because:* type identity is nominal (§8.2), and two types with one shape need not mean the same thing. *Alternative considered:* several supertypes, by repeating `--type`. *Rejected because:* an element carries one Type claim, and a Template is an element like any other. Whether an instance also has the shape of an unrelated Template remains a separate observation (§8.2).
 
 ### 8.3 Property Templates and Semantic Types
 
@@ -3051,7 +3105,7 @@ The general form of a Constraint Extension on a Template slot is:
 
 Where `_X` is one of the Extension carrier prefixes (`_STR`/`_S`, `_INT`/`_I`, `_FLOAT`/`_F`, `_BOOL`/`_L`, `_BYTE`/`_B`, `_%KIND`) and `constraintIdentifier` is drawn from a constraint vocabulary.
 
-**A constraint may name other elements.** A `_%KIND` or a Set of them (§6.10) states a restriction in terms of Templates, Objects or shared values: which types a REF slot, an edge slot or a string slot accepts, or which Objects are permitted. A `--type` on a slot is checked by the core and names one Template; a constraint is checked by its vocabulary, may name several, and can stand on a slot that takes no claim, such as an @-edge. What the constraint means, including whether a type that claims a listed type also counts, is the vocabulary's to say.
+**A constraint may name other elements.** A `_%KIND` or a Set of them (§6.10) states a restriction in terms of Templates, Objects or shared values: which types a REF slot, an edge slot or a string slot accepts, or which Objects are permitted. A `--type` on a slot is checked by the core, names one Template and accepts its declared subtypes (§8.2.5); a constraint is checked by its vocabulary, may name several, and can stand on a slot that takes no claim, such as an @-edge. What the constraint means, including whether a subtype of a listed type also counts, is the vocabulary's to say.
 
 #### 8.4.1 Parallel Constraint Vocabularies
 
@@ -3122,6 +3176,8 @@ Implementations MUST follow this order by default. Implementations MAY provide c
 
 The default order (local first, then declared vocabularies, then global) reflects the principle that closer scopes are more specific and authoritative. A Template defined within a document is always intended for that document; vocabulary-defined Templates are shared definitions; globally-addressable Templates are the most general fallback.
 
+A Template's own `--type` token, its supertype (§8.2.5), is resolved in the same way. A resolver that follows supertypes MUST detect a cycle.
+
 Resolvers SHOULD cache resolved Templates to avoid repeated lookups. Cache invalidation is implementation-defined; resolvers MAY treat resolved Templates as stable for the lifetime of a process or until an explicit reload.
 
 **Why Id, not Name.** The `--type` token resolves on the Template's durable Id rather than its descriptive Name because a Type claim, like every link, points at an identity — the same reasoning that makes an @-edge resolve to an Object's Id (§6.4.1). Anchoring resolution to Name would put the one mechanism that most requires stability on top of the one field the model defines as non-durable (§3.1, §4.4.2). It would also force an asymmetry under versioning: a published Template evolving `acme:swatch.v2` → `acme:swatch.v3` mints a new identity, and if identity and descriptive label were the same field, the "don't rename referenced identities" discipline and the "version by minting a new identifier" discipline would collide on one token. Splitting them dissolves the collision — the Id carries versioned identity, the Name carries whatever human label the author wants, and the two evolve on their own schedules. This mirrors established practice: RDF/OWL resolve on IRI while `rdfs:label` floats; Protocol Buffers bind the wire contract to field numbers while field names change freely; capability and content-addressed systems bind to identity tokens, never mutable labels.
@@ -3134,7 +3190,7 @@ When a `--type` token cannot be resolved:
 - The error MUST identify the unresolved Type claim and the element that carries it.
 - Validation of the rest of the document continues; resolution failures do not halt validation.
 
-A resolution failure is distinct from a Template-mismatch error. The former means "the `--type` token matches no known Template Id"; the latter means "the token resolves to a Template, but the instance does not align to it." Implementations should distinguish these in error reports.
+A resolution failure is distinct from a Template-mismatch error. The former means "the `--type` token matches no known Template Id"; the latter means "the token resolves to a Template, but the instance does not align to it." Implementations should distinguish these in error reports. A supertype that a Template does not satisfy (§8.2.5) is a mismatch of the second kind, reported on the Template that declares it.
 
 In the content of a VAL (§6.11 axiom 7) an unresolved claim is not a non-conformance: the element's conformance to that Template is reported as **unevaluated**. A claim there that does resolve is checked as anywhere else, and a mismatch is an error.
 
@@ -3157,11 +3213,13 @@ The format of error reports is implementation-defined; the recommendation is for
 
 ### 8.6 Templates Are Flat; Companion Vocabulary
 
-GDX Templates are flat shape declarations. A Template's effective contract is exactly what the Template declares; Templates do not inherit fields or constraints from other Templates. Shared structure across Templates is achieved through application convention, vocabulary versioning, or tooling — not through a Template-level inheritance mechanism.
+GDX Templates are flat shape declarations. A Template's effective contract is exactly what the Template declares; Templates do not inherit fields or constraints from other Templates, a declared supertype (§8.2.5) included. Shared structure across Templates is achieved through application convention, vocabulary versioning, or tooling — not through a Template-level inheritance mechanism.
 
 This decision is deliberate. Inheritance in distributed-vocabulary environments — where Templates from different vocabularies may reference each other across publication boundaries, without compile-time checking to catch breaks — creates failure modes (silent constraint propagation, transitive dependency brittleness, schema-evolution surprises) that outweigh the authoring conveniences inheritance provides. Applications needing shared structure across Templates should publish Templates as flat declarations, possibly generated by tooling from a common source.
 
-A Template's relationship to other Templates is expressed through Type claims on its child elements. A Customer Template that has an `address` Record whose shape conforms to an Address Template uses `<REC address --Address>` — a structural claim at the field level, not at the Template level. This composition pattern at the field level provides the shared-shape benefit without the propagation problems that Template-level inheritance would introduce.
+Declaring a supertype does not reintroduce these failures. It says that one type may stand where another is expected, and copies nothing. If the supertype changes, the subtype does not change with it: the declaration is checked again, and a subtype that no longer fits is reported.
+
+A Template is related to other Templates in two ways. Its own Type claim says what it *is* (§8.2.5). The Type claims on its child elements say what it *contains*. A Customer Template that has an `address` Record whose shape conforms to an Address Template uses `<REC address --Address>` — a structural claim at the field level, not at the Template level. This composition pattern at the field level provides the shared-shape benefit without the propagation problems that Template-level inheritance would introduce.
 
 **The GDX Common Vocabulary.** The GDX Common Vocabulary is a companion specification, separately versioned from this core specification. It defines a base set of widely useful Templates and Constraint Extensions covering numeric width and representation refinements, common semantic types (identifiers, dates, durations, currency), cryptographic and hash types, constraint identifiers, and predicate refinement extensions for use on REL declarations.
 
@@ -3334,7 +3392,7 @@ A single table can store an arbitrary GDX document with the following column str
 | `ResourceValue`| The Resource value, encoded per the value-kind                     |
 | `Type`         | The element's Type claim (NULL if not present)                     |
 
-The `Type` column holds the claim as written, so a member of a typed Set has NULL there and its parent Set's row holds the claim. The rows below a `VAL` row are that slot's content (§6.11 axiom 7): a lookup that starts outside it, and a query for the statements a document makes, pass over them. A query that selects on type selects on the *effective* type (§6.13.2): the row's own `Type`, or, for a Set member, its parent Set's. A store MAY index the effective type directly. The `Type` of a REF row is about its target (§6.16 R7), so a query for elements of a type passes over REF rows.
+The `Type` column holds the claim as written, so a member of a typed Set has NULL there and its parent Set's row holds the claim. The rows below a `VAL` row are that slot's content (§6.11 axiom 7): a lookup that starts outside it, and a query for the statements a document makes, pass over them. A query that selects on type selects on the *effective* type (§6.13.2): the row's own `Type`, or, for a Set member, its parent Set's. A store MAY index the effective type directly. A query for every instance of a type *or its subtypes* (§8.2.5) first collects the subtypes from the `Type` column of the Template rows; that column holds a Template's supertype, so a query for instances passes over Template rows. The `Type` of a REF row is about its target (§6.16 R7), so a query for elements of a type passes over REF rows.
 
 **Finding what is said about an element.** The statements about Bob are in two groups of rows: those whose parent is Bob's row, and those whose parent is a REF row whose value is Bob. The first are Bob's own record; the second are outside claims (§6.16 R3), and a query reports them with their `RootId`, which says who makes them. The second group is one join on the value a REF row already holds. The query MUST select on the `%` prefix as well as the value: an @-edge to Bob holds the same target, and its children describe the relationship. So does a `_%OBJ` Extension, whose children are about the Extension.
 
@@ -3443,7 +3501,7 @@ This subsection is the authoritative normative statement of GDX's layered confor
 
 **Layer 1 — Representation Conformance** addresses how data is encoded. It covers the structural rules of §3 through §7: prefix vocabulary, identifier grammar, literal forms, composition rules, and resource value-kind matching. Owned by GDX. Decidable at parse time without external context.
 
-**Layer 2 — Structural Conformance** addresses whether targets resolve and whether data aligns to declared shapes. It covers: @-Edge and REF target resolution (§6.4.1, §6.16) — including role-mismatch detection; `--type` and `#predicate` resolution to a Template or REL by that declaration's **Id** (§8.5.2); and Template-based alignment (§8.1, §8.2, §8.3) — instance children align to Template slots by **Name**, and where no Name matches by prefix and `Predicate` (§8.2.1). Resolution (by Id) and alignment (by Name, then Predicate) are distinct steps: resolution answers "which Template," alignment answers "do the instance's children fill its slots." Owned by GDX. Decidable by any consumer that can resolve Templates and targets, without external vocabulary knowledge.
+**Layer 2 — Structural Conformance** addresses whether targets resolve and whether data aligns to declared shapes. It covers: @-Edge and REF target resolution (§6.4.1, §6.16) — including role-mismatch detection; `--type` and `#predicate` resolution to a Template or REL by that declaration's **Id** (§8.5.2); the check of a Template against its declared supertype (§8.2.5); and Template-based alignment (§8.1, §8.2, §8.3) — instance children align to Template slots by **Name**, and where no Name matches by prefix and `Predicate` (§8.2.1). Resolution (by Id) and alignment (by Name, then Predicate) are distinct steps: resolution answers "which Template," alignment answers "do the instance's children fill its slots." Owned by GDX. Decidable by any consumer that can resolve Templates and targets, without external vocabulary knowledge.
 
 **Layer 3 — Constraint Conformance** addresses whether instance values satisfy the constraints expressed by a particular constraint vocabulary. Covers the Constraint Extensions of §8.4 (XSD, JSON Schema, the GDX Common Vocabulary, or any other). Owned by the constraint vocabulary, not by GDX. Decidable only by a consumer that understands the vocabulary's constraint identifiers. A document MAY be Layer 3-conforming with respect to one vocabulary and Layer 3-non-conforming with respect to another; the verdicts are independent and vocabulary-relative.
 
@@ -3499,7 +3557,7 @@ A parser MAY additionally implement structural conformance (Layer 2), constraint
 
 A document is **representation-conforming** if a representation-conforming parser accepts it without error.
 
-A document is **structurally conforming** (Layer 2) with respect to a set of Templates if, for every element carrying a Type claim resolvable to one of those Templates, the element's children align to the Template's declared slots (§8.1–§8.3), or, on a REF, the target meets the claim (§6.16 R7; for a `_%KIND` Extension this is not required, §6.4.1), and if every @-Edge and REF target it carries resolves (§6.4.1, §6.16), those in the content of a VAL and those of Extensions (`_%KIND`) excepted (§6.4.1). This claim is vocabulary-independent: it is decidable by any consumer that can resolve Templates and targets, without loading any constraint vocabulary.
+A document is **structurally conforming** (Layer 2) with respect to a set of Templates if, for every element carrying a Type claim resolvable to one of those Templates, the element's children align to the Template's declared slots (§8.1–§8.3), or, on a REF, the target meets the claim (§6.16 R7; for a `_%KIND` Extension this is not required, §6.4.1), or, on a Template, the Template satisfies its supertype (§8.2.5), and if every @-Edge and REF target it carries resolves (§6.4.1, §6.16), those in the content of a VAL and those of Extensions (`_%KIND`) excepted (§6.4.1). This claim is vocabulary-independent: it is decidable by any consumer that can resolve Templates and targets, without loading any constraint vocabulary.
 
 A document MAY separately claim **constraint conformance** (Layer 3) with respect to one or more constraint vocabularies. A document is constraint-conforming with respect to vocabulary V if a V-aware consumer finds no violations of V's Constraint Extensions (§8.4) on the document. This claim is always vocabulary-qualified, per A.1: a bare "constraint-conforming" claim naming no vocabulary is not well-formed, since a document may be constraint-conforming for one vocabulary and non-conforming for another.
 
@@ -3595,10 +3653,11 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Slot Ids: a Template whose slots carry Ids is well formed (positive); two elements of one Template sharing an Id are malformed (negative); two Templates, two RELs or two HEADs in one Package each holding an interior element with the same Id are well formed (positive), while two payloads sharing a root id are malformed (negative); an instance whose aligned child carries a different Id, or none, conforms, and materialization does not copy a slot's Id onto the instance (positive).
 - Resolution order: tests confirming the §8.5.2 default order is followed (local document first, then loaded vocabularies, then global IRI).
 - Resolution failure: tests confirming unresolved Type claims produce Layer 2 errors per §8.5.3.
-- Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's and makes an instance member's own claim non-conforming (§8.2.1).
+- Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's; under an instance Set with no claim, members that claim the slot's Template or different subtypes of it conform, and one that claims an unrelated Template does not (§8.2.1); materialization of such a Set writes the slot's claim onto the members without one and not onto the Set (§8.2.4).
 - Typed Qualifiers and Extensions: a `.STR` and a `_STR` claiming a `DEFSTR`, a `.STR*` whose claim types its members, and a Template slot `<.STR asOf --x:date>` whose claim reconciles with the instance's (positive); a `.STR` or `_STR` claiming a `DEFINT` or a `DEFREC` (Layer 2); a claimed Template's child slots neither checked against the element nor materialized onto it.
 - Extension REFs on a Template: a `_%DEFOBJ` on the Template and on a slot, not required of an instance and not materialized onto one; an unresolved one, on a Template and on an instance (conforming); one whose target is of another type than it claims (conforming).
 - Typed REFs: a REF and a REF slot whose claim matches the target's, a target typed by its Set, an untyped target that satisfies the Template, a typed `%OBJ*`, a `%DEFOBJ` whose target claims the Template, and a REF whose children do not fill the Template's slots (positive); a target that claims another Template, an untyped one that does not satisfy it, a `%STR` claiming a `DEFOBJ`, a `%VAL` or a `%@OBJ` with a claim (Layer 2, reported on the REF); the target's own effective type unchanged.
+- Supertypes (§8.2.5): a slot, a REF, a Set of REFs and a typed Set slot that claim a type, each filled by a direct and by an indirect subtype; a subtype that adds a slot, narrows a slot's type, changes a default, or renames a slot that aligns by Predicate; a slot of the type itself narrowed to the subtype (positive). A slot of the subtype filled by the supertype; two Templates of one shape with no declaration between them; a REF to a Template of the right shape that declares no supertype; a subtype that lacks a slot of its supertype, changes a slot's prefix, drops or changes its Predicate, or widens or drops its Type claim; an unnamed slot for a named one; a `DEFOBJ` that claims a `DEFREC`; a cycle, and a Template that claims itself; an unresolved supertype (Layer 2). An instance of a subtype that omits a slot the subtype declares, reported once, against the subtype; materialization that writes nothing from the supertype and leaves the instance's claim as written.
 - Typed RELs: a `REL` that claims a `DEFREL` and fills its slots, and an untyped `REL` (positive); a `REL` missing a declared child, a `REL` claiming a `DEFREC` or a `DEFOBJ`, an `OBJ` claiming a `DEFREL`, and an `@REL` or `@OBJ` edge claiming a `DEFREL` (Layer 2); an edge that uses the predicate, not checked against the `DEFREL`.
 - Validator modes: strict and lenient mode behavior on the same input documents.
 - Error accumulation: validator returns multiple errors from a single pass (per §8.5.4).
@@ -3645,6 +3704,20 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 ## Appendix B — Detailed Revision History
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
+
+### v0.43.0 — A Template may declare one supertype
+
+**(117) A Type claim on a Template declares its supertype, and a declared subtype satisfies a claim (§3.1, §4.3, §6.14, §6.16 R7, §8 opening, §8.2, §8.2.2, §8.2.3, §8.2.5 new, §8.4, §8.5.2, §8.5.3, §8.6, §10.2, A.1, A.4, A.7).** §4.3 showed a Template with a `--type`, and nothing said what it meant. The claim rule compared types for equality alone, so a slot typed `acme:Person` refused an `acme:Employee`, and nothing an author could write changed that. The claim now names the Template's one supertype. A validator checks that the subtype has every slot of the supertype, and the claim rule and R7 then accept its instances. Templates stay flat: nothing is copied from the supertype. §8.2.5 records the alternatives.
+
+*A REF to a Template.* R7 checks a target that claims no type by its shape. For a `%DEF…` that would accept a Template that never declared the supertype, whose instances a slot would then refuse. A REF to a Template therefore goes by declaration alone.
+
+*Presence.* Which slots are optional is still said by an Extension (§8.1), so the core does not compare it between a subtype and its supertype.
+
+*Migration:* a Template that carries a `--type` is now checked against the Template it names. Drop the claim if it was not meant as a supertype. A slot or a REF accepts more than before, never less, except that a `%DEF…` with a claim no longer accepts a Template by shape.
+
+**(118) A Set slot accepts members of different subtypes (§8.2.1, §8.2.4, A.7).** Under a typed Set slot, a member's own claim was always non-conforming, because materialization wrote the slot's claim onto the Set and made the member's malformed (entry 82). With supertypes that would leave no way to write a list of mixed subtypes. When the instance Set carries no claim and a member does, the slot's claim now reconciles with each member, and materializes onto the members that have none. Rule 6a is unchanged: in the text, a Set and its members never both carry a claim.
+
+*Migration:* none.
 
 ### v0.42.0 — An Extension may carry a REF; a REF may claim its target's type
 

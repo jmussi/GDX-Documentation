@@ -1,6 +1,6 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.28.0 (companion to GDX Core Specification v0.42.0, working draft, pre-1.0)
+- **Status:** Draft v0.29.0 (companion to GDX Core Specification v0.43.0, working draft, pre-1.0)
 - **Date:** 2026-12-31
 - **Editors:** 
 - **Authors:** Julian Mussi
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.29.0 working draft of the Cookbook, companion to the GDX Core Specification v0.43.0. v0.29.0 adds Pattern 41, a type that is a kind of another type (Core Spec v0.43.0, entries 117 and 118). Pattern 40 says that a slot's `--type` accepts subtypes, and Pattern 27 that a new version is not one unless it says so.
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.28.0 working draft of the Cookbook, companion to the GDX Core Specification v0.42.0. v0.28.0 adds Pattern 40, which restricts a slot to certain types, with a `--type` on a REF (Core Spec v0.42.0, entry 116) or with Extensions that carry REFs (`_%DEFOBJ`, entry 114). In Patterns 20 and 27, what a Template says about another Template is now such an Extension, not a REF, which declared a slot (entry 115).
 
@@ -76,7 +80,7 @@ The Cookbook is organized by pattern type:
 - **Use-Case Framings** (32–36): typed configuration through graph-structured data.
 - **Persistent Aggregates** (37): a HEAD with its Body.
 - **Linking** (38–39): choosing between a REF and an @-edge, and recording what someone says about an existing element.
-- **Type Restrictions** (40): limiting a slot to certain types or elements.
+- **Types** (40–41): limiting a slot to certain types or elements, and declaring that one type is a kind of another.
 
 ---
 
@@ -1033,6 +1037,8 @@ The same mechanism works for marking deprecation:
 
 **Why an Extension.** Every other child of a Template declares a slot. A plain `<%DEFOBJ supersedes : @CustomerV1>` would ask each customer to carry a `supersedes` field. An Extension is said about the Template itself, and instances are not affected (Core Spec §6.10).
 
+**A new version is not a subtype.** `gdx:supersedes` records history. It does not let a `CustomerV2` fill a slot typed `--CustomerV1`. If every V2 customer really is a V1 customer, `CustomerV2` can also declare that with a `--type` (Pattern 41), and GDX then checks it.
+
 These are vocabulary patterns — the specific terms (`gdx:supersedes`, `gdx:supersededBy`) are defined by the GDX Common Vocabulary or application-specific vocabularies, not by the core specification. What the core specification provides is the `_%DEFOBJ` form; the vocabulary provides the terms and defines what follows from them.
 
 ## 28. Null, Absent, and Present
@@ -1534,9 +1540,9 @@ Nothing has to be looked up before writing this, and Bob's `name` stays as it is
 >
 ```
 
-`customer` points at a Person, and so does every member of `approvers`. GDX checks this without a vocabulary.
+`customer` points at a Person, and so does every member of `approvers`. A type that is declared as a kind of Person also counts (Pattern 41). GDX checks this without a vocabulary.
 
-**Several types, or an @-edge.** A `--type` names one Template, and an @-edge takes none. Put an Extension that carries REFs on the slot (Core Spec §6.10, §8.4):
+**Several unrelated types, or an @-edge.** A `--type` names one Template, and an @-edge takes none. Put an Extension that carries REFs on the slot (Core Spec §6.10, §8.4):
 
 ```
 <DEFOBJ &acme:Order
@@ -1572,7 +1578,7 @@ An instance looks as it always does. The Extensions stay on the Template:
 >
 ```
 
-`acme:targetType` and `acme:anyOf` are made up for this example. GDX checks that the Extensions are well formed. A validator that knows the vocabulary checks the restriction, and the vocabulary says the rest, such as whether a type that claims `acme:Person` counts as one.
+`acme:targetType` and `acme:anyOf` are made up for this example. GDX checks that the Extensions are well formed. A validator that knows the vocabulary checks the restriction, and the vocabulary says the rest, such as whether a subtype of `acme:Person` counts as one.
 
 **The same form lists elements that are not types.** A list of permitted Objects is a `_%OBJ*`, and a list of strings kept in one place is reached by one REF to the Set:
 
@@ -1598,3 +1604,74 @@ An instance looks as it always does. The Extensions stay on the Template:
 ```
 
 **Without the `_`**, a `<%DEFOBJ …>` inside a Template is a slot that every instance has to fill.
+
+## 41. A Type That Is a Kind of Another Type
+
+Give the more specific Template a `--type` of its own. It names the more general one (Core Spec §8.2.5):
+
+```
+<DEFOBJ &acme:Person
+    <STR name>
+    <STR email>
+>
+
+<DEFOBJ &acme:Employee --acme:Person
+    <STR name>
+    <STR email>
+    <STR badge>
+>
+
+<DEFOBJ &acme:Ticket
+    <%OBJ reportedBy --acme:Person>
+>
+
+<OBJ &people/bob --acme:Employee
+    <STR name : "Bob">
+    <STR email : "bob@example.com">
+    <STR badge : "E-104">
+>
+
+<OBJ &tickets/7 --acme:Ticket
+    <%OBJ reportedBy : @people/bob>
+>
+```
+
+`reportedBy` asks for a Person. Bob is an Employee, every Employee is a Person, so the ticket conforms. Bob's type is still `acme:Employee`.
+
+**Write out every slot.** `name` and `email` appear in both Templates, because nothing is inherited. A validator reports `acme:Employee` if it lacks one of Person's slots, or if a slot has another prefix, `#Predicate` or type. A slot's type may be narrower: where Person has `<REC home --acme:Address>`, Employee may have `<REC home --acme:USAddress>` if a US address is declared as a kind of address.
+
+**It works in one direction.** A slot typed `--acme:Employee` does not accept a Person.
+
+**One of several kinds.** A field that holds one of several shapes is a general type with one Template for each shape. The general type may have no slots at all:
+
+```
+<DEFREC &acme:Block>
+
+<DEFREC &acme:Paragraph --acme:Block
+    <STR text>
+>
+
+<DEFREC &acme:Figure --acme:Block
+    <STR src>
+    <STR caption>
+>
+
+<DEFOBJ &acme:Article
+    <REC lead --acme:Block>
+    <REC* blocks --acme:Block>
+>
+
+<OBJ &articles/12 --acme:Article
+    <REC lead --acme:Paragraph <STR text : "GDX is a graph format.">>
+    <REC* blocks
+        <REC --acme:Paragraph <STR text : "It has Templates.">>
+        <REC --acme:Figure <STR src : "fig1.svg"> <STR caption : "A Template">>
+    >
+>
+```
+
+The `--type` on each Record says which kind it is, and a reader sees it without loading a Template. In `blocks`, each member carries its own type, so the Set carries none (Core Spec §8.2.1).
+
+Anyone may declare another kind of `acme:Block`. To close the list, or to refuse a plain `acme:Block`, put an Extension from your vocabulary on the Template (Core Spec §8.4).
+
+**A Template has one supertype.** To accept two unrelated types, list them (Pattern 40).

@@ -1,7 +1,7 @@
 # GDX — Security Considerations
 
-- **Status:** Draft v0.18.0 (companion to GDX Core Specification v0.38.0, working draft, pre-1.0)
-- **Date:** 2026-12-24
+- **Status:** Draft v0.19.0 (companion to GDX Core Specification v0.43.0, working draft, pre-1.0)
+- **Date:** 2026-12-31
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -12,6 +12,10 @@ This document is a non-normative companion to the GDX Core Specification. It dis
 
 
 ## Status of This Document
+
+This is the v0.19.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.43.0. v0.19.0 updates §2: from Core v0.43.0 a Template may declare a supertype, and a resolver that follows supertypes must detect cycles.
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.18.0 working draft of the Security Considerations, companion to the GDX Core Specification v0.38.0. v0.18.0 updates §3: from Core v0.38.0 a VAL may hold a Template or a REL, which must not be registered as a declaration.
 
@@ -60,7 +64,8 @@ Mitigations:
 
 - Traversal implementations MUST track visited Objects and avoid re-traversing them within a single traversal operation.
 - Implementations SHOULD impose a maximum traversal depth as a defense-in-depth measure even when cycle detection is implemented.
-- Resolvers SHOULD detect cycles in Template chains during effective-shape computation (though Template inheritance is not part of GDX, future Common Vocabulary or application Templates may reference each other; cycles in such reference chains should be detected).
+- Resolvers MUST detect cycles when they follow a Template's supertypes (Core Spec §8.2.5), and SHOULD limit the length of the chain. A Template and its supertype may come from different sources, so neither author may know of a cycle. Other references between Templates, such as those a vocabulary defines, SHOULD be guarded in the same way.
+- Checking a Template against its supertype compares slot types, which may lead to further Templates and back. Validators SHOULD check each pair of Templates once and reuse the result.
 
 ## 3. VAL Occupant Nesting
 
