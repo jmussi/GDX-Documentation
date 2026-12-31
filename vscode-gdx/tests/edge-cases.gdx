@@ -16,6 +16,12 @@
     <N* node-set-malformed>
     <%DEFREL ref-to-rel-template : @DEFREL:x>
     <%[STR] brackets-need-a-set : @x&y>
+    <_%DEFOBJ extension-ref : @x>
+    <_%DEFOBJ* set-of-extension-refs>
+    <_%[STR*] extension-ref-to-set : @x&y>
+    <%[_%OBJ*] ref-to-set-of-extension-refs : @x&y>
+    <%_%OBJ ref-to-extension-ref-malformed : @x&y>
+    <.%OBJ qualifier-ref-malformed : @x>
     <R r>
     <REM structured-annotation
         <STR note : "REM children are part of the comment">

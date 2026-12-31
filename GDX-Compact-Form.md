@@ -1,8 +1,8 @@
 # GDX Compact Form — Grammar Specification
 
-- **Status:** Draft v0.15 (companion to GDX Core Specification v0.36.0, working draft)
-- **Date:** 2026-12-23
-- **Companion to:** GDX Core Specification v0.36.0, GDX Standard Grammar v0.20, GDX Path Expressions v0.15
+- **Status:** Draft v0.16 (companion to GDX Core Specification v0.42.0, working draft)
+- **Date:** 2026-12-31
+- **Companion to:** GDX Core Specification v0.42.0, GDX Standard Grammar v0.23, GDX Path Expressions v0.15
 - **Authors:** Julian Mussi
 
 
@@ -1036,12 +1036,13 @@ IndentSpaces    ::= SPACE*               // depth determines parent-child
 // All sigil-tightness rules apply.
 
 Prefix          ::= SetPrefix | SinglePrefix
-SinglePrefix    ::= RolePrefix | RefPrefix
+SinglePrefix    ::= RolePrefix | RefPrefix | ExtensionRefPrefix
 RolePrefix      ::= EdgeSigil? ModifierBase
 RefPrefix       ::= RefSigil RolePrefix
                   | RefSigil "[" UnbracketedSet "]"
+ExtensionRefPrefix ::= "_" RefPrefix   // an Extension that carries a REF (Core Spec §6.10)
 SetPrefix       ::= SinglePrefix SetSuffix
-UnbracketedSet  ::= RefSigil? RolePrefix SetSuffix
+UnbracketedSet  ::= ( "_"? RefSigil )? RolePrefix SetSuffix
 
 EdgeSigil       ::= "@"   // composes only with the canonical OBJ, REL or HEAD (no minified form)
 RefSigil        ::= "%"   // wraps any role-prefix but REM (a %KIND REF), or a bracketed Set prefix

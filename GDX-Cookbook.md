@@ -1,7 +1,7 @@
 # GDX — Cookbook of Canonical Patterns
 
-- **Status:** Draft v0.27.0 (companion to GDX Core Specification v0.41.0, working draft, pre-1.0)
-- **Date:** 2026-12-29
+- **Status:** Draft v0.28.0 (companion to GDX Core Specification v0.42.0, working draft, pre-1.0)
+- **Date:** 2026-12-31
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -17,6 +17,10 @@ The vocabulary identifiers used in these examples (`gdx:`, `schema:`, `vocab:`, 
 Every example is a complete GDX document: its top-level elements are root-eligible (Objects, HEADs, Templates, REL declarations, or Packages — Core Spec §7.2 rule 1). A Record or a Property never stands at the root. Where an edge or a reference in an example names a root that the example does not show (`@bob`, `@com.acme`), that root is assumed to carry that Id in this document or in one loaded alongside it (Core Spec §6.4.1). GDX has no comment syntax (Core Spec §4.6), so explanation sits in the prose around each example, never inside it.
 
 ## Status of This Document
+
+This is the v0.28.0 working draft of the Cookbook, companion to the GDX Core Specification v0.42.0. v0.28.0 adds Pattern 40, which restricts a slot to certain types, with a `--type` on a REF (Core Spec v0.42.0, entry 116) or with Extensions that carry REFs (`_%DEFOBJ`, entry 114). In Patterns 20 and 27, what a Template says about another Template is now such an Extension, not a REF, which declared a slot (entry 115).
+
+The paragraphs below describe earlier revisions and are retained as written.
 
 This is the v0.27.0 working draft of the Cookbook, companion to the GDX Core Specification v0.41.0. v0.27.0 adds a guide to choosing between a REF and an @-edge (Pattern 38) and the form for recording what someone says about an existing element (Pattern 39). Pattern 22 follows the new reading of a REF's children, which are claims about its target (Core Spec v0.41.0, entries 109 to 111): its `role` example is now an @-edge. Patterns 7, 25 and 27 are aligned.
 
@@ -72,6 +76,7 @@ The Cookbook is organized by pattern type:
 - **Use-Case Framings** (32–36): typed configuration through graph-structured data.
 - **Persistent Aggregates** (37): a HEAD with its Body.
 - **Linking** (38–39): choosing between a REF and an @-edge, and recording what someone says about an existing element.
+- **Type Restrictions** (40): limiting a slot to certain types or elements.
 
 ---
 
@@ -655,13 +660,13 @@ A migration directive attached to a Template:
     <STR firstName>
     <STR lastName>
     <STR email>
-    <%DEFOBJ #gdx:supersedes : @CustomerV1>
+    <_%DEFOBJ gdx:supersedes : @CustomerV1>
     <_STR migrate:from-v1 : "add-email-from-default">
     <_STR migrate:default-email : "unknown@example.com">
 >
 ```
 
-A Template is a root, so the REF reaches `CustomerV1` with the root form, `@CustomerV1` (the Template is shown in Pattern 27).
+`_%DEFOBJ` is an Extension that carries a REF to a Template. A Template is a root, so it reaches `CustomerV1` with the root form, `@CustomerV1` (the Template is shown in Pattern 27).
 
 A confidence Extension on an @-edge:
 
@@ -1010,25 +1015,25 @@ Templates can reference other Templates to declare version succession, supersess
     <STR firstName>
     <STR lastName>
     <STR email>
-    <%DEFOBJ #gdx:supersedes : @CustomerV1>
+    <_%DEFOBJ gdx:supersedes : @CustomerV1>
 >
 ```
 
-The `%DEFOBJ` element inside `CustomerV2` says that `CustomerV2` supersedes `CustomerV1`, the root Template with that Id. A migration tool consuming both documents can follow the chain to understand which Templates are predecessors and which are successors.
+The `_%DEFOBJ` Extension inside `CustomerV2` says that `CustomerV2` supersedes `CustomerV1`, the root Template with that Id. A migration tool consuming both documents can follow the chain to understand which Templates are predecessors and which are successors.
 
 The same mechanism works for marking deprecation:
 
 ```
 <DEFOBJ &Customer
-    <%DEFOBJ #gdx:supersededBy : @CustomerV2>
+    <_%DEFOBJ gdx:supersededBy : @CustomerV2>
     <STR firstName>
     <STR lastName>
 >
 ```
 
-**Why a REF and not an @-edge.** An edge reaches only Objects, REL declarations and HEADs, and a Template is none of these. The `#predicate` means the same on both: it says how the parent and the target are related (Core Spec §3.1.1).
+**Why an Extension.** Every other child of a Template declares a slot. A plain `<%DEFOBJ supersedes : @CustomerV1>` would ask each customer to carry a `supersedes` field. An Extension is said about the Template itself, and instances are not affected (Core Spec §6.10).
 
-These are vocabulary patterns — the specific predicates (`gdx:supersedes`, `gdx:supersededBy`) are defined by the GDX Common Vocabulary or application-specific vocabularies, not by the core specification. What the core specification provides is the `%DEFOBJ` mechanism for typed Template handles; the vocabulary provides the predicates and defines what follows from them.
+These are vocabulary patterns — the specific terms (`gdx:supersedes`, `gdx:supersededBy`) are defined by the GDX Common Vocabulary or application-specific vocabularies, not by the core specification. What the core specification provides is the `_%DEFOBJ` form; the vocabulary provides the terms and defines what follows from them.
 
 ## 28. Null, Absent, and Present
 
@@ -1516,3 +1521,80 @@ Nothing has to be looked up before writing this, and Bob's `name` stays as it is
 **Reading the data back.** What Bob's Object holds is his record. What stands under a REF to Bob is somebody's claim. A query for what is said about Bob can return both, and must say which document each claim comes from (Core Spec §6.16 R3, §10.2).
 
 **REF or VAL?** What is under a REF is a claim about an element that exists. A `VAL` (Pattern 11) holds a copy of some GDX and claims nothing. Use a VAL to keep what a record looked like at some time.
+
+## 40. Restricting a Slot to Certain Types
+
+**One type: use `--type`.** On a slot that holds the value, it types the value. On a REF, it types the target (Core Spec §6.16 R7):
+
+```
+<DEFOBJ &acme:Invoice
+    <REC billTo --acme:Address>
+    <%OBJ customer --acme:Person>
+    <%OBJ* approvers --acme:Person>
+>
+```
+
+`customer` points at a Person, and so does every member of `approvers`. GDX checks this without a vocabulary.
+
+**Several types, or an @-edge.** A `--type` names one Template, and an @-edge takes none. Put an Extension that carries REFs on the slot (Core Spec §6.10, §8.4):
+
+```
+<DEFOBJ &acme:Order
+    <%OBJ customer
+        <_%DEFOBJ* acme:targetType
+            <_%DEFOBJ : @acme:Person>
+            <_%DEFOBJ : @acme:Company>
+        >
+    >
+    <@OBJ #acme:shipsFrom
+        <_%DEFOBJ acme:targetType : @acme:Warehouse>
+    >
+    <STR contact
+        <_%DEFSTR* acme:anyOf
+            <_%DEFSTR : @acme:email>
+            <_%DEFSTR : @acme:phone>
+        >
+    >
+>
+```
+
+- `customer` may point at a Person or a Company.
+- A `shipsFrom` edge may point at a Warehouse. One type needs no Set.
+- `contact` may hold an email address or a phone number.
+
+An instance looks as it always does. The Extensions stay on the Template:
+
+```
+<OBJ &orders/9 --acme:Order
+    <%OBJ customer : @com.acme>
+    <@OBJ #acme:shipsFrom : @warehouses/reno>
+    <STR contact : "orders@example.com" --acme:email>
+>
+```
+
+`acme:targetType` and `acme:anyOf` are made up for this example. GDX checks that the Extensions are well formed. A validator that knows the vocabulary checks the restriction, and the vocabulary says the rest, such as whether a type that claims `acme:Person` counts as one.
+
+**The same form lists elements that are not types.** A list of permitted Objects is a `_%OBJ*`, and a list of strings kept in one place is reached by one REF to the Set:
+
+```
+<OBJ &acme:lists
+    <STR* &countries countries
+        <STR : "CA">
+        <STR : "US">
+    >
+>
+
+<DEFOBJ &acme:Shipment
+    <%OBJ status
+        <_%OBJ* acme:oneOf
+            <_%OBJ : @acme:packed>
+            <_%OBJ : @acme:sent>
+        >
+    >
+    <STR country
+        <_%[STR*] acme:valuesFrom : @acme:lists&countries>
+    >
+>
+```
+
+**Without the `_`**, a `<%DEFOBJ …>` inside a Template is a slot that every instance has to fill.
