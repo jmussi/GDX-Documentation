@@ -1,8 +1,8 @@
 # GDX Path Expressions — Specification
 
-- **Status:** Draft v0.18 (companion to GDX Core Specification v0.40.0, working draft)
-- **Date:** 2026-12-27
-- **Companion to:** GDX Core Specification v0.40.0
+- **Status:** Draft v0.19 (companion to GDX Core Specification v0.42.0, working draft)
+- **Date:** 2026-12-31
+- **Companion to:** GDX Core Specification v0.42.0
 - **Authors:** Julian Mussi
 
 
@@ -518,7 +518,7 @@ Core Spec §8.2 is amended with an explicit alignment rule: an instance child sa
 
 - `%REC`, `%BLK` — resolvable when the Resource is a `PathRef`, `IdRef`, `RootPathRef`, or `RootIdRef` whose terminal element is a Record or Block, respectively.
 - `%.STR`, `%.INT`, `%.FLOAT`, `%.BOOL`, `%.BYTE` — resolvable when the path or id terminal is a Qualifier of the corresponding value-kind.
-- `%_BOOL`, `%_INT`, `%_STR`, `%_FLOAT`, `%_BYTE` — resolvable when the path or id terminal is an Extension of the corresponding value-kind.
+- `%_BOOL`, `%_INT`, `%_STR`, `%_FLOAT`, `%_BYTE` — resolvable when the path or id terminal is an Extension of the corresponding value-kind. An Extension that carries a REF (`_%KIND`, Core Spec §6.10) is no target, as a REF is none; a Set of them is one (`%[_%KIND*]`). The target literal such an Extension carries resolves as that of its `%KIND` does.
 - `%VAL` — resolvable when the path or id terminal is a VAL slot (Core Spec §6.11). Resolution targets the VAL element itself. Its occupant is content and is not a target from outside the VAL (§10.2).
 - `%STR`, `%INT`, `%FLOAT`, `%BOOL`, `%BYTE` to value Properties — resolvable when the path or id terminal is a value Property of the corresponding value-kind. (Distinct from references to Objects of those names, which is not a legal composition; `%STR` to an Object resolves to "non-matching role" and yields an unresolved reference.)
 - `%N`, `%NSTR`, `%NINT`, `%NFLOAT`, `%NBOOL`, `%NBYTE` — resolvable when the path or id terminal is a Node element of the corresponding value-kind (`%N`: a Node element with no value; Core Spec §6.12). Node elements are reached by path through their parents (§10.1, §4.5) or by Id.

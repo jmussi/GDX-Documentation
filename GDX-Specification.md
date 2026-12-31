@@ -1,7 +1,7 @@
 # GDX — Graph Data eXchange Specification
 
-- **Status:** Draft v0.41.0 (working draft, pre-1.0)
-- **Date:** 2026-12-29
+- **Status:** Draft v0.43.0 (working draft, pre-1.0)
+- **Date:** 2026-12-31
 - **Editors:** 
 - **Authors:** Julian Mussi
 
@@ -18,6 +18,8 @@ This is a pre-1.0 working draft. The specification is under active refinement; r
 
 | Version | Date       |
 |---------|------------|
+| v0.43.0 | 2026-12-31 |
+| v0.42.0 | 2026-12-31 |
 | v0.41.0 | 2026-12-29 |
 | v0.40.0 | 2026-12-27 |
 | v0.39.0 | 2026-12-25 |
@@ -217,7 +219,7 @@ An element has six model fields plus an out-of-model metadata channel. The Prefi
 | `Predicate`      | Names the relationship between the element's parent and its value: `#P` states `P(parent, value)` (§3.1.1). |
 | `Name`       | The element's **descriptive name** — a local or resource name used for Template slot alignment (§8.2), for path segments (`GDX-Path.md`), and for display. A Name is a label, not an address: no target literal resolves by Name except through a path (§4.2.6). Names are **not durable**: renaming an element does not change its machine identity. |
 | `Resource` | The element's typed scalar value. |
-| `Type`     | A Type claim: the Id of a Template the element claims to satisfy. The `--type` token resolves to the Template by the Template's **Id** (§8.5.2), not its descriptive Name. On a Set the claim types the Set's members, not the Set (§6.13.2). |
+| `Type`     | A Type claim: the Id of a Template the element claims to satisfy. The `--type` token resolves to the Template by the Template's **Id** (§8.5.2), not its descriptive Name. On a Set the claim types the Set's members, not the Set (§6.13.2); on a REF it types the target (§6.16 R7); on a Template it names the Template's supertype (§8.2.5). |
 | `Metadata` | *(Out-of-model.)* Realization-layer carriage annotation — flat key/value pairs about how the element is stored or transmitted, not about what it means. Not model content; see §4.8. |
 
 All identity fields (`Name`, `Id`, `Predicate`) use case-sensitive ordinal comparison.
@@ -240,7 +242,7 @@ An element makes several statements at once, one for each field it fills. Take a
 | Structure | `Name`              | `e` is the field of `p` with this name   |
 | Meaning   | `#Predicate`        | `P(p, v)`: `p` stands in relation `P` to `v` |
 | Identity  | `&Id`               | `e` is the element with this Id          |
-| Type      | `--Type`            | `e` satisfies this Template              |
+| Type      | `--Type`            | `e` satisfies this Template; on a REF, the target does (§6.16 R7) |
 
 **The statements are independent.** Filling a field adds one statement and changes none of the others, so a reader can work at one level and ignore the rest:
 
@@ -256,7 +258,7 @@ It follows that a `Name` cannot soften a `Predicate`. On an Object that represen
 
 | Element                        | Value                             |
 |--------------------------------|-----------------------------------|
-| Property, Qualifier, Extension | the scalar                        |
+| Property, Qualifier, Extension | the scalar; for a `_%KIND` Extension, the target (§6.10) |
 | Record                         | the Record                        |
 | Set                            | the collection, not each member (§6.13.3) |
 | VAL                            | its content, as one value (§6.11) |
@@ -335,7 +337,7 @@ A conforming implementation MUST round-trip every representation-conforming nume
 
 #### 3.3.2 Target Value-Kind
 
-A `target` resource is a directional pointer to another addressable element by its Id, or by a structural path, written as a target literal (§4.2.6). Targets are interpreted by a resolver, not by the GDX parser; the parser validates only that the literal is well-formed (§4.2.6). The kind of element a target may point at is determined by the prefix of the bearing element — `@OBJ`, `@REL` and `@HEAD` are the @-Edge family whose resource targets an Object, a REL declaration or a HEAD respectively (§6.4); `%KIND` is the REF family whose resource targets an element of role KIND (§6.16). Two constructs carry a target, an @-edge and a %-reference; the word *reference* names only the second.
+A `target` resource is a directional pointer to another addressable element by its Id, or by a structural path, written as a target literal (§4.2.6). Targets are interpreted by a resolver, not by the GDX parser; the parser validates only that the literal is well-formed (§4.2.6). The kind of element a target may point at is determined by the prefix of the bearing element — `@OBJ`, `@REL` and `@HEAD` are the @-Edge family whose resource targets an Object, a REL declaration or a HEAD respectively (§6.4); `%KIND` is the REF family whose resource targets an element of role KIND (§6.16). Two constructs carry a target, an @-edge and a %-reference; the word *reference* names only the second. An Extension may carry a REF as its value (`_%KIND`, §6.10), and its target is read as that REF's.
 
 The literal says how far a target reaches: an `&Id` or `$path` stays within the current document, and an `@Base` crosses to a root element, in this document or another (§4.2.6). The order in which a resolver searches for a root is normative (§6.4.1); which documents are loaded alongside, and whether a resolver reaches the network for a globally-resolvable Id, is system-defined.
 
@@ -626,7 +628,7 @@ A bytes literal with no following digits (`0x` alone) is malformed. A hex litera
 
 #### 4.2.6 Target Literals
 
-A **target literal** designates another addressable element, its *target*. It is the Resource of the two link constructs, the @-edge (§6.4) and the %-reference (REF, §6.16); the word *reference* names only the second. The productions `RootRef`, `PathRef`, `IdRef`, `RootPathRef` and `RootIdRef` name the forms a target literal takes. Five forms are recognized, combining the three operations of root lookup (`@`), id lookup within a scope (`&`), and structural traversal (`$`):
+A **target literal** designates another addressable element, its *target*. It is the Resource of the two link constructs, the @-edge (§6.4) and the %-reference (REF, §6.16), and of an Extension that carries a REF (`_%KIND`, §6.10); the word *reference* names only the second construct. The productions `RootRef`, `PathRef`, `IdRef`, `RootPathRef` and `RootIdRef` name the forms a target literal takes. Five forms are recognized, combining the three operations of root lookup (`@`), id lookup within a scope (`&`), and structural traversal (`$`):
 
 ```ebnf
 TargetLiteral    ::= RootRef | PathRef | IdRef | RootPathRef | RootIdRef
@@ -720,7 +722,7 @@ Target literals are the Resource of @-Edge elements (`@OBJ`, `@REL`, `@HEAD`, §
 >
 ```
 
-**A root form must be able to reach the declared role.** A plain `RootRef` resolves only to a root element, so it is meaningful only under a prefix whose role can stand at root level: `@OBJ`, `@REL`, `@HEAD`, and `%OBJ`, `%REL`, `%HEAD`, `%DEF…`, `%PKG`, `%GRP`. Under any other prefix — `%REC`, `%BLK`, `%STR` and the other value primitives, `%VAL`, the modifier forms (`%.STR`, `%_INT`, `%NSTR`), the REFs to a Set (`%[STR*]`, `%[%OBJ*]`), and `%@OBJ`/`%@REL`/`%@HEAD` — a bare `@Base` can never resolve, and the element is malformed (Layer 1), exactly as an @-edge with a local part is (§6.4). Such a target is reached by a form with a local part: `&id`, `$path`, `@root&id` or `@root$path`.
+**A root form must be able to reach the declared role.** A plain `RootRef` resolves only to a root element, so it is meaningful only under a prefix whose role can stand at root level: `@OBJ`, `@REL`, `@HEAD`, and `%OBJ`, `%REL`, `%HEAD`, `%DEF…`, `%PKG`, `%GRP`. Under any other prefix — `%REC`, `%BLK`, `%STR` and the other value primitives, `%VAL`, the modifier forms (`%.STR`, `%_INT`, `%NSTR`), the REFs to a Set (`%[STR*]`, `%[%OBJ*]`), and `%@OBJ`/`%@REL`/`%@HEAD` — a bare `@Base` can never resolve, and the element is malformed (Layer 1), exactly as an @-edge with a local part is (§6.4). Such a target is reached by a form with a local part: `&id`, `$path`, `@root&id` or `@root$path`. A `_%KIND` Extension (§6.10) follows the rule of its `%KIND`.
 
 **No target literal reaches into a VAL.** An element in the content of a VAL (§6.11 axiom 7) is a target only for a literal written in that same content. For any other literal, of whatever form, it is unresolved. The VAL itself is an ordinary target (`%VAL`).
 
@@ -744,11 +746,11 @@ A Type claim attaches to an element via the `--` sigil and follows the Resource 
 >
 ```
 
-In the first element, `--com.acme.Address` resolves to the Template whose Id is `com.acme.Address`. In the second, the declaring Template's Id `&MyAddress` is the token by which instances will claim it, and the Template additionally `--type`-claims `schema:address`. A Template or REL declaration carries its Id in the `&` field like any other element; a bare identifier on it is its Name, which nothing resolves (§3.1, §4.2.6).
+In the first element, `--com.acme.Address` resolves to the Template whose Id is `com.acme.Address`. In the second, the declaring Template's Id `&MyAddress` is the token by which instances will claim it, and its own Type claim declares a supertype: every `MyAddress` is a `schema:address` (§8.2.5). A Template or REL declaration carries its Id in the `&` field like any other element; a bare identifier on it is its Name, which nothing resolves (§3.1, §4.2.6).
 
 The `--` sigil MUST be preceded by whitespace separating it from the previous token, and MUST be immediately followed by a Type identifier with no intervening whitespace. The Type identifier follows the lexical rules in §4.4.
 
-A Type claim asserts that the element's contents satisfy the named Template; on a Set it asserts this of each member instead (§6.13.2). The identifier after `--` is resolved to a Template by matching the Template's **Id** (§8.5.2) — not its descriptive Name. Resolution locates the Template entity; the subsequent structural check (does the instance's children align to the located Template's slots) is a distinct operation keyed on `Name` (§8.2.1). These are two steps — *resolve the token by Id, then align by Name* — described together in §8.
+A Type claim asserts that the element's contents satisfy the named Template; on a Set it asserts this of each member instead (§6.13.2), and on a REF of the target (§6.16 R7). On a Template it declares that every instance of the Template is also an instance of the named one (§8.2.5). The identifier after `--` is resolved to a Template by matching the Template's **Id** (§8.5.2) — not its descriptive Name. Resolution locates the Template entity; the subsequent structural check (does the instance's children align to the located Template's slots) is a distinct operation keyed on `Name` (§8.2.1). These are two steps — *resolve the token by Id, then align by Name* — described together in §8.
 
 ### 4.4 Identifier Lexical Rules
 
@@ -977,7 +979,7 @@ A prefix in GDX is composed in three layers, each optional after the first:
 
 ```
 [@?] [refinement-modifier?] [base]                 (layer 1: role-prefix — one element)
-%  + [role-prefix]    or    % + "[" [Set prefix] "]"   (layer 2: REF wrapper — one handle)
+[_?] % + [role-prefix]    or    [_?] % + "[" [Set prefix] "]"   (layer 2: REF wrapper — one handle)
 [layer-1 or layer-2 prefix] + *                    (layer 3: Set suffix — many of these)
 ```
 
@@ -998,11 +1000,12 @@ A Node prefix takes no other slot of layer 1 — no `@` and no second modifier �
 And (layer 2, the REF wrapper):
 - **`%` prefix** wraps any layer-1 role-prefix except `REM` to produce a `%KIND` REF — a slot-filler whose Resource is a typed handle to a KIND-element (§5.3.3, §6.16).
 - **`%[…]`** wraps a Set prefix to produce a REF to that Set: `%[STR*]`. Brackets hold a Set prefix and nothing else, and do not nest.
+- **`_` before the `%`** makes an Extension that carries the REF as its value: `_%DEFOBJ`, `_%[STR*]` (§6.10). It is an Extension, not a REF, and nothing but `*` and brackets composes with it.
 
 And (layer 3, the Set suffix):
 - **`*` suffix** marks the element as a Set of whatever the prefix before it names (§5.3.1): `STR*`, `@OBJ*`, `%OBJ*`.
 
-The base is required; everything else is optional. The `*` suffix always applies last, to the whole prefix before it. Day-to-day GDX use involves the base prefixes plus the `*` suffix when a collection is needed. The `@` sigil constructs @-edges; the `%` sigil constructs REFs; the refinement modifiers construct Qualifiers, Extensions, Node elements, and Templates. Three sigil compositions are malformed: `@@KIND` (§5.3.2), `%%KIND` and `@%KIND` (§5.3.3). §5.5 gives the rule for reading a composed prefix aloud.
+The base is required; everything else is optional. The `*` suffix always applies last, to the whole prefix before it. Day-to-day GDX use involves the base prefixes plus the `*` suffix when a collection is needed. The `@` sigil constructs @-edges; the `%` sigil constructs REFs; the refinement modifiers construct Qualifiers, Extensions, Node elements, and Templates. Four sigil compositions are malformed: `@@KIND` (§5.3.2), `%%KIND`, `%_%KIND` and `@%KIND` (§5.3.3). §5.5 gives the rule for reading a composed prefix aloud.
 
 ### 5.1 Canonical and Minified Forms
 
@@ -1068,7 +1071,7 @@ The @-Edge family has exactly three members (§6.4 axiom E5): `@OBJ`, `@REL`, an
 | `%KIND`   | —        | %-Reference (REF) | `target` (to KIND)    | §6.16 |
 | `%[KIND*]` | —       | %-Reference (REF) to a Set | `target` (to the Set) | §6.16 |
 
-The REF family is generated by a single composition rule: `%` wraps any layer-1 role-prefix, or a bracketed Set prefix, to produce a REF-to-that-role. The closed family covers every role that can be a reference target — `%OBJ`, `%REC`, `%BLK`, value-Property forms (`%STR`, `%INT`, etc.), refinement-modifier forms (`%.STR`, `%_INT`, `%NSTR`), Templates (`%DEFOBJ`, `%DEFSTR`, etc.), `%VAL`, the reification forms (`%@OBJ`, `%@REL`, `%@HEAD`), the transport wrappers (`%PKG`, `%GRP`), and Sets (`%[KIND*]`, wherever the Set prefix `KIND*` exists — see §5.3.3). A `%KIND*` prefix is not a REF but a Set of REFs (§6.13.3). The compositions `%%KIND`, `@%KIND`, `@@KIND` and `%REM` are malformed. See §5.3.3 and §6.16.
+The REF family is generated by a single composition rule: `%` wraps any layer-1 role-prefix, or a bracketed Set prefix, to produce a REF-to-that-role. The closed family covers every role that can be a reference target — `%OBJ`, `%REC`, `%BLK`, value-Property forms (`%STR`, `%INT`, etc.), refinement-modifier forms (`%.STR`, `%_INT`, `%NSTR`), Templates (`%DEFOBJ`, `%DEFSTR`, etc.), `%VAL`, the reification forms (`%@OBJ`, `%@REL`, `%@HEAD`), the transport wrappers (`%PKG`, `%GRP`), and Sets (`%[KIND*]`, wherever the Set prefix `KIND*` exists — see §5.3.3). A `%KIND*` prefix is not a REF but a Set of REFs (§6.13.3). The compositions `%%KIND`, `%_%KIND`, `@%KIND`, `@@KIND` and `%REM` are malformed. An Extension may carry any member of the family as its value (`_%KIND`, §6.10). See §5.3.3 and §6.16.
 
 **Declaration roles** — vocabulary and schema declarations:
 
@@ -1123,7 +1126,7 @@ It also composes with both sigil families: `@OBJ*`, `@REL*` and `@HEAD*` are Set
 >
 ```
 
-The `*` suffix MAY combine with the Qualifier and Extension modifiers: `.STR*` is a Set of string Qualifiers, `_INT*` is a Set of integer Extensions, and so on. Such a Set stands where a single Qualifier or Extension may (§6.13.5). The suffix does not compose with the Node family: a Node element's children may share a `Name` (§4.4.4), so repetition needs no Set, and `N*`, `NSTR*` and the other Node Set forms are malformed. See §5.4.
+The `*` suffix MAY combine with the Qualifier and Extension modifiers: `.STR*` is a Set of string Qualifiers, `_INT*` is a Set of integer Extensions, `_%DEFOBJ*` is a Set of Extensions that each carry a REF to a Template, and so on. Such a Set stands where a single Qualifier or Extension may (§6.13.5). The suffix does not compose with the Node family: a Node element's children may share a `Name` (§4.4.4), so repetition needs no Set, and `N*`, `NSTR*` and the other Node Set forms are malformed. See §5.4.
 
 Detailed treatment of Sets, including empty-vs-absent semantics, is in §6.13; Sets of @-edges and of REFs are in §6.13.3, and Sets of Qualifiers and of Extensions in §6.13.5.
 
@@ -1176,7 +1179,7 @@ where the layer-1 role-prefix follows the established pattern `[@?][refinement-m
 - `%@OBJ`, `%@REL`, `%@HEAD` — REF to an @-edge (reification)
 - `%REL`, `%HEAD` — REF to a REL declaration, a HEAD
 - `%PKG`, `%GRP` — REF to a transport wrapper (meaningful within the transport context that carries it; see §6.16)
-- `%[STR*]`, `%[REC*]`, `%[VAL*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
+- `%[STR*]`, `%[REC*]`, `%[VAL*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]`, `%[_%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
 
 A prefix that ends in `*` is never a REF: `%STR*` is a Set whose members are `%STR` REFs (§6.13.3), and `%[STR*]` is one REF to a Set of strings.
 
@@ -1189,9 +1192,10 @@ A REF MUST carry a `Name` or a `#predicate`, or both, unless it is a member of a
 <%@OBJ source : @alice&knows-bob-2024>       ← REF: handle to an @-edge by its Id (reification)
 ```
 
-Four compositions are malformed:
+Five compositions are malformed:
 
 - **`%%KIND`** — no REF-to-REF. A REF is not a reference target (§6.16 axiom R6); to point at what a REF points at, write the address of the target directly.
+- **`%_%KIND`** — no REF to an Extension that carries a REF, for the same reason.
 - **`@%KIND`** — no @-edge-to-REF, as noted in §5.3.2.
 - **`%REM`** — no REF to an Annotation. An Annotation carries no semantic weight and data interpretation does not depend on it (§6.6), so it is not a value a slot can take its content from.
 - **Nested brackets** (`%[%[STR*]*]`) — brackets hold a Set prefix that has no brackets of its own. The limit keeps the prefix vocabulary finite.
@@ -1207,7 +1211,7 @@ Three refinement modifiers compose with value primitives to produce elements tha
 | Modifier | Name      | Role                                                  | Composes with               |
 |----------|-----------|-------------------------------------------------------|-----------------------------|
 | `.`      | Qualifier | Refines how the parent element is read                | value primitives            |
-| `_`      | Extension | Carries a vocabulary-defined adjunct assertion        | value primitives            |
+| `_`      | Extension | Carries a vocabulary-defined adjunct assertion        | value primitives, or any REF prefix (`_%KIND`) |
 | `N`      | Node      | A semi-structured element; its `Name` is its kind     | value primitives, or alone (`N`) |
 
 Examples:
@@ -1228,9 +1232,11 @@ Examples:
 
 **Embedded values use the VAL role**, not a refinement modifier. To place a fully first-class element in value position, wrap the occupant in a VAL slot (§6.11). This is a base role rather than a modifier because the embedded value is itself an element with its own role; VAL provides the slot, the occupant carries its own prefix.
 
-**Refinement modifiers do not stack with each other.** `*.STR`, `.NSTR`, `N.STR`, `_NSTR`, `NN`, `.N`, `_N`, `DEFN` and similar combinations are all malformed. Each element carries at most one refinement modifier.
+**Refinement modifiers do not stack with each other.** `*.STR`, `.NSTR`, `N.STR`, `_NSTR`, `NN`, `.N`, `_N`, `DEFN` and similar combinations are all malformed. Each element carries at most one refinement modifier. A modifier behind a `%` belongs to the target, not to the element, so `_%.STR` (an Extension that carries a REF to a Qualifier) does not stack.
 
-**The Qualifier and Extension modifiers MAY combine with `*`; every refinement modifier MAY combine with `%`.** `.STR*` is a Set of Qualifiers; `_STR*` is a Set of Extensions. There are no Node Sets: a Node element's children may already repeat a `Name` (§4.4.4), so `N*`, `NSTR*` and the other Node Set forms are malformed. (`%N*` is a Set of REFs, not of Node elements, and is well-formed.) The REF sigil `%` may wrap any modifier-base composition: `%.STR`, `%_BOOL`, `%N`, `%NSTR` (§5.3.3). The `@` sigil does NOT combine with refinement modifiers — the @-Edge family is closed at `@OBJ`, `@REL` and `@HEAD` (§5.3.2, rule 14). The three-layer pattern at the head of §5 governs which combinations are well-formed, subject to the family restrictions of §5.3.
+**An Extension MAY carry a REF.** `_` composes with a value primitive or with any REF prefix: `_%DEFOBJ` is an Extension whose value is a REF to a Template (§6.10). The order matters: `%_INT` is a REF to an integer Extension, and `_%INT` is an Extension that carries a REF to an integer. The other modifiers do not compose with a REF: `.%KIND`, `N%KIND` and `DEF%KIND` are malformed.
+
+**The Qualifier and Extension modifiers MAY combine with `*`; every refinement modifier MAY combine with `%`.** `.STR*` is a Set of Qualifiers; `_STR*` and `_%OBJ*` are Sets of Extensions. There are no Node Sets: a Node element's children may already repeat a `Name` (§4.4.4), so `N*`, `NSTR*` and the other Node Set forms are malformed. (`%N*` is a Set of REFs, not of Node elements, and is well-formed.) The REF sigil `%` may wrap any modifier-base composition: `%.STR`, `%_BOOL`, `%N`, `%NSTR` (§5.3.3). The `@` sigil does NOT combine with refinement modifiers — the @-Edge family is closed at `@OBJ`, `@REL` and `@HEAD` (§5.3.2, rule 14). The three-layer pattern at the head of §5 governs which combinations are well-formed, subject to the family restrictions of §5.3.
 
 **The `DEF` declaration construct** (§6.14) shares the prefix-position slot with the refinement modifiers but is structurally different — it declares a Template rather than refining an element's contextual role. See §6.14 for details.
 
@@ -1258,13 +1264,17 @@ Every prefix has exactly one reading, and it can be spoken from the token alone:
 | `%[@OBJ*]`  | a REF to a Set of @-edges to Objects    | the Set's address   | —                          |
 | `%[%STR*]`  | a REF to a Set of REFs to strings       | the Set's address   | —                          |
 | `%[STR*]*`  | a Set of REFs to Sets of strings        | none                | `%[STR*]` members          |
+| `%_INT`     | a REF to an integer Extension           | the Extension's address | —                      |
+| `_%DEFOBJ`  | an Extension, REF to a Template for an Object | the Template's address | —               |
+| `_%DEFOBJ*` | a Set of Extensions, REF to a Template for an Object | none   | `_%DEFOBJ` members         |
 
 The Children column omits Qualifiers, Extensions and Annotations, which most roles admit (§7.1).
 
-Two rules decide which compositions of `%` and `*` exist, given the prefixes that exist without them:
+Three rules decide which compositions of `%`, `*` and a leading `_` exist, given the prefixes that exist without them:
 
 - **`%KIND*` is valid wherever `%KIND` is.** Its members are the REFs, so nothing is asked of KIND beyond being a reference target. `%OBJ*`, `%DEFOBJ*` and `%N*` are valid although `OBJ*`, `DEFOBJ*` and `N*` are not.
 - **`%[KIND*]` is valid wherever `KIND*` is**, brackets excepted. The REF needs a Set to point at.
+- **`_%KIND` is valid wherever `%KIND` is**, bracketed REFs included, and `_%KIND*` with it.
 
 **Decision: `*` applies last, and a REF to a Set is bracketed.** `%STR*` could mean a Set of REFs or a REF to a Set, and both are useful. *Alternative considered:* one spelling for both, told apart by content — a REF to a Set has a Resource, a Set of REFs has members. *Rejected because:* an empty Set of REFs and a REF with no Resource are then the same text, and a Template slot is always written in that form. *Alternative considered:* `*` binding inside `%`, so that `%STR*` is the REF to a Set. *Rejected because:* the suffix would then mean "many of these" after `@` and "points at a Set" after `%`, and the common case, a list of handles, would need the longer spelling.
 
@@ -1431,6 +1441,8 @@ When an @-edge's target cannot be resolved:
 - Validation of the rest of the document continues; unresolved targets do not halt validation.
 
 **In the content of a VAL, a target need not resolve.** The content of a VAL (§6.11 axiom 7) may be an Object from another system, or an archived copy that refers to something since removed. Its form is still valid; it just does not resolve here. So an @-edge or a REF in the content whose target cannot be resolved, or resolves to an element of another role, is unresolved as it would be anywhere, but is not a non-conformance; a validator MAY note it. It must still be well-formed (Layer 1). §8.5.3 says the same of a Type claim.
+
+**The target of an Extension need not resolve.** A `_%KIND` (§6.10) is adjunct, and a reader may ignore it, so a target of one that is unresolved, of another role or of another type (§6.16 R7) is not a non-conformance; a validator MAY note it. It must still be well-formed (Layer 1).
 
 A resolution failure means the named target does not exist in any resolvable scope. The unresolved target does not become a placeholder, virtual entity, or tombstone — the data is exactly what was authored, and the validator's report indicates that the target does not resolve. Applications that want placeholder behavior must construct it at the application layer.
 
@@ -1618,14 +1630,38 @@ Even when a Template incorporates an Extension into a conformance claim — e.g.
 
 Display formatting is an Extension. How a piece of semi-structured text is shown (emphasis, numbering, where a note is placed) is said about the text, not part of it: a reader that ignores it still has all the information. So a formatted run is `<NSTR text : "typed" <_BOOL em : true>>`, and a consumer that does not present the data drops `_` children without needing the vocabulary that defines them. What changes how the text is understood (its language, the formal language of code) is a Qualifier (§6.9).
 
-Structurally, the `_` modifier marks an element as an Extension. Extensions MAY appear as children of any element that admits children (the composition matrix §7.1 lists Extension as an admitted child role on all data-bearing and declaration-bearing parents). The Extension carries a vocabulary-defined identifier in its `Name`-position field (the assertion's name) and a typed Resource (the assertion's value, of value-kind matching the Extension's prefix family).
+Structurally, the `_` modifier marks an element as an Extension. Extensions MAY appear as children of any element that admits children (the composition matrix §7.1 lists Extension as an admitted child role on all data-bearing and declaration-bearing parents). The Extension carries a vocabulary-defined identifier in its `Name`-position field (the assertion's name) and a typed Resource (the assertion's value, of value-kind matching the Extension's prefix).
 
-**Extensions carry primitive value-kinds only.** The closed Extension prefix vocabulary admits string, int, float, bool, and bytes (the table below). To express an adjunct statement whose value is another element (a *target*), use an @-edge or a REF:
+**An Extension carries a primitive value or a REF.** `_` composes with the value primitives and with every REF prefix (§6.16). A `_%KIND` is an Extension whose value is another element, given by its address:
 
-- For **graph statements between graph-entities** (Objects, RELs, HEADs) — e.g., "this predicate has `gdx:Person` as domain," "this REL is the inverse of `gdx:knownBy`" — use an @-edge (`@OBJ`, `@REL` or `@HEAD`, §6.4) with a `#predicate`: `<@OBJ #gdx:domain : @gdx:Person>`, `<@REL #gdx:inverse : @gdx:knownBy>`.
-- For **handle slots pointing at non-graph-entities** (Templates, Records, value-Properties, Qualifiers, etc.) — e.g., "this slot holds a handle to the schema that types the range" — use a REF (`%KIND`, §6.16): `<%DEFOBJ #gdx:rangeSchema : @PersonTemplate>`, `<%REC defaultMailing : @global-defaults$/mailing>`.
+```
+<DEFOBJ &acme:Order
+    <_%DEFOBJ gdx:supersedes : @acme:OrderV1>
+    <%OBJ customer
+        <_%DEFOBJ* acme:targetType
+            <_%DEFOBJ : @acme:Person>
+            <_%DEFOBJ : @acme:Company>
+        >
+    >
+>
+```
 
-Extensions, @-edges, and REFs together cover the adjunct-statement surface: Extensions for primitive-valued assertions, @-edges for graph-statement assertions, REFs for handle-valued assertions. All three attach to elements as vocabulary-keyed children. §6.16 has a guide to choosing between the last two.
+The first Extension is about the Template: it supersedes another. The second is about what an instance's `customer` may point at (on a REF, an Extension is about the target). Both are statements in a vocabulary; the core does not interpret either.
+
+- *It is an Extension, not a REF.* It stands where an Extension may, and holds what an Extension may: Extensions and Annotations, which are about the statement. On a Template it is not a slot (§8.2.1), and it is not materialized onto instances (§8.2.4). Like any Extension, and unlike a REF, it fills no field of its parent.
+- *Its Resource is a REF's.* It is a target literal under the rules of the wrapped `%KIND` (§4.2.6, §6.16 R1 and R5), and it resolves in the same way. A target that does not resolve is not a non-conformance (§6.4.1).
+- *Its Type claim is a REF's.* A `_%KIND` MAY carry one, and it types the target (§6.16 R7): `<_%DEFOBJ acme:replacedBy : @acme:Person --acme:Party>` says that the Template it points at is itself an `acme:Party`.
+- *It is not a reference target.* `%_%KIND` is malformed (§5.3.3).
+
+**Extension, REF or @-edge.** All three can point at a Template, an Object or another element. The choice between a REF and `_%KIND` is the one between a `STR` and a `_STR`:
+
+- a **REF** (§6.16) is a field of its parent. On a Template it declares a slot that instances fill;
+- an **@-edge** (§6.4) records a relationship of its parent to an Object, a REL or a HEAD: `<@OBJ #gdx:domain : @gdx:Person>`. On a Template it declares an edge slot;
+- a **`_%KIND`** says something alongside its parent that a reader may ignore.
+
+So whatever a Template says about itself, or about what a slot accepts, is an Extension.
+
+**Decision: `_` takes every REF, not the Template REFs alone.** *Alternative considered:* Extensions with primitive values only, and a plain REF or @-edge for the rest, as before v0.42.0. *Rejected because:* on a Template those declare slots, so a type could not refer to another type. *Alternative considered:* the Template's Id in a `_STR`. *Rejected because:* nothing then says that the string is an address, or of what kind of element. *Alternative considered:* `_%DEF…` only. *Rejected because:* it is an exception with no reason behind it; a list of permitted Objects (`_%OBJ*`) or a shared list of permitted strings (`_%[STR*]`) is the same kind of statement.
 
 See §6.9 for the contrast with Qualifier — both attach to elements, but Qualifier is *constitutive* (refining what the parent's value means; removing changes meaning), while Extension is *adjunct* (an assertion alongside; removing does not change what the parent is or means). See §6.6 for the contrast with Annotation (REM) — Annotation is free-text without a vocabulary identifier; Extension is vocabulary-keyed and typed.
 
@@ -1636,8 +1672,9 @@ See §6.9 for the contrast with Qualifier — both attach to elements, but Quali
 | `_FLOAT`  | `_F`     | `float`             |
 | `_BOOL`   | `_L`     | `bool`              |
 | `_BYTE`   | `_B`     | `bytes`             |
+| `_%KIND`  | —        | `target` (to KIND)  |
 
-**Typed Extensions.** An Extension MAY carry a Type claim naming the Property Template of its value-kind, on the same terms as a Qualifier (§6.9, §8.2.2): the claim types the Extension's value, and the Template's child slots take no part. A review date is `<_STR acme:reviewedOn : "2026-12-23" --gdx:date>`. The claim belongs to the Extension and is as adjunct as it is: a consumer that ignores the Extension ignores its claim, resolved or not, and the claim says nothing about the element the Extension is attached to.
+**Typed Extensions.** An Extension MAY carry a Type claim naming the Property Template of its value-kind, on the same terms as a Qualifier (§6.9, §8.2.2): the claim types the Extension's value, and the Template's child slots take no part. (An Extension that carries a REF claims as the REF does, above.) A review date is `<_STR acme:reviewedOn : "2026-12-23" --gdx:date>`. The claim belongs to the Extension and is as adjunct as it is: a consumer that ignores the Extension ignores its claim, resolved or not, and the claim says nothing about the element the Extension is attached to.
 
 A schema constraint on a Template (Extensions' most common use):
 
@@ -1685,7 +1722,7 @@ A migration directive attached to a Template:
     <STR firstName>
     <STR lastName>
     <STR email>
-    <%DEFOBJ #gdx:supersedes : @CustomerV1>
+    <_%DEFOBJ gdx:supersedes : @CustomerV1>
     <_STR migrate:from-v1 : "add-email-from-default">
 >
 ```
@@ -2059,7 +2096,7 @@ The choice of form is therefore a choice of subject. **When the parent is the su
 
 The first Object holds a Set of two REFs. The second holds one REF, whose target is that Set. This does not make a REF a reference target (§6.16 R6): the target is the Set, an element with a `Name` and an `Id` of its own, and its members remain unaddressable by a REF.
 
-**No Type claim.** A claim on a Set types its members (§6.13.2), and there is no Template for an @-edge or a REF, so a claim on these Sets has nothing to resolve to and is Layer 2 non-conforming (§8.2.2).
+**Type claims.** A claim on a Set types its members (§6.13.2). On a Set of REFs each member is then a REF with that type, and the claim is about the targets (§6.16 R7): every target of `<%OBJ* reviewers --acme:Person>` is an `acme:Person`. There is no Template for an @-edge, so a claim on a Set of @-edges has nothing to resolve to and is Layer 2 non-conforming (§8.2.2).
 
 #### 6.13.4 Sets of VALs
 
@@ -2093,7 +2130,7 @@ Members are positional and need no `Name`, order is preserved, an empty `VAL*` d
 
 #### 6.13.5 Sets of Qualifiers and Sets of Extensions
 
-A Set of Qualifiers (`.STR*`, `.INT*`, …) refines how its parent is read, as a single Qualifier does (§6.9). A Set of Extensions (`_STR*`, `_INT*`, …) is said about its parent, as a single Extension is (§6.10). The Set says it with several values under one name:
+A Set of Qualifiers (`.STR*`, `.INT*`, …) refines how its parent is read, as a single Qualifier does (§6.9). A Set of Extensions (`_STR*`, `_INT*`, `_%DEFOBJ*`, …) is said about its parent, as a single Extension is (§6.10). The Set says it with several values under one name:
 
 ```
 <STR notice : "Closed on public holidays"
@@ -2118,7 +2155,7 @@ A Set of Qualifiers (`.STR*`, `.INT*`, …) refines how its parent is read, as a
 
 A Template is a **type contract** — a declaration of the shape and constraints an instance must satisfy to claim conformance to a named type (§8). Conceptually, a Template is written in instance vocabulary: it looks like the elements it describes, with the same prefixes and the same composition rules, but with `DEF` declaring "this is the contract, not the data." A Template is what an instance points to through its `--type` field; the instance asserts identity, the Template defines what that identity means structurally.
 
-Structurally, the `DEF` prefix-fragment marks an element as a Template definition. A Template MUST carry an `Id` (its type identity — the token a `--type` claim resolves to, §8.5.2) and follows the composition rules of its base role. Like most roles, Templates admit Extension children (§6.10); on a Template, Extensions carry the constraints a validator enforces against instances (§8.4). Template prefixes are canonical-only; they have no minified form.
+Structurally, the `DEF` prefix-fragment marks an element as a Template definition. A Template MUST carry an `Id` (its type identity — the token a `--type` claim resolves to, §8.5.2) and follows the composition rules of its base role. Like most roles, Templates admit Extension children (§6.10); on a Template, Extensions carry the constraints a validator enforces against instances (§8.4). Template prefixes are canonical-only; they have no minified form. A Template MAY carry a Type claim of its own, which names its one supertype (§8.2.5).
 
 | Canonical  | Base role |
 |------------|-----------|
@@ -2174,7 +2211,7 @@ Structurally, a `REL` element declares a predicate as a first-class entity. The 
 - **Properties** (`STR`, `INT`, `FLOAT`, `BOOL`, `BYTE` and their variants) — data about the predicate: human-facing labels and descriptions, version markers, authorship, deprecation flags, alias strings. Properties on a REL stand as Properties stand everywhere; GDX-core records them as well-formed typed data, and consumers (documentation tools, vocabulary browsers, lookup indices) decide what to do with them.
 - **Records, Sets, Blocks, VAL** — structured data, collections of data, and organizational containers, by the same principle. A REL with a `<REC documentation>` carrying a structured description block, or a `<STR* aliases>` carrying alias strings, is well-formed; the vocabulary that interprets these structures decides their meaning.
 - **@-edges** (§6.4) — first-class predicate-axiom statements. An `@OBJ` edge to a concept-Object expresses domain or range (`<@OBJ #gdx:domain : @gdx:Person>`); an `@REL` edge to another REL expresses inverse, subPropertyOf, or equivalent-property relationships (`<@REL #gdx:inverse : @gdx:reportsTo>`). These are first-class assertions about the predicate — they may carry their own identity (per §6.4 axiom E6) and attribute children describing the axiom.
-- **Extensions** (§6.10) — primitive-valued vocabulary-defined predicate axioms: symmetry (`<_BOOL gdx:symmetric : true>`), cardinality bounds, transitivity flags, and any other primitive-valued semantic claim a vocabulary defines.
+- **Extensions** (§6.10) — primitive-valued vocabulary-defined predicate axioms: symmetry (`<_BOOL gdx:symmetric : true>`), cardinality bounds, transitivity flags, and any other semantic claim a vocabulary defines. An Extension may also carry a REF (`_%KIND`).
 - **Qualifiers** (§6.9) — what narrows the predicate's own meaning, of every value-kind and in Sets, as on an Object or a Record: the jurisdiction whose law defines the term (`<.STR jurisdiction : "US">`).
 - **REFs** (§6.16) — typed handles to non-graph-entities: a Template that types the range (`<%DEFOBJ #gdx:rangeSchema : @PersonTemplate>`), a documentation document, a related vocabulary file.
 - **Annotations** (§6.6) — free-text notes for human readers.
@@ -2316,13 +2353,14 @@ Examples spanning the closed family:
 - `%@OBJ`, `%@REL`, `%@HEAD` — REF to an @-edge (reification; see below)
 - `%REL`, `%HEAD` — REF to a REL declaration, a HEAD
 - `%PKG`, `%GRP` — REF to a transport wrapper (Package, Group)
-- `%[STR*]`, `%[REC*]`, `%[VAL*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
+- `%[STR*]`, `%[REC*]`, `%[VAL*]`, `%[.STR*]`, `%[@OBJ*]`, `%[%OBJ*]`, `%[_%OBJ*]` — REF to a Set element. Valid wherever the Set prefix inside the brackets is itself valid (rule 13). `%[OBJ*]`, `%[BLK*]`, `%[HEAD*]`, `%[REL*]`, `%[DEF…*]`, `%[N*]`, `%[NSTR*]`, `%[PKG*]` and `%[GRP*]` are malformed because no such Set exists to point at
 
 The transport-wrapper forms (`%PKG`, `%GRP`) follow from the generation rule like every other member; their practical scope follows from their targets' lifecycle. Packages and Groups are transient (§9, §7.2 rule 11), so a REF targeting one is meaningful within the transport context that carries it — a manifest entry pointing at a sibling Group, a correlation handle pointing at the enclosing Package — and becomes an ordinary unresolved reference once the wrapper is unpacked and discarded. That is acceptable and consumer-handled like any other unresolved REF (§6.4.1 failure semantics apply by extension); authors SHOULD NOT persist `%PKG`/`%GRP` REFs beyond the transport exchange they describe.
 
-Five compositions are malformed:
+Six compositions are malformed:
 
 - **`%%KIND`** — no REF-to-REF. A REF is not a reference target (axiom R6); to point at what a REF points at, write the address of the target directly.
+- **`%_%KIND`** — no REF to an Extension that carries a REF (§6.10), for the same reason.
 - **`@%KIND`** — no @-edge-to-REF. @-edges target only independent graph-entities (§6.4 axiom E5); a REF is a field of its parent.
 - **`@@KIND`** — no @-edge-to-@-edge directly. To reify a specific @-edge, use a `%@OBJ`, `%@REL` or `%@HEAD` REF with the edge's key.
 - **`%REM`** — no REF to an Annotation. An Annotation carries no semantic weight and data interpretation does not depend on it (§6.6), so it is not a value a slot can take its content from.
@@ -2364,7 +2402,7 @@ If the target is a Block, the children are about what the Block's own children a
 
 **Decision: a REF's children are claims about its target.** *Alternatives considered:* (a) no structural children, and Qualifiers and Extensions that describe the slot's binding, as before v0.41.0. *Rejected because:* the children of a REF then had a different subject from the REF's value, and a claim about an existing element had no direct form. (b) Children as shadow fields that add to or override the target's. *Rejected because:* a reader would need a rule for which value wins, and a writer would have to look at the target before adding a field. (c) Only children with a `#predicate` and no `Name`. *Rejected because:* a `Name` would be invalid under one family of elements only, and a Template could not find the child by it.
 
-**R4 — A `#predicate` on a REF states `P(parent, target)`, as on every element.** `<%DEFOBJ #gdx:supersedes : @CustomerV1>` on `CustomerV2` says that V2 supersedes V1 (§3.1.1).
+**R4 — A `#predicate` on a REF states `P(parent, target)`, as on every element.** `<%OBJ #ex:replaces old : @order-7>` on `order-9` says that order 9 replaces order 7 (§3.1.1).
 
 This does not make the sigils synonyms. `<%OBJ #X x : @T>` and `<@OBJ #X : @T>` both state `X(parent, T)`. The edge also states that there is a relationship, which can carry an Id, a start date or a source. The REF also states that the parent has a field and that the target is its value. Neither follows from the other: take the `#predicate` away and that difference is what remains.
 
@@ -2376,9 +2414,27 @@ The `Base` of a composed form is always a root element (an Object, REL, HEAD, Te
 
 To say something about the link between the parent and the target (who recorded it, when, how surely), use an @-edge, whose children describe the link and which can be identified (E6). To say something about an existing edge from outside, use a `%@OBJ`, `%@REL` or `%@HEAD` REF: its target is the relationship, so its children are claims about the relationship (R3).
 
+**R7 — A Type claim on a REF is about its target.** The prefix says what role the target has; a `--type` says which type it has. `<%OBJ customer : @bob --acme:Person>` reads "the customer is Bob, an `acme:Person`". A `%KIND` MAY claim what a KIND may, and a `%[KIND*]` what a `KIND*` may (§8.2.2). The claim is reconciled with the target's effective type (§6.13.2) as a Template's is with an instance's (§8.2.3), so a declared subtype (§8.2.5) satisfies it:
+
+| Target                        | Result                                                          |
+|-------------------------------|-----------------------------------------------------------------|
+| claims the same Template      | The claim holds.                                                |
+| claims a subtype of it        | The claim holds. The target keeps its own type.                 |
+| claims any other Template     | The REF is Layer 2 non-conforming. The target is not.           |
+| claims none                   | The target is checked against the Template as if it claimed it. If it does not satisfy it, the REF is non-conforming. |
+| absent or unresolved          | The claim is not evaluated.                                     |
+
+The claim changes nothing in the target: an untyped target stays untyped for every other reader, and no value default is taken from the Template. Nor does the Template apply to the REF's own children, which are partial statements about the target (R3): a REF to an `acme:Person` does not have to repeat what a Person requires. In a Template, a claim on a REF slot says what type the slot accepts, and reconciles with the instance's REF like any nested `--type`: under a slot `<%OBJ customer --acme:Person>`, `<%OBJ customer : @bob --acme:Employee>` conforms if `acme:Employee` is a declared subtype and Bob is one.
+
+A supertype does not satisfy a claim for its subtype: a REF that claims `acme:Employee` is non-conforming when its target claims `acme:Person`.
+
+Where the target is itself a Template (`%DEFOBJ` and the like), the claim holds if the target is the claimed Template or a declared subtype of it, and otherwise does not. A Template that declares no supertype is not untyped; it is a type with none, so it is not checked by shape.
+
+This checks the REF, not what its children say, so it does not contradict R3: role and type both say what kind of element the address must lead to (R1).
+
 #### Element Shape and Composition
 
-A REF element is admitted wherever the §7.1 matrix shows REF as a child: under Object, Record, another REF (where the wrapped role admits it), Block, @-Edge (as an attribute child), Set (as a member, when the Set's element type is a `%KIND*` form), REL, Templates (via their base role's row), VAL (as the occupant), and the transport wrappers Package and Group (as metadata handles). Its own children follow the row of the role it wraps (R3, §7.2 rule 16). Its Resource is a target literal per §4.2.6.
+A REF element is admitted wherever the §7.1 matrix shows REF as a child: under Object, Record, another REF (where the wrapped role admits it), Block, @-Edge (as an attribute child), Set (as a member, when the Set's element type is a `%KIND*` form), REL, Templates (via their base role's row), VAL (as the occupant), and the transport wrappers Package and Group (as metadata handles). Its own children follow the row of the role it wraps (R3, §7.2 rule 16). Its Resource is a target literal per §4.2.6. A `_%KIND` is an Extension that carries a REF as its value (§6.10): R1, R1a, R5 and R7 apply to it, and the other axioms, which are about the field a REF fills and its children, do not.
 
 #### Choosing Between a REF and an @-Edge
 
@@ -2561,9 +2617,9 @@ GDX nesting is governed by a single matrix indexed by **role**. The table below 
 
 Modifier-bearing and operator-bearing prefixes are matched to a row and a column as follows:
 
-- **Refinement modifiers** (`.`, `_`) produce the Qualifier and Extension roles, whatever the value-kind. Each has its own row and column. The Node family (`N`, `NSTR`, …) is the Node role and follows the Node row, whatever its value-kind (§6.12). The **`DEF` declaration construct** is transparent for an element's *children* — a Template's contents are validated by its base role's row (`DEFOBJ` composes as Object, `DEFREC` as Record, `DEFREL` as REL, `DEFHEAD` as HEAD, `DEFSTR`/`DEFINT`/… as Property) — but NOT for its *placement*: `DEF…` elements are declarations, admitted as children only where the Template column shows ✓ (Package and Group payload, and a VAL's content) and at the document root (rule 9(c)). VAL is a role rather than a modifier (§6.11), governed by its own row in §7.1.
+- **Refinement modifiers** (`.`, `_`) produce the Qualifier and Extension roles, whatever the value-kind, a REF's included (`_%KIND`). Each has its own row and column. The Node family (`N`, `NSTR`, …) is the Node role and follows the Node row, whatever its value-kind (§6.12). The **`DEF` declaration construct** is transparent for an element's *children* — a Template's contents are validated by its base role's row (`DEFOBJ` composes as Object, `DEFREC` as Record, `DEFREL` as REL, `DEFHEAD` as HEAD, `DEFSTR`/`DEFINT`/… as Property) — but NOT for its *placement*: `DEF…` elements are declarations, admitted as children only where the Template column shows ✓ (Package and Group payload, and a VAL's content) and at the document root (rule 9(c)). VAL is a role rather than a modifier (§6.11), governed by its own row in §7.1.
 
-- **The `*` suffix** (Set), **the `@` sigil**, and **the `%` sigil** produce roles whose composition rules are distinct from their bases. A Set's children follow the Set row, whatever its members (`STR*`, `@OBJ*`, `%OBJ*`, `.STR*`). Its placement follows the Set column, except that a Set of Qualifiers (`.STR*`) follows the Qualifier column and a Set of Extensions (`_STR*`) the Extension column (§6.13.5); `@OBJ`, `@REL` and `@HEAD` follow the @-Edge row (§6.4); a `%KIND` or `%[KIND*]` follows the REF column for its placement and the row of the role it wraps for its children (rule 16, §6.16).
+- **The `*` suffix** (Set), **the `@` sigil**, and **the `%` sigil** produce roles whose composition rules are distinct from their bases. A Set's children follow the Set row, whatever its members (`STR*`, `@OBJ*`, `%OBJ*`, `.STR*`). Its placement follows the Set column, except that a Set of Qualifiers (`.STR*`) follows the Qualifier column and a Set of Extensions (`_STR*`, `_%OBJ*`) the Extension column (§6.13.5); `@OBJ`, `@REL` and `@HEAD` follow the @-Edge row (§6.4); a `%KIND` or `%[KIND*]` follows the REF column for its placement and the row of the role it wraps for its children (rule 16, §6.16).
 
 ### 7.1 Allowed Children Matrix
 
@@ -2586,13 +2642,13 @@ Modifier-bearing and operator-bearing prefixes are matched to a row and a column
 | **Group**           | ✓ | ✓ |   | ✓ | ✓ |   |   | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |   | ✓ | ✓ |
 | **Document root**   | ✓ |   |   |   |   |   |   |   |   |   |   |   | ✓ | ✓ | ✓ |   | ✓ |
 
-There is no REF *row*: a `%KIND` admits what KIND admits, less the root-level elements, by rule 16. There is no Template *row* either: per rule 9, a `DEF…` element's children are validated by its base role's row (`DEFOBJ` admits what Object admits, `DEFREC` what Record admits, `DEFREL` what REL admits, `DEFHEAD` what HEAD admits, Property Templates what Property admits). The Template *column* governs where `DEF…` elements may be placed — Package and Group payload, a VAL's content, and the document root (rule 9(c)).
+There is no REF *row*: a `%KIND` admits what KIND admits, less the root-level elements, by rule 16. (A `_%KIND` is an Extension and follows the Extension row.) There is no Template *row* either: per rule 9, a `DEF…` element's children are validated by its base role's row (`DEFOBJ` admits what Object admits, `DEFREC` what Record admits, `DEFREL` what REL admits, `DEFHEAD` what HEAD admits, Property Templates what Property admits). The Template *column* governs where `DEF…` elements may be placed — Package and Group payload, a VAL's content, and the document root (rule 9(c)).
 
 **Extension admittance is broad.** Extensions are adjunct statements (§6.10) — vocabulary-defined assertions attached to an element that consumers may interpret and act on. Because Extensions don't constitute the element they attach to, they may appear under almost any parent role: data-bearing elements (Object, Record, Property, etc.) for provenance, presentation hints, and other instance-level adjuncts; vocabulary and schema elements (REL, Template) for predicate semantics and schema constraints; transport-layer wrappers (Package, Group) for transport metadata such as signing or routing directives. The Extension column in the matrix shows ✓ for all parent roles that admit children; the one exception is Annotation (leaf-only). On a Node element, Extensions carry display formatting among other adjuncts (§6.10).
 
 The Node row (§6.12) admits Node elements (the content), Qualifiers (how the parent is read), Extensions (what is said about it, display formatting among it), REFs (where it points), @-edges (statements whose subject is the parent, §6.4 E7) and Annotations. It admits no Property, Record, Block or VAL, and no Set but those of Qualifiers and of Extensions (§6.13.5): structured content reaches a Node element only through an @-edge's attribute children, by the @-Edge row, or a REF's children, by rule 16. The Set row admits no Node element: a Set's members match its element type (rule 6), and there are no Node Sets. It admits @-edges, REFs and VALs, which by the same rule stand only in a Set of that prefix (§6.13.3, §6.13.4).
 
-Template (`DEF…`) prefixes compose by their base role's row (rule 9): a `DEFOBJ` admits what an Object admits (including Blocks), a `DEFREC` what a Record admits, a `DEFREL` what a REL admits, a `DEFHEAD` what a HEAD admits, and the Property Templates what a Property admits. In every case this includes Extensions (carrying constraints that the validator enforces against instances — §8.4), REFs (for cross-references to Templates, configuration handles, interior pointers), and — on structure-base Templates — @-edges (declaring edge slots on instances). The Template column fixes their placement: Package and Group payload, a VAL's content, and the document root (rule 9(c)).
+Template (`DEF…`) prefixes compose by their base role's row (rule 9): a `DEFOBJ` admits what an Object admits (including Blocks), a `DEFREC` what a Record admits, a `DEFREL` what a REL admits, a `DEFHEAD` what a HEAD admits, and the Property Templates what a Property admits. In every case this includes Extensions (carrying constraints that the validator enforces against instances — §8.4), REFs (declaring REF slots on instances; what a Template says about another element is a `_%KIND` Extension, §6.10), and — on structure-base Templates — @-edges (declaring edge slots on instances). The Template column fixes their placement: Package and Group payload, a VAL's content, and the document root (rule 9(c)).
 
 The @-Edge row covers `@OBJ`, `@REL` and `@HEAD` (§6.4). Per axiom E3, attribute children describe the edge-as-substance. @-edges admit Records, Properties, Sets, Nodes, other @-edges (recursive: an edge's attribute may itself be an edge), REFs (handles in the attribute structure), VAL, and the adjunct triplet (Qualifier/Extension/Annotation).
 
@@ -2654,6 +2710,8 @@ The following rules are consequences of the matrix and are repeated here for cla
     - `_.STR` — Extension of a Qualifier
     - `DEFN.STR` — DEF-on-modifier-on-modifier
 
+    A modifier behind a `%` is part of the REF's target and does not count: `%_INT` and `_%_INT` are valid. Of the modifiers, only `_` takes a REF prefix (§6.10); `.%KIND`, `N%KIND` and `DEF%KIND` are NOT valid prefixes.
+
     The pattern for a role-prefix is `[@?][refinement-modifier?][base]` (§5). At most one of `.`, `_`, `N`, `DEF` may appear in the prefix-position-element slot; the slot is filled by at most one of these.
 
     Where multi-valued semantics on a template-defined value are needed, the structure is expressed through normal nesting:
@@ -2676,7 +2734,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 
     This restriction keeps the prefix vocabulary closed and bounded. The combinations expressible through nested structure are sufficient for all use cases the specification anticipates.
 
-13. **Set is a suffix, applied last.** The `*` Set marker follows the prefix of the Set's members. It composes with the value primitives, Record and VAL (`STR*`, `REC*`, `VAL*`), with the Qualifier and Extension forms of the primitives (`.STR*`, `_INT*`), with the @-Edge family (`@OBJ*`, `@REL*`, `@HEAD*`, rule 14a), and with every REF prefix (`%OBJ*`, `%.STR*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`). It does not compose with Object or HEAD (a data element does not nest them, rules 2 and 2a; §5.3.1), REL (a declaration, not collected as a Set), Block (a Block's parent holds its Blocks side by side, each told from the others by its label, §6.5), Annotation, Package or Group, with the Node family (`N*`, `NSTR*`: Node siblings may already share a `Name`, §4.4.4), with `DEF` (Templates are root-level declarations, not collected as a Set), or with itself (`STR**`; a list of lists is a `VAL*`, §6.13.4). A VAL creates no exception: several recorded Objects, HEADs or Blocks are a `VAL*`, one to each VAL (§6.11). A REF to a Set is written in brackets, `%[KIND*]`, and is valid only where the Set prefix `KIND*` is; brackets do not nest (§5.5).
+13. **Set is a suffix, applied last.** The `*` Set marker follows the prefix of the Set's members. It composes with the value primitives, Record and VAL (`STR*`, `REC*`, `VAL*`), with the Qualifier and Extension forms of the primitives (`.STR*`, `_INT*`), with an Extension that carries a REF (`_%DEFOBJ*`, `_%[STR*]*`), with the @-Edge family (`@OBJ*`, `@REL*`, `@HEAD*`, rule 14a), and with every REF prefix (`%OBJ*`, `%.STR*`, `%DEFOBJ*`, `%@OBJ*`, `%N*`, `%[STR*]*`). It does not compose with Object or HEAD (a data element does not nest them, rules 2 and 2a; §5.3.1), REL (a declaration, not collected as a Set), Block (a Block's parent holds its Blocks side by side, each told from the others by its label, §6.5), Annotation, Package or Group, with the Node family (`N*`, `NSTR*`: Node siblings may already share a `Name`, §4.4.4), with `DEF` (Templates are root-level declarations, not collected as a Set), or with itself (`STR**`; a list of lists is a `VAL*`, §6.13.4). A VAL creates no exception: several recorded Objects, HEADs or Blocks are a `VAL*`, one to each VAL (§6.11). A REF to a Set is written in brackets, `%[KIND*]`, and is valid only where the Set prefix `KIND*` is; brackets do not nest (§5.5).
 
 14. **@-Edge family is closed at three members.** The `@` sigil produces the @-Edge family (§6.4), restricted to three members by axiom E5: `@OBJ` (target is an Object), `@REL` (target is a REL declaration), and `@HEAD` (target is a HEAD, §6.17). The sigil does not compose with any other base or modifier-base to produce additional edge prefixes; `@REC`, `@BLK`, `@.STR`, `@DEFOBJ`, `@VAL`, `@N`, `@NSTR`, and so on are NOT @-edges. To point at any of those roles, use a REF (`%REC`, `%BLK`, `%.STR`, `%DEFOBJ`, `%VAL`, `%N`, §6.16).
 
@@ -2685,6 +2743,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 15. **Sigil composition prohibitions.** The following compositions are malformed:
     - `@@KIND` — no @-edge whose target is itself an @-edge. To reify a specific @-edge, use a `%@OBJ`, `%@REL` or `%@HEAD` REF with the edge's key (§6.16 R5).
     - `%%KIND` — no REF whose target is itself a REF (§6.16 axiom R6). A REF is not a reference target; to point at what a REF points at, address the target directly.
+    - `%_%KIND` — no REF whose target is an Extension that carries a REF, on the same ground.
     - `@%KIND` — no @-edge whose target is a REF. @-edges target independent graph-entities (§6.4 axiom E5); a REF is a field of its parent, not a graph-entity.
     - `%REM` — no REF whose target is an Annotation (§5.3.3).
 
@@ -2694,7 +2753,7 @@ The following rules are consequences of the matrix and are repeated here for cla
 
     (b) *Nothing is required.* A rule that a role must hold something, such as a VAL its one occupant, is met by the target. A `%VAL` holds one occupant or none, never two.
 
-    A REF's Resource is a target literal (§4.2.6), and it carries a `Name` or a `#predicate` (§7.3). A `%KIND*` is not a REF but a Set, and follows the Set row.
+    A REF's Resource is a target literal (§4.2.6), and it carries a `Name` or a `#predicate` (§7.3). A `%KIND*` is not a REF but a Set, and follows the Set row. A `_%KIND` is not a REF but an Extension, and follows the Extension row.
 
 ### 7.3 Identifier Rules
 
@@ -2729,6 +2788,7 @@ Per §3.3, when a Resource is present, its value-kind MUST be consistent with th
 - Set prefixes (`STR*`, `REC*`, `@OBJ*`, `%OBJ*`, and every other prefix ending in `*`) carry NO Resource of their own — a Set's content is its member children (§6.13). The members carry resources of the base family. For the same reason a Set's Type claim types its members, not the Set (§6.13.2).
 - @-Edge prefixes (`@OBJ`, `@REL`, `@HEAD`) carry `target` resources whose role matches the prefix: `@OBJ` resolves to an Object; `@REL` resolves to a REL declaration; `@HEAD` resolves to a HEAD (see §6.4).
 - REF prefixes (every `%KIND` and `%[KIND*]` form, §6.16) carry `target` resources. The Resource is a target literal (any of the five forms per §4.2.6) whose resolved-element role is declared by the wrapped prefix: `%OBJ` → Object; `%REC` → Record; `%DEFOBJ` → Template; `%@OBJ` → Object-edge; `%[STR*]` → Set of strings; and so on.
+- An Extension that carries a REF (`_%KIND`, `_%[KIND*]`, §6.10) carries a `target` resource, on the terms of the `%KIND` it wraps.
 - Annotation prefix (`REM`) carries `string` resources.
 
 The Resource itself is optional on Resource-bearing roles; an element with no Resource represents a null value (instance context) or a slot declaration (Template context). See §3.3.3.
@@ -2746,7 +2806,7 @@ A conforming parser MUST reject any document containing:
 - A Node element without a `Name` (§7.3).
 - An `N` carrying a Type claim (§6.12). (A scalar Node element whose claim resolves to a Template of the wrong base role is a Layer 2 failure, §8.2.2.)
 - Two siblings that share a `Name` where §4.4.4 forbids it: any two named siblings, except two Node-element children of a Node element, Extensions and Annotations, Set members, a VAL's occupant, and Package or Group payload.
-- A prefix composed against §5 and §7.2 rules 12 to 14, including `NREC`, `NR` and any other `N` on a non-primitive base, `N*`, `NSTR*` and the other Node Set forms, `NN`, `.N`, `_N`, `@N` and `DEFN`; and against rules 13 and 15, including `%REM`, nested brackets, and brackets around anything but a valid Set prefix.
+- A prefix composed against §5 and §7.2 rules 12 to 14, including `NREC`, `NR` and any other `N` on a non-primitive base, `N*`, `NSTR*` and the other Node Set forms, `NN`, `.N`, `_N`, `@N`, `DEFN`, `.%KIND` and `N%KIND`; and against rules 13 and 15, including `%_%KIND`, `%REM`, nested brackets, and brackets around anything but a valid Set prefix.
 - A slot of a Template with neither a `Name` nor a `Predicate`, or two sibling slots without a `Name` that share prefix and `Predicate` (§8.2.1).
 - A Set carrying a Resource (§7.4).
 - A Set containing a member whose prefix does not match the Set's element type.
@@ -2774,9 +2834,9 @@ Schemas in GDX are themselves GDX documents. This section defines the schema mec
 
 - **Template structure (§8.1, §8.3).** Templates are GDX elements with `DEF…` prefixes. They declare the structural shape an instance is expected to satisfy: which child slots exist, what role each carries, what Predicate each aligns to, what Type each claims. Templates are GDX-native: this specification defines their grammar, their composition rules, and how they are resolved.
 
-- **Template-instance alignment (§8.2).** An instance carrying a Type claim asserts that its structure aligns to the claimed Template. Conformance is two steps: the `--type` token is first resolved to a Template by the Template's `Id` (§8.5.2), then the instance's children are aligned to that Template's slots by `Name`, and where no `Name` matches by prefix and `Predicate` (§8.2.1). The universal claim rule (§8.2.3) governs how Template-declared and instance-declared values reconcile on aligned slots; materialization (§8.2.4) is the recommended persistence form. Both steps are part of Layer 2 — Structural Conformance (§2.2).
+- **Template-instance alignment (§8.2).** An instance carrying a Type claim asserts that its structure aligns to the claimed Template. Conformance is two steps: the `--type` token is first resolved to a Template by the Template's `Id` (§8.5.2), then the instance's children are aligned to that Template's slots by `Name`, and where no `Name` matches by prefix and `Predicate` (§8.2.1). The universal claim rule (§8.2.3) governs how Template-declared and instance-declared values reconcile on aligned slots; a Template may declare one supertype, whose slots then accept its instances (§8.2.5); materialization (§8.2.4) is the recommended persistence form. Both steps are part of Layer 2 — Structural Conformance (§2.2).
 
-- **Constraint Extensions (§8.4).** Constraint vocabularies — XSD, JSON Schema, OWL profiles, bespoke domain vocabularies — are expressed as Extension elements on Template slots. The Extension carriers (`_STR`, `_INT`, etc.) are GDX-native. The constraint identifiers they carry (`xsd:minInclusive`, `json:pattern`, etc.) are vocabulary-defined and opaque to GDX. This is Layer 3 — Constraint Conformance (§2.2). Multiple constraint vocabularies MAY coexist on the same Template; each is interpreted independently by consumers that understand its identifiers.
+- **Constraint Extensions (§8.4).** Constraint vocabularies — XSD, JSON Schema, OWL profiles, bespoke domain vocabularies — are expressed as Extension elements on Template slots. The Extension carriers (`_STR`, `_INT`, `_%KIND`, etc.) are GDX-native. The constraint identifiers they carry (`xsd:minInclusive`, `json:pattern`, etc.) are vocabulary-defined and opaque to GDX. This is Layer 3 — Constraint Conformance (§2.2). Multiple constraint vocabularies MAY coexist on the same Template; each is interpreted independently by consumers that understand its identifiers.
 
 This layered model is what makes GDX a structural schema with pluggable constraint vocabularies (§1.2). The structural surface — what Templates declare, how slots align, how Extensions attach — is fixed by this specification. The constraint surface is open: any vocabulary may define its own constraint identifiers and ride atop the GDX carrier mechanism without negotiating with GDX or with other vocabularies.
 
@@ -2813,9 +2873,9 @@ An instance element claims a Template by writing the Template's `Id` in its `--t
 
 The Type claim is a Layer 2 (structural) assertion (§2.2). Resolving the token and validating the instance against the Template are operations performed after parsing and representation validation. An instance may be representation-conforming (Layer 1) without being structurally conforming (Layer 2): the structure is well-formed, but the contents may not satisfy the claimed Template.
 
-**Type identity is nominal, not structural.** An instance carrying `--com.acme.Customer` asserts that it is of type `com.acme.Customer` — the identity is the Template's Id, resolved as such (§8.5.2). Two Templates that happen to declare the same shape are nonetheless distinct types, because their Ids differ; an instance of one is not silently an instance of the other. Nominal typing is exactly what Id-based resolution provides: identity travels as a durable token, independent of structural coincidence and independent of any descriptive Name either Template carries.
+**Type identity is nominal, not structural.** An instance carrying `--com.acme.Customer` asserts that it is of type `com.acme.Customer` — the identity is the Template's Id, resolved as such (§8.5.2). Two Templates that happen to declare the same shape are nonetheless distinct types, because their Ids differ; an instance of one is not silently an instance of the other. It is one only where a Template declares the other as its supertype (§8.2.5). Nominal typing is exactly what Id-based resolution provides: identity travels as a durable token, independent of structural coincidence and independent of any descriptive Name either Template carries.
 
-**Conformance is a separately observable relation.** An instance of type A MAY structurally conform to a Template B — its children align to B's slots, its values satisfy B's declared metadata — without B being its type. This cross-type conformance is observable and useful: validators can check an instance against multiple schemas, versioning tools can detect that the Template with Id `acme:swatch.v1` conforms to the one with Id `acme:swatch.v2`, migration tooling can identify candidate transformations between related types. But conformance does not redefine identity: the `--type` claim — resolved by Id — is what travels with the data. Consumers MUST NOT silently substitute one type for another even when their instances mutually conform; the original type claim is preserved and any cross-conformance is surfaced as a derived observation, not a rewrite.
+**Conformance is a separately observable relation.** An instance of type A MAY structurally conform to a Template B — its children align to B's slots, its values satisfy B's declared metadata — without B being its type. This cross-type conformance is observable and useful: validators can check an instance against multiple schemas, versioning tools can detect that the Template with Id `acme:swatch.v1` conforms to the one with Id `acme:swatch.v2`, migration tooling can identify candidate transformations between related types. But conformance does not redefine identity: the `--type` claim — resolved by Id — is what travels with the data. Consumers MUST NOT silently substitute one type for another even when their instances mutually conform; the original type claim is preserved and any cross-conformance is surfaced as a derived observation, not a rewrite. Accepting an instance of a declared subtype (§8.2.5) is not such a substitution: the relation is declared and checked, and the instance keeps its own type.
 
 #### 8.2.1 Slot Alignment
 
@@ -2859,7 +2919,7 @@ These children are not slots: they take no part in steps 1 to 3, and the two rul
 
 When an element is untyped, its `Name`s are free identifiers — they carry semantic weight on their own, because there is no Template to resolve them against. When an element claims a `--type`, resolution (by Id, §8.5.2) locates the Template, and the type then declares a set of expected slot names to which the instance's `Name`s bind. The `Name` still says which field of its parent the child is (§3.1.1); the type adds what that field means. The name must still be carried by the instance because alignment is an instance-to-template match: which filler claims which slot is irreducible instance information the type cannot supply. `Name` and `--type` therefore operate at different levels — `--type` resolves the Template by Id; `Name` aligns the instance's children to that Template's slots — and reinforce rather than duplicate.
 
-**Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, never onto its members (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the effective claim on the Set comes from the Template, a member that carries its own claim is Layer 2 non-conforming: materializing the Set would make the document malformed (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers>`) is declared the same way, without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's. So is a `<VAL* args>` slot (§6.13.4).
+**Set slots.** A Template declares a Set slot as it declares any slot, with the Set prefix and a Name (`<REC* fabrics>`). A Type claim on the slot names its members' Template, as it does on an instance Set (§6.13.2): `<REC* fabrics --x:fabric>` declares a slot whose members are `x:fabric` Records. The slot's claim reconciles with the instance Set's under the claim rule (§8.2.3) like any nested `--type`, and materialization writes it onto the instance Set, not onto its members, unless a member carries a claim of its own (§8.2.4). Each member of the instance Set is then aligned to the claimed Template. When the instance Set carries no claim and a member does, the slot's claim reconciles with each member instead: a member that claims the slot's Template or a subtype of it (§8.2.5) conforms, any other claim is a conflict, and a member with no claim takes the slot's. One Set can therefore hold several subtypes of the slot's type. A Set that carries a claim itself types all its members, and none of them may carry one (§7.2 rule 6a). Constraints on the number of members (`gdx:minItems` and similar, §6.13.1) are carried by the slot as before and are unaffected by its Type claim. An @-edge or REF Set slot (`<@OBJ* members>`, `<%OBJ* reviewers --acme:Person>`) is declared the same way, the first without a Type claim (§6.13.3); its `Predicate` reconciles with the instance Set's, never with a member's. So is a `<VAL* args>` slot (§6.13.4).
 
 ```
 <DEFREC &x:roll
@@ -2886,7 +2946,9 @@ A `--type` token MUST resolve to a Template whose base role matches the instance
 - A `REL` may claim `DEFREL` only (§6.15). An @-edge may not claim one, `@REL` included: a `DEFREL` describes the declaration of a predicate, not an edge.
 - A `HEAD` may claim `DEFHEAD` only (§6.17).
 - A Qualifier or an Extension claims the Property Template of its value-kind, by the Property row above: `.STR`/`.S` and `_STR`/`_S` may claim `DEFSTR` only, `.INT` and `_INT` `DEFINT` only, `.FLOAT` and `_FLOAT` `DEFFLOAT` only, `.BOOL` and `_BOOL` `DEFBOOL` only, `.BYTE` and `_BYTE` `DEFBYTE` only. The claim types the value: only the Template's value constraints and value default apply (§6.9, §6.10).
-- A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of @-edges, of REFs or of VALs may claim none, because no Template has an @-edge, a REF or a VAL as its base role (§6.13.3, §6.13.4).
+- A Template claims a Template with the same prefix, its supertype (§8.2.5): a `DEFOBJ` may claim a `DEFOBJ` only, a `DEFREC` a `DEFREC` only, and so on.
+- A REF claims the Template of its **target** (§6.16 R7), by the row of the role it wraps: `%STR` may claim `DEFSTR` only, `%OBJ` `DEFOBJ` only, `%[REC*]` `DEFREC` only, and a `%DEF…` what its base role may. A REF to a role that claims nothing (`%N`, `%BLK`, `%VAL`, `%@OBJ`, `%PKG` and so on) may claim none. An Extension that carries a REF (`_%KIND`) claims as its `%KIND` does.
+- A Set (`STR*`, `REC*`, and the other `*` forms) claims the Template of its **members** (§6.13.2), by the member's row above: a `STR*` may claim `DEFSTR` only, a `REC*` `DEFREC` only, and so on. There is no Set Template (`DEF…*` does not exist, §7.2 rule 13); the Set's claim is checked as each member's claim. A Set of REFs claims as its members do. A Set of @-edges or of VALs may claim none, because no Template has an @-edge or a VAL as its base role (§6.13.3, §6.13.4).
 - A scalar Node element claims the Property Template of its value-kind, by the Property row above: `NSTR`/`NS` may claim `DEFSTR` only, `NINT`/`NI` `DEFINT` only, `NFLOAT`/`NF` `DEFFLOAT` only, `NBOOL`/`NL` `DEFBOOL` only, `NBYTE`/`NB` `DEFBYTE` only. The claim types the value, as a Property's does (§8.3): only the Template's value constraints and value default apply. Its child slots are neither checked against the element's children nor materialised onto it, and take no part in the claim rule (§8.2.3). An `N` carries no claim (§6.12).
 
 Cross-role claims (e.g., a Record instance claiming an Object Template) are Layer 2 structural-conformance failures.
@@ -2903,17 +2965,20 @@ A Template MAY declare values for fields that the instance can also carry: the `
 | silent | claimed | instance | The instance freely supplies a value; the Template imposes no constraint. |
 | claimed | silent | Template | The Template's value is the effective value, implicitly carried by the instance. |
 | claimed | claimed (matching) | confirmed | Both sides agree. The claim is affirmed. |
-| claimed | claimed (differing) | — | **Conflict.** The instance is Layer 2 non-conforming. |
+| claimed | claimed (a declared subtype; `Type` only) | instance | **Narrowed.** The instance conforms, and is checked against the Template it claims (§8.2.5). |
+| claimed | claimed (differing otherwise) | — | **Conflict.** The instance is Layer 2 non-conforming. |
 
 The rule applies independently to each field. An instance MAY satisfy the rule for `Predicate` (case 3 — Template-supplied) while freely supplying its own `Resource` value where the Template declares no default (case 2 — free instance claim), with both outcomes being valid.
 
 **The `Id` field is excluded from the claim rule.** An Id is an addressing decision of the document it is written in, never a Template claim. A Template is an element like any other, so an Id on one of its slots is that slot's identity within the Template (declaration-scoped, §4.4.5): other definitions MAY refer to the slot by it, as a REF reaches any interior id (§6.16), and it stays stable when the slot's Name changes. It is not a claim on the slot's instances: it is not reconciled with an instance's Id, not materialized onto the instance (§8.2.4), and not consulted during schema validation (§8.2.1). The exclusion is structural, not stylistic: Ids are scope-unique (§4.4.5) while a Template is a reusable shape, so a slot's Id offered to every instance would stamp a scope-unique value onto each — two instances of the same Template within one Object scope, or the members of a typed Set, would carry colliding Ids, producing a malformed document from conforming inputs — and would take the instance's own Id, which is what its references bind to. Instances freely carry Ids of their own. Whether a Template may, through vocabulary-defined metadata, offer its slot's Id to an instance in particular situations (for example a slot that occurs once in each instance, so that references to the instance's element survive a rename of the field) is not defined by this specification.
 
+**The `Type` field accepts a declared subtype.** Where a slot claims `acme:Person`, an instance that claims `acme:Employee` conforms if `acme:Employee` declares `acme:Person` as its supertype, directly or through others (§8.2.5). The instance's claim is the effective one and is never rewritten to the slot's. The reverse is a conflict: a slot that claims `acme:Employee` does not accept an `acme:Person`. The rule for the other fields is unchanged.
+
 The differing-claims case (the conflict row) MUST be reported as a Layer 2 non-conformance. Implementations MUST NOT silently prefer one side over the other.
 
 **Empty predicates under the claim rule.** An @-edge with an empty predicate (§6.4.2) is *silent* on the `Predicate` field: the relationship's existence is asserted by the role, but the field carries no claim about its nature. The standard matrix applies — when the aligned Template slot declares a predicate, the Template's name is the effective value (case 3), and materialization (§8.2.4) fills the field on the same edge (such an edge can only have aligned by its `Name`, §8.2.1): refinement of what was left open, never mutation of a prior claim. A Template MAY instead declare, through a vocabulary-defined constraint (§8.4), that undefined relationships are unacceptable for a slot or document class; an instance edge with an empty predicate is then Layer 3 non-conforming with respect to that vocabulary.
 
-**Scope of "default."** Templates declaring a default `Resource` value declare the value as a fallback: when the instance is silent, the default applies; when the instance carries a value, the instance's value is the effective value. This is case 3 of the rule. A future revision MAY define a "fixed" claim scope, in which a Template's value is required (and a differing instance is a conflict) rather than a default; the distinction is one of claim scope, but the four-case matrix above is unchanged.
+**Scope of "default."** Templates declaring a default `Resource` value declare the value as a fallback: when the instance is silent, the default applies; when the instance carries a value, the instance's value is the effective value. This is case 3 of the rule. A future revision MAY define a "fixed" claim scope, in which a Template's value is required (and a differing instance is a conflict) rather than a default; the distinction is one of claim scope, but the matrix above is unchanged.
 
 #### 8.2.4 Materialization
 
@@ -2943,11 +3008,55 @@ This creates a real difference between the instance's logical content and its pe
 >
 ```
 
-Materialization applies to the claim-bearing fields named in §8.2.3: `Predicate`, `Resource` defaults, and nested `--type` claims. A nested `--type` on a Set slot materializes onto the instance Set only; its members take it as their effective type (§6.13.2) and are not given a claim of their own. It does NOT extrapolate beyond what the Template explicitly declares; missing slots are not added — including slots for which the Template declares a default Resource — and Constraint Extensions (§8.4) are not copied from Template to instance (constraints are vocabulary-defined and remain Template-scoped). The absent-slot rule is deliberate: the instance is the reality, and a slot's absence may itself be meaningful (the slot may have been deliberately removed); materialization refines what is present, it never resurrects what is not. A default Resource therefore materializes only into a *present-but-null* slot. Imparting Template defaults into a brand-new instance — filling in every defaulted slot at creation time — is an *instantiation* operation performed by authoring tooling, not part of materialization; once instantiated, the materialized representation is authoritative.
+Materialization applies to the claim-bearing fields named in §8.2.3: `Predicate`, `Resource` defaults, and nested `--type` claims. A nested `--type` on a Set slot materializes onto the instance Set only; its members take it as their effective type (§6.13.2) and are not given a claim of their own. The exception is an instance Set without a claim in which a member carries one (§8.2.1): the slot's claim then materializes onto each member that has none, and not onto the Set, which would be malformed (§7.2 rule 6a). A claim narrowed to a subtype (§8.2.3) is already written and stays as it is. It does NOT extrapolate beyond what the Template explicitly declares; missing slots are not added — including slots for which the Template declares a default Resource — and Constraint Extensions (§8.4) are not copied from Template to instance (constraints are vocabulary-defined and remain Template-scoped). The absent-slot rule is deliberate: the instance is the reality, and a slot's absence may itself be meaningful (the slot may have been deliberately removed); materialization refines what is present, it never resurrects what is not. A default Resource therefore materializes only into a *present-but-null* slot. Imparting Template defaults into a brand-new instance — filling in every defaulted slot at creation time — is an *instantiation* operation performed by authoring tooling, not part of materialization; once instantiated, the materialized representation is authoritative.
 
 **Materialization is RECOMMENDED for persistence and exchange.** Documents that will be persisted, transmitted, archived, or signed SHOULD be materialized before they are written. This preserves the search and self-description properties of the data when the Template is not accessible at read time. Materialization is OPTIONAL for in-memory processing; tools MAY apply the §8.2.3 claim rule on-the-fly during processing without rewriting the document.
 
 A materialized instance is semantically equivalent to its non-materialized form: per §8.2.3 case 4, every materialized field's value matches the Template's claim, producing affirmed conformance. A receiver of a materialized document MUST treat it as equivalent to the corresponding non-materialized document.
+
+#### 8.2.5 Supertypes
+
+A Type claim on a Template declares the Template's **supertype**. `<DEFOBJ &acme:Employee --acme:Person …>` says that every `acme:Employee` is an `acme:Person`: an instance of Employee is accepted wherever a Person is claimed.
+
+```
+<DEFOBJ &acme:Person
+    <STR #schema:name name>
+    <REC home --acme:Address>
+>
+
+<DEFOBJ &acme:Employee --acme:Person
+    <STR #schema:name name>
+    <REC home --acme:USAddress>
+    <STR badge>
+>
+
+<DEFOBJ &acme:Invoice
+    <%OBJ customer --acme:Person>
+>
+```
+
+If Bob claims `acme:Employee`, an invoice's `customer` may be Bob. `acme:USAddress` is taken to declare `acme:Address` as its supertype.
+
+**One supertype.** A Template declares at most one, because an element carries at most one Type claim. Supertypes chain: if Manager declares Employee and Employee declares Person, a Manager is a Person. Template B is a **subtype** of Template A when following the supertypes from B reaches A. A chain MUST NOT return to a Template already in it; every Template in such a cycle is Layer 2 non-conforming.
+
+**Nothing is inherited.** The subtype writes out every slot it has, those it shares with its supertype included (§8.6). No slot, `Predicate`, default or Extension is copied from the supertype to the subtype or to the subtype's instances. An instance is checked against the Template it claims, and not again against the supertypes.
+
+**The declaration is checked.** The supertype is resolved as any Type claim is (§8.5.2). The subtype's slots are then aligned to the supertype's by the rules that align an instance's children (§8.2.1), and at every level at which the supertype declares slots:
+
+- Every slot of the supertype MUST be filled by a slot of the subtype with the same prefix. A slot without a `Name` does not fill a named one, since it takes any number of children and a named slot takes one.
+- Where the supertype's slot carries a `Predicate`, the subtype's MUST carry the same one.
+- Where the supertype's slot carries a Type claim, the subtype's MUST claim the same Template or a subtype of it. While a declaration is being checked it is taken to hold, so a type may refer to itself: Person may have a slot of type Person which Employee narrows to Employee.
+- What is matched by position or by role and not by name, such as the occupant of a VAL or the Body of a `DEFHEAD`, is compared in the same way.
+
+The subtype MAY do anything else: add slots, add a `Predicate` or a Type claim where the supertype's slot has none, and set, change or omit a default Resource, which is a fallback and not a requirement (§8.2.3).
+
+**Extensions are not compared.** What they mean belongs to their vocabulary (§8.4). A validator that knows the vocabulary SHOULD report a subtype whose constraints accept what its supertype's refuse, including a slot that the supertype requires and the subtype marks optional. That is a Layer 3 finding about the subtype.
+
+**When the check fails.** The subtype is Layer 2 non-conforming, and the report names the subtype and the slot at fault. A supertype that does not resolve is reported on the subtype as any unresolved claim is (§8.5.3). In both cases, and in a cycle, the declaration establishes nothing: the Template is still a type, but its instances are not accepted as instances of the supertype.
+
+**An instance has one type.** Bob's type is `acme:Employee`, whichever slot Bob fills. A reader that is asked for the type answers with that claim; a reader that is asked whether Bob is an `acme:Person` follows the supertypes.
+
+**Decision: a Template's own `--type` declares one supertype, which is checked and gives the subtype nothing.** *Alternative considered:* unrelated Templates, as before v0.43.0. *Rejected because:* a slot could then accept one type and no variant of it, and a vocabulary cannot repair that: a vocabulary may refuse what the core accepts, but not accept what the core refuses. *Alternative considered:* inheriting the supertype's slots. *Rejected because:* of the failures described in §8.6. A checked declaration has the opposite effect, since a subtype that no longer fits is reported. *Alternative considered:* accepting any Template whose shape fits. *Rejected because:* type identity is nominal (§8.2), and two types with one shape need not mean the same thing. *Alternative considered:* several supertypes, by repeating `--type`. *Rejected because:* an element carries one Type claim, and a Template is an element like any other. Whether an instance also has the shape of an unrelated Template remains a separate observation (§8.2).
 
 ### 8.3 Property Templates and Semantic Types
 
@@ -2976,7 +3085,7 @@ The specific identifiers used in examples (`gdx:email`, `gdx:i8`, `gdx:csv`, `gd
 
 Constraint Extensions are one specific application of the broader Extension mechanism (§6.10): Extensions attached to Template slots that vocabulary-aware validators interpret as constraints on instances. Other applications of the Extension mechanism — provenance on Objects, presentation hints on Properties, predicate semantics on RELs (§6.15), and so on — share the same underlying shape (vocabulary-defined adjunct statements) but are interpreted by other consumers. This section covers the constraint use specifically; the general adjunct-Extension framing is in §6.10.
 
-Extensions on Template properties carry vocabulary-defined constraints that instances may be evaluated against. The structural carriers — the closed set of Extension prefixes (`_STR`/`_S`, `_INT`/`_I`, `_FLOAT`/`_F`, `_BOOL`/`_L`, `_BYTE`/`_B`) — are defined by this specification (§6.10). The *vocabulary* of constraint identifiers (such as `xsd:minInclusive`, `json:pattern`, `gdx:maxLength`, or any application-defined equivalents) is defined by external vocabularies, not by this core specification.
+Extensions on Template properties carry vocabulary-defined constraints that instances may be evaluated against. The structural carriers — the closed set of Extension prefixes (`_STR`/`_S`, `_INT`/`_I`, `_FLOAT`/`_F`, `_BOOL`/`_L`, `_BYTE`/`_B`, and `_%KIND` for a REF) — are defined by this specification (§6.10). The *vocabulary* of constraint identifiers (such as `xsd:minInclusive`, `json:pattern`, `gdx:maxLength`, or any application-defined equivalents) is defined by external vocabularies, not by this core specification.
 
 **GDX records but does not interpret.** Constraint identifiers are extension-layer content (§2.1): the core records them as well-formed elements but assigns no meaning. The parser validates that each Constraint Extension is structurally well-formed (correct carrier prefix, valid value-kind, attached at a position where Extensions are admitted per §7.1). It does not interpret the identifier itself. Implementations MUST NOT interpret constraint semantics at the core layer; meaning is supplied by the vocabulary that defines the identifier, evaluated by a consumer that understands that vocabulary.
 
@@ -2994,7 +3103,9 @@ The general form of a Constraint Extension on a Template slot is:
 >
 ```
 
-Where `_X` is one of the Extension carrier prefixes (`_STR`/`_S`, `_INT`/`_I`, `_FLOAT`/`_F`, `_BOOL`/`_L`, `_BYTE`/`_B`) and `constraintIdentifier` is drawn from a constraint vocabulary.
+Where `_X` is one of the Extension carrier prefixes (`_STR`/`_S`, `_INT`/`_I`, `_FLOAT`/`_F`, `_BOOL`/`_L`, `_BYTE`/`_B`, `_%KIND`) and `constraintIdentifier` is drawn from a constraint vocabulary.
+
+**A constraint may name other elements.** A `_%KIND` or a Set of them (§6.10) states a restriction in terms of Templates, Objects or shared values: which types a REF slot, an edge slot or a string slot accepts, or which Objects are permitted. A `--type` on a slot is checked by the core, names one Template and accepts its declared subtypes (§8.2.5); a constraint is checked by its vocabulary, may name several, and can stand on a slot that takes no claim, such as an @-edge. What the constraint means, including whether a subtype of a listed type also counts, is the vocabulary's to say.
 
 #### 8.4.1 Parallel Constraint Vocabularies
 
@@ -3033,6 +3144,7 @@ A validator processing a Template applies the Constraint Extensions it recognize
 - If the validator recognizes a constraint and the instance satisfies it, validation continues.
 - If the validator recognizes a constraint and the instance fails it, the instance is reported as Layer 3 non-conforming with respect to that vocabulary.
 - If the validator does not recognize a constraint identifier, the validator MAY emit a warning (to indicate that a constraint was present but not checked) and MUST NOT fail validation on the unrecognized identifier alone.
+- If the validator recognizes a constraint but needs a target of it (`_%KIND`) that does not resolve, it reports the constraint as **unevaluated**, neither satisfied nor violated.
 
 This permissive behavior on unrecognized identifiers allows vocabularies to evolve without breaking implementations that have not been updated, and allows multiple vocabularies to coexist as described above. An implementation that supports vocabulary version N reads documents using vocabulary version N+1 successfully, treating unknown identifiers as advisory. An implementation that supports only XSD reads a document carrying both XSD and JSON-Schema constraints successfully, applying XSD semantics and warning (or silently ignoring, per the implementation's mode — §8.5.1) on the JSON-Schema portion.
 
@@ -3064,6 +3176,8 @@ Implementations MUST follow this order by default. Implementations MAY provide c
 
 The default order (local first, then declared vocabularies, then global) reflects the principle that closer scopes are more specific and authoritative. A Template defined within a document is always intended for that document; vocabulary-defined Templates are shared definitions; globally-addressable Templates are the most general fallback.
 
+A Template's own `--type` token, its supertype (§8.2.5), is resolved in the same way. A resolver that follows supertypes MUST detect a cycle.
+
 Resolvers SHOULD cache resolved Templates to avoid repeated lookups. Cache invalidation is implementation-defined; resolvers MAY treat resolved Templates as stable for the lifetime of a process or until an explicit reload.
 
 **Why Id, not Name.** The `--type` token resolves on the Template's durable Id rather than its descriptive Name because a Type claim, like every link, points at an identity — the same reasoning that makes an @-edge resolve to an Object's Id (§6.4.1). Anchoring resolution to Name would put the one mechanism that most requires stability on top of the one field the model defines as non-durable (§3.1, §4.4.2). It would also force an asymmetry under versioning: a published Template evolving `acme:swatch.v2` → `acme:swatch.v3` mints a new identity, and if identity and descriptive label were the same field, the "don't rename referenced identities" discipline and the "version by minting a new identifier" discipline would collide on one token. Splitting them dissolves the collision — the Id carries versioned identity, the Name carries whatever human label the author wants, and the two evolve on their own schedules. This mirrors established practice: RDF/OWL resolve on IRI while `rdfs:label` floats; Protocol Buffers bind the wire contract to field numbers while field names change freely; capability and content-addressed systems bind to identity tokens, never mutable labels.
@@ -3076,7 +3190,7 @@ When a `--type` token cannot be resolved:
 - The error MUST identify the unresolved Type claim and the element that carries it.
 - Validation of the rest of the document continues; resolution failures do not halt validation.
 
-A resolution failure is distinct from a Template-mismatch error. The former means "the `--type` token matches no known Template Id"; the latter means "the token resolves to a Template, but the instance does not align to it." Implementations should distinguish these in error reports.
+A resolution failure is distinct from a Template-mismatch error. The former means "the `--type` token matches no known Template Id"; the latter means "the token resolves to a Template, but the instance does not align to it." Implementations should distinguish these in error reports. A supertype that a Template does not satisfy (§8.2.5) is a mismatch of the second kind, reported on the Template that declares it.
 
 In the content of a VAL (§6.11 axiom 7) an unresolved claim is not a non-conformance: the element's conformance to that Template is reported as **unevaluated**. A claim there that does resolve is checked as anywhere else, and a mismatch is an error.
 
@@ -3099,11 +3213,13 @@ The format of error reports is implementation-defined; the recommendation is for
 
 ### 8.6 Templates Are Flat; Companion Vocabulary
 
-GDX Templates are flat shape declarations. A Template's effective contract is exactly what the Template declares; Templates do not inherit fields or constraints from other Templates. Shared structure across Templates is achieved through application convention, vocabulary versioning, or tooling — not through a Template-level inheritance mechanism.
+GDX Templates are flat shape declarations. A Template's effective contract is exactly what the Template declares; Templates do not inherit fields or constraints from other Templates, a declared supertype (§8.2.5) included. Shared structure across Templates is achieved through application convention, vocabulary versioning, or tooling — not through a Template-level inheritance mechanism.
 
 This decision is deliberate. Inheritance in distributed-vocabulary environments — where Templates from different vocabularies may reference each other across publication boundaries, without compile-time checking to catch breaks — creates failure modes (silent constraint propagation, transitive dependency brittleness, schema-evolution surprises) that outweigh the authoring conveniences inheritance provides. Applications needing shared structure across Templates should publish Templates as flat declarations, possibly generated by tooling from a common source.
 
-A Template's relationship to other Templates is expressed through Type claims on its child elements. A Customer Template that has an `address` Record whose shape conforms to an Address Template uses `<REC address --Address>` — a structural claim at the field level, not at the Template level. This composition pattern at the field level provides the shared-shape benefit without the propagation problems that Template-level inheritance would introduce.
+Declaring a supertype does not reintroduce these failures. It says that one type may stand where another is expected, and copies nothing. If the supertype changes, the subtype does not change with it: the declaration is checked again, and a subtype that no longer fits is reported.
+
+A Template is related to other Templates in two ways. Its own Type claim says what it *is* (§8.2.5). The Type claims on its child elements say what it *contains*. A Customer Template that has an `address` Record whose shape conforms to an Address Template uses `<REC address --Address>` — a structural claim at the field level, not at the Template level. This composition pattern at the field level provides the shared-shape benefit without the propagation problems that Template-level inheritance would introduce.
 
 **The GDX Common Vocabulary.** The GDX Common Vocabulary is a companion specification, separately versioned from this core specification. It defines a base set of widely useful Templates and Constraint Extensions covering numeric width and representation refinements, common semantic types (identifiers, dates, durations, currency), cryptographic and hash types, constraint identifiers, and predicate refinement extensions for use on REL declarations.
 
@@ -3276,9 +3392,9 @@ A single table can store an arbitrary GDX document with the following column str
 | `ResourceValue`| The Resource value, encoded per the value-kind                     |
 | `Type`         | The element's Type claim (NULL if not present)                     |
 
-The `Type` column holds the claim as written, so a member of a typed Set has NULL there and its parent Set's row holds the claim. The rows below a `VAL` row are that slot's content (§6.11 axiom 7): a lookup that starts outside it, and a query for the statements a document makes, pass over them. A query that selects on type selects on the *effective* type (§6.13.2): the row's own `Type`, or, for a Set member, its parent Set's. A store MAY index the effective type directly.
+The `Type` column holds the claim as written, so a member of a typed Set has NULL there and its parent Set's row holds the claim. The rows below a `VAL` row are that slot's content (§6.11 axiom 7): a lookup that starts outside it, and a query for the statements a document makes, pass over them. A query that selects on type selects on the *effective* type (§6.13.2): the row's own `Type`, or, for a Set member, its parent Set's. A store MAY index the effective type directly. A query for every instance of a type *or its subtypes* (§8.2.5) first collects the subtypes from the `Type` column of the Template rows; that column holds a Template's supertype, so a query for instances passes over Template rows. The `Type` of a REF row is about its target (§6.16 R7), so a query for elements of a type passes over REF rows.
 
-**Finding what is said about an element.** The statements about Bob are in two groups of rows: those whose parent is Bob's row, and those whose parent is a REF row whose value is Bob. The first are Bob's own record; the second are outside claims (§6.16 R3), and a query reports them with their `RootId`, which says who makes them. The second group is one join on the value a REF row already holds. The query MUST select on the `%` prefix as well as the value: an @-edge to Bob holds the same target, and its children describe the relationship.
+**Finding what is said about an element.** The statements about Bob are in two groups of rows: those whose parent is Bob's row, and those whose parent is a REF row whose value is Bob. The first are Bob's own record; the second are outside claims (§6.16 R3), and a query reports them with their `RootId`, which says who makes them. The second group is one join on the value a REF row already holds. The query MUST select on the `%` prefix as well as the value: an @-edge to Bob holds the same target, and its children describe the relationship. So does a `_%OBJ` Extension, whose children are about the Extension.
 
 A Block has no value to join on. The subject of a row under a Block is found by climbing `ParentId` past every Block (§6.5), so a store that holds Blocks MAY index the subject's `RowId` beside the parent's.
 
@@ -3385,11 +3501,11 @@ This subsection is the authoritative normative statement of GDX's layered confor
 
 **Layer 1 — Representation Conformance** addresses how data is encoded. It covers the structural rules of §3 through §7: prefix vocabulary, identifier grammar, literal forms, composition rules, and resource value-kind matching. Owned by GDX. Decidable at parse time without external context.
 
-**Layer 2 — Structural Conformance** addresses whether targets resolve and whether data aligns to declared shapes. It covers: @-Edge and REF target resolution (§6.4.1, §6.16) — including role-mismatch detection; `--type` and `#predicate` resolution to a Template or REL by that declaration's **Id** (§8.5.2); and Template-based alignment (§8.1, §8.2, §8.3) — instance children align to Template slots by **Name**, and where no Name matches by prefix and `Predicate` (§8.2.1). Resolution (by Id) and alignment (by Name, then Predicate) are distinct steps: resolution answers "which Template," alignment answers "do the instance's children fill its slots." Owned by GDX. Decidable by any consumer that can resolve Templates and targets, without external vocabulary knowledge.
+**Layer 2 — Structural Conformance** addresses whether targets resolve and whether data aligns to declared shapes. It covers: @-Edge and REF target resolution (§6.4.1, §6.16) — including role-mismatch detection; `--type` and `#predicate` resolution to a Template or REL by that declaration's **Id** (§8.5.2); the check of a Template against its declared supertype (§8.2.5); and Template-based alignment (§8.1, §8.2, §8.3) — instance children align to Template slots by **Name**, and where no Name matches by prefix and `Predicate` (§8.2.1). Resolution (by Id) and alignment (by Name, then Predicate) are distinct steps: resolution answers "which Template," alignment answers "do the instance's children fill its slots." Owned by GDX. Decidable by any consumer that can resolve Templates and targets, without external vocabulary knowledge.
 
 **Layer 3 — Constraint Conformance** addresses whether instance values satisfy the constraints expressed by a particular constraint vocabulary. Covers the Constraint Extensions of §8.4 (XSD, JSON Schema, the GDX Common Vocabulary, or any other). Owned by the constraint vocabulary, not by GDX. Decidable only by a consumer that understands the vocabulary's constraint identifiers. A document MAY be Layer 3-conforming with respect to one vocabulary and Layer 3-non-conforming with respect to another; the verdicts are independent and vocabulary-relative.
 
-A document is **fully conforming** at Layer 1 + Layer 2 if it is representation-conforming and structurally conforming with respect to all Templates claimed via `--type` and all @-Edge/REF targets it carries. A target or Type claim in the content of a VAL that does not resolve does not count against it (§6.4.1, §8.5.3). A document with no Type claims and no unresolved targets is fully conforming at Layer 1 + Layer 2 if it is representation-conforming. **Layer 3 conformance is always vocabulary-qualified**: a document is "Layer 3-conforming with respect to vocabulary V" when consumed by a V-aware consumer that finds no constraint violations. Claims of Layer 3 conformance MUST name the vocabulary against which the claim is made.
+A document is **fully conforming** at Layer 1 + Layer 2 if it is representation-conforming and structurally conforming with respect to all Templates claimed via `--type` and all @-Edge/REF targets it carries. A target or Type claim in the content of a VAL that does not resolve does not count against it (§6.4.1, §8.5.3), nor does the target of a `_%KIND` Extension (§6.4.1). A document with no Type claims and no unresolved targets is fully conforming at Layer 1 + Layer 2 if it is representation-conforming. **Layer 3 conformance is always vocabulary-qualified**: a document is "Layer 3-conforming with respect to vocabulary V" when consumed by a V-aware consumer that finds no constraint violations. Claims of Layer 3 conformance MUST name the vocabulary against which the claim is made.
 
 The layers are independent: a document may be Layer 1-conforming but Layer 2-non-conforming (well-formed but not satisfying its Template's structure, or carrying an unresolved target), and Layer 2-conforming but Layer 3-non-conforming for one vocabulary while Layer 3-conforming for another (same data; one vocabulary's constraints pass, another's fail). A conforming implementation MUST report and handle these verdicts distinctly; it MUST NOT collapse them into a single valid/invalid answer.
 
@@ -3441,7 +3557,7 @@ A parser MAY additionally implement structural conformance (Layer 2), constraint
 
 A document is **representation-conforming** if a representation-conforming parser accepts it without error.
 
-A document is **structurally conforming** (Layer 2) with respect to a set of Templates if, for every element carrying a Type claim resolvable to one of those Templates, the element's children align to the Template's declared slots (§8.1–§8.3), and if every @-Edge and REF target it carries resolves (§6.4.1, §6.16), those in the content of a VAL excepted (§6.4.1). This claim is vocabulary-independent: it is decidable by any consumer that can resolve Templates and targets, without loading any constraint vocabulary.
+A document is **structurally conforming** (Layer 2) with respect to a set of Templates if, for every element carrying a Type claim resolvable to one of those Templates, the element's children align to the Template's declared slots (§8.1–§8.3), or, on a REF, the target meets the claim (§6.16 R7; for a `_%KIND` Extension this is not required, §6.4.1), or, on a Template, the Template satisfies its supertype (§8.2.5), and if every @-Edge and REF target it carries resolves (§6.4.1, §6.16), those in the content of a VAL and those of Extensions (`_%KIND`) excepted (§6.4.1). This claim is vocabulary-independent: it is decidable by any consumer that can resolve Templates and targets, without loading any constraint vocabulary.
 
 A document MAY separately claim **constraint conformance** (Layer 3) with respect to one or more constraint vocabularies. A document is constraint-conforming with respect to vocabulary V if a V-aware consumer finds no violations of V's Constraint Extensions (§8.4) on the document. This claim is always vocabulary-qualified, per A.1: a bare "constraint-conforming" claim naming no vocabulary is not well-formed, since a document may be constraint-conforming for one vocabulary and non-conforming for another.
 
@@ -3466,7 +3582,7 @@ For applications requiring byte-for-byte stability (content-addressable storage,
 9. Boolean values appear as `true` or `false` (lowercase spelled-out form). The single-letter forms (`t`, `f`) and uppercase variants are NOT used in canonical output.
 10. Null Properties appear in the bare form (`<STR name>`), not the empty-value form (`<STR name : >`). The empty-value form is accepted on input but normalized to the bare form on canonical output.
 11. Field write order is exactly Prefix · Id · Predicate · Name · Resource · Type.
-12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `DEFREL`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), the Sets of either (`@OBJ*`, `%OBJ*`), and `VAL*`. A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
+12. Prefixes appear in **canonical form** — three-letter (or longer where natural) names in uppercase: `STR`, `INT`, `BOOL`, `FLOAT`, `BYTE`, `REC`, `OBJ`, `GRP`, `STR*`, `INT*`, `.STR`, `_STR`, `VAL`, `N`, `NSTR`, `NINT`, `NBOOL`, `NFLOAT`, `NBYTE`, `DEFSTR`, `DEFINT`, `DEFBOOL`, `DEFFLOAT`, `DEFBYTE`, `DEFREC`, `DEFOBJ`, `DEFREL`, `REL`, `REM`, `PKG`, `BLK`, the @-Edge family (`@OBJ`, `@REL`, `@HEAD`), the REF family (every `%KIND` and `%[KIND*]` form, §5.3.3), the Extensions that carry a REF (`_%KIND`), the Sets of any of these (`@OBJ*`, `%OBJ*`, `_%OBJ*`), and `VAL*`. A prefix contains no whitespace, brackets included. The minified single-letter forms (`S`, `I`, `L`, `F`, `B`, `R`, `O`, `G`, `S*`, `.S`, `_S`, `V`, `NS`, etc.) are valid GDX but do not produce strict canonical bytes; conversion to canonical form is required before content addressing. The `E` minified slot is unassigned (formerly the minified form of `EDGE`, now removed in v0.12.0; see changelog entry 41).
 
 Two strict-canonical-form documents that represent the same data model produce byte-identical serializations. This property allows the strict canonical form to serve as the input to content-addressing functions.
 
@@ -3509,6 +3625,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - VAL content: two VALs of one Object holding copies with the same Ids, the same Id inside a VAL and outside it, a `%VAL` reference to the slot, and a reference inside the content to an element of the content and to one of the host (positive); a reference from outside to an element of the content, by `&id`, `@root&id`, `$path` and `@root$path` (unresolved); two elements of one content sharing an Id (negative); an edge in the content absent from the document's enumerated statements; an @-edge, a REF and a Type claim in the content that do not resolve (conforming, the claim unevaluated), and the same three outside a VAL (Layer 2 errors); a claim in the content that resolves and is not satisfied (Layer 2 error).
 - VAL occupants: an occupant of every role §6.11 axiom 3 admits, a `VAL*` whose members hold Blocks, a VAL that holds an Object with a VAL of its own, and a VAL's own Qualifier beside its occupant (positive); a VAL with no occupant, with only Qualifiers, Extensions or Annotations, or with two occupants; a VAL, a Package or a Group directly in a VAL; a Block without an identifier, a Node element without a `Name`, a Template or a REL without an Id in a VAL; a Block directly under a Record that a VAL holds; `OBJ*`, `HEAD*` and `BLK*` in a VAL (negative); a `--type` or `#predicate` token whose only match is in the content of a VAL (unresolved).
 - Sets of Qualifiers and of Extensions: a `.STR*` under a Property, a Set, a Node element, a `%STR`, an Object, a REL and a VAL beside its occupant, a `_STR*` under each of these and under a Qualifier, an Extension, a HEAD, a Package and a Group, an `_INT` and a `_STR*` in a `_STR*`, and two sibling `_STR*` with one `Name` (positive); a `.STR*` under a Qualifier, an Extension, a HEAD, a Package or a Group, a `STR*` under a Property or a `%STR`, a VAL whose only child is a `.STR*`, two sibling `.STR*` with one `Name`, and a typed `.STR*` with a `.STR` child that carries a claim (negative).
+- Extensions that carry a REF: `_%OBJ`, `_%DEFOBJ`, `_%_INT`, `_%@OBJ` and `_%[STR*]` under each role that admits an Extension, a Set of each, matching members and none, `%[_%OBJ*]`, and two sibling `_%DEFOBJ` with one `Name` (positive); `%_%OBJ`, `.%OBJ`, `N%OBJ`, `_%%OBJ`, `@_%OBJ`, `_@OBJ`, `_%REM`, a `_%REC` with a bare `@Base`, a `_%OBJ` with a string, a `_%DEFOBJ*` with a `%DEFOBJ` or a `_%DEFREC` in member position or with a Resource, and a Property under a `_%OBJ` (negative).
 - HEAD Bodies: a HEAD with an Object, with a REL, with slots and no Body, and with no children at all (positive); a HEAD with two Objects, or with an Object and a REL (negative).
 - Template slot keys, tested on the Template's own children and on those of a Record, a Block and an @-edge inside it: two unnamed slots with different Predicates, or with one Predicate and different prefixes, and the same unnamed slot under two different parents (positive); a slot with neither `Name` nor `Predicate`, one with only an `Id`, and two unnamed siblings with the same prefix and Predicate (negative).
 - Qualifiers on a REL: a Qualifier of each value-kind and a Set of them under a REL and under a `DEFREL` (positive).
@@ -3536,8 +3653,11 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Slot Ids: a Template whose slots carry Ids is well formed (positive); two elements of one Template sharing an Id are malformed (negative); two Templates, two RELs or two HEADs in one Package each holding an interior element with the same Id are well formed (positive), while two payloads sharing a root id are malformed (negative); an instance whose aligned child carries a different Id, or none, conforms, and materialization does not copy a slot's Id onto the instance (positive).
 - Resolution order: tests confirming the §8.5.2 default order is followed (local document first, then loaded vocabularies, then global IRI).
 - Resolution failure: tests confirming unresolved Type claims produce Layer 2 errors per §8.5.3.
-- Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's and makes an instance member's own claim non-conforming (§8.2.1).
+- Typed Sets: each member of a typed Set aligns to the claimed Template; a Set claiming a Template of the wrong role (a `REC*` claiming a `DEFSTR`) fails (§8.2.2); a Template Set slot's claim reconciles with the instance Set's; under an instance Set with no claim, members that claim the slot's Template or different subtypes of it conform, and one that claims an unrelated Template does not (§8.2.1); materialization of such a Set writes the slot's claim onto the members without one and not onto the Set (§8.2.4).
 - Typed Qualifiers and Extensions: a `.STR` and a `_STR` claiming a `DEFSTR`, a `.STR*` whose claim types its members, and a Template slot `<.STR asOf --x:date>` whose claim reconciles with the instance's (positive); a `.STR` or `_STR` claiming a `DEFINT` or a `DEFREC` (Layer 2); a claimed Template's child slots neither checked against the element nor materialized onto it.
+- Extension REFs on a Template: a `_%DEFOBJ` on the Template and on a slot, not required of an instance and not materialized onto one; an unresolved one, on a Template and on an instance (conforming); one whose target is of another type than it claims (conforming).
+- Typed REFs: a REF and a REF slot whose claim matches the target's, a target typed by its Set, an untyped target that satisfies the Template, a typed `%OBJ*`, a `%DEFOBJ` whose target claims the Template, and a REF whose children do not fill the Template's slots (positive); a target that claims another Template, an untyped one that does not satisfy it, a `%STR` claiming a `DEFOBJ`, a `%VAL` or a `%@OBJ` with a claim (Layer 2, reported on the REF); the target's own effective type unchanged.
+- Supertypes (§8.2.5): a slot, a REF, a Set of REFs and a typed Set slot that claim a type, each filled by a direct and by an indirect subtype; a subtype that adds a slot, narrows a slot's type, changes a default, or renames a slot that aligns by Predicate; a slot of the type itself narrowed to the subtype (positive). A slot of the subtype filled by the supertype; two Templates of one shape with no declaration between them; a REF to a Template of the right shape that declares no supertype; a subtype that lacks a slot of its supertype, changes a slot's prefix, drops or changes its Predicate, or widens or drops its Type claim; an unnamed slot for a named one; a `DEFOBJ` that claims a `DEFREC`; a cycle, and a Template that claims itself; an unresolved supertype (Layer 2). An instance of a subtype that omits a slot the subtype declares, reported once, against the subtype; materialization that writes nothing from the supertype and leaves the instance's claim as written.
 - Typed RELs: a `REL` that claims a `DEFREL` and fills its slots, and an untyped `REL` (positive); a `REL` missing a declared child, a `REL` claiming a `DEFREC` or a `DEFOBJ`, an `OBJ` claiming a `DEFREL`, and an `@REL` or `@OBJ` edge claiming a `DEFREL` (Layer 2); an edge that uses the predicate, not checked against the `DEFREL`.
 - Validator modes: strict and lenient mode behavior on the same input documents.
 - Error accumulation: validator returns multiple errors from a single pass (per §8.5.4).
@@ -3552,6 +3672,7 @@ A conforming implementation SHOULD verify its behavior against a test suite cove
 - Single-vocabulary satisfaction: instance values checked against one vocabulary's constraints (e.g., `xsd:minInclusive`, `json:pattern`) — positive (satisfies) and negative (violates) cases.
 - Multi-vocabulary coexistence: a Template carrying Constraint Extensions from two or more vocabularies; a consumer aware of only one applies its semantics and ignores the others without error.
 - Unrecognized-identifier tolerance: a validator encountering a constraint identifier from an unsupported vocabulary emits at most a warning and MUST NOT fail validation on that identifier alone (§8.4.2).
+- Unresolved constraint targets: a recognized constraint whose needed `_%KIND` target does not resolve is reported as unevaluated (§8.4.2).
 - Vocabulary-qualified reporting: tests confirming that constraint-conformance verdicts name the vocabulary against which they were evaluated (§A.1), and that pass/fail for one vocabulary does not imply a verdict for another.
 
 **Canonical form tests:**
@@ -3583,6 +3704,40 @@ The test suite is exhaustive in concept and bounded in practice. Each category a
 ## Appendix B — Detailed Revision History
 
 This appendix records the per-revision change descriptions accumulated during the pre-1.0 working-draft phase. The Revision History table at the top of this document gives the version + date summary; this appendix carries the prose detail. Once the specification reaches v1.0, this appendix will be archived and subsequent revisions will use a leaner change-log format.
+
+### v0.43.0 — A Template may declare one supertype
+
+**(117) A Type claim on a Template declares its supertype, and a declared subtype satisfies a claim (§3.1, §4.3, §6.14, §6.16 R7, §8 opening, §8.2, §8.2.2, §8.2.3, §8.2.5 new, §8.4, §8.5.2, §8.5.3, §8.6, §10.2, A.1, A.4, A.7).** §4.3 showed a Template with a `--type`, and nothing said what it meant. The claim rule compared types for equality alone, so a slot typed `acme:Person` refused an `acme:Employee`, and nothing an author could write changed that. The claim now names the Template's one supertype. A validator checks that the subtype has every slot of the supertype, and the claim rule and R7 then accept its instances. Templates stay flat: nothing is copied from the supertype. §8.2.5 records the alternatives.
+
+*A REF to a Template.* R7 checks a target that claims no type by its shape. For a `%DEF…` that would accept a Template that never declared the supertype, whose instances a slot would then refuse. A REF to a Template therefore goes by declaration alone.
+
+*Presence.* Which slots are optional is still said by an Extension (§8.1), so the core does not compare it between a subtype and its supertype.
+
+*Migration:* a Template that carries a `--type` is now checked against the Template it names. Drop the claim if it was not meant as a supertype. A slot or a REF accepts more than before, never less, except that a `%DEF…` with a claim no longer accepts a Template by shape.
+
+**(118) A Set slot accepts members of different subtypes (§8.2.1, §8.2.4, A.7).** Under a typed Set slot, a member's own claim was always non-conforming, because materialization wrote the slot's claim onto the Set and made the member's malformed (entry 82). With supertypes that would leave no way to write a list of mixed subtypes. When the instance Set carries no claim and a member does, the slot's claim now reconciles with each member, and materializes onto the members that have none. Rule 6a is unchanged: in the text, a Set and its members never both carry a claim.
+
+*Migration:* none.
+
+### v0.42.0 — An Extension may carry a REF; a REF may claim its target's type
+
+**(114) `_` composes with every REF prefix: `_%KIND` (§3.1.1, §3.3.2, §4.2.6, §5, §5.2, §5.3.1, §5.3.3, §5.4, §5.5, §6.4.1, §6.10, §6.13.5, §6.15, §6.16, §7 opening, §7.1, §7.2 rules 12, 13, 15 and 16, §7.4, §7.5, §8.2, §8.2.2, §8.4, §8.4.2, §10.2, A.1, A.4, A.5, A.7).** Entry (39) limited Extensions to primitive values and sent every other adjunct statement to a REF or an @-edge. On a Template that does not work, because a REF or an @-edge there declares a slot (§8.2.1). So a Template could not refer to another type, and a slot could not list the types it accepts. An Extension may now carry a REF. It is an Extension in every other respect, and `_%KIND*` follows from the Set rules. The core gives no meaning to any such Extension. §6.10 records the alternatives. Entry (39)'s objection to `_OBJ` stands: an Object is not a value, but a target is.
+
+*An unresolved target is not an error.* A reader may ignore any Extension, so its target does not decide whether a document is structurally conforming (§6.4.1).
+
+*Left out:* a Qualifier that carries a REF (`.%KIND`). It can be added later without changing any document.
+
+*Migration:* none. Every new prefix was malformed before.
+
+**(115) `gdx:supersedes` on a Template is an Extension (§6.10, §6.16 R4, §7.1).** The example `<%DEFOBJ #gdx:supersedes : @CustomerV1>` in a Template declared a slot, which every instance had to fill. It is now `<_%DEFOBJ gdx:supersedes : @CustomerV1>`, and R4 has an example on an Object. A `%DEFOBJ` on a REL is not affected: a REL is not a Template, and the REF there is one of its fields.
+
+*Migration:* in a Template, a REF or an @-edge that was meant to say something about the type becomes a `_%KIND`.
+
+**(116) A Type claim on a REF types its target (§3.1, §3.1.1, §4.3, §6.4.1, §6.10, §6.13.3, §6.16 R7 new, §8.2.1, §8.2.2, §8.4, §10.2, A.4, A.7).** A REF could claim no type, because no Template has a REF as its base role. But a `%KIND` composes as a KIND (entry 110), and a KIND may have a type, so the claim has a natural reading: the type of what the REF points at. A REF slot can now state the one type it accepts, and the core checks it. Sets of REFs and `_%KIND` follow. An @-edge still takes no claim: its children describe the relationship, so a type on it would be the relationship's.
+
+*Alternative considered:* applying the claimed Template to the REF's children. Rejected: they are statements about the target, not a copy of it, so a REF would have to repeat every required field.
+
+*Migration:* none. A claim on a REF could not conform before.
 
 ### v0.41.0 — What edges, REFs and predicates state
 
