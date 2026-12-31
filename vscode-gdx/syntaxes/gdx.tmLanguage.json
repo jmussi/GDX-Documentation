@@ -9,22 +9,25 @@
   ],
   "repository": {
     "element": {
-      "comment": "Element with a prefix from the closed vocabulary (GDX-Grammar.md §7.1). Composition pattern: %? @? [._N|DEF]? base *?, or a REF to a Set, %[ Set prefix ], itself optionally followed by *; the Node family is N (no value, both forms) or N plus a value base (NSTR/NS … NBYTE/NB), NREC/NR are not prefixes, and Node prefixes take no Set suffix except behind % (%N* is a Set of REFs). Prefix recognition is case-insensitive; the prefix is positional (first token after <).",
-      "begin": "(<)\\s*(?i:(%)(\\[)(%)?(@)?((?:DEF)?(?:OBJ|REC|REL|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)(\\])(\\*)?|(%)?(@)?((?:DEF)?(?:OBJ|REC|REL|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)?)(?=[\\s>:]|$)",
+      "comment": "Element with a prefix from the closed vocabulary (GDX-Grammar.md §7.1). Composition pattern: %? @? [._N|DEF]? base *?, or a REF to a Set, %[ Set prefix ], itself optionally followed by *; a _ directly before the % is an Extension that carries the REF (_%OBJ, _%[STR*]); the Node family is N (no value, both forms) or N plus a value base (NSTR/NS … NBYTE/NB), NREC/NR are not prefixes, and Node prefixes take no Set suffix except behind % (%N* is a Set of REFs). Prefix recognition is case-insensitive; the prefix is positional (first token after <).",
+      "begin": "(<)\\s*(?i:(_(?=%))?(%)(\\[)(_(?=%))?(%)?(@)?((?:DEF)?(?:OBJ|REC|REL|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)(\\])(\\*)?|(_(?=%))?(%)?(@)?((?:DEF)?(?:OBJ|REC|REL|STR|INT|FLOAT|BOOL|BYTE|HEAD)|[._](?:FLOAT|BOOL|BYTE|STR|INT|REC|[SIFLBR])|(?:(?<=%)N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?|N(?:FLOAT|BOOL|BYTE|STR|INT|[SIFLB])?(?!\\*))|VAL|REL|REM|BLK|PKG|GRP|[ORSIFLBV])(\\*)?)(?=[\\s>:]|$)",
       "beginCaptures": {
         "1": { "name": "punctuation.definition.element.begin.gdx" },
-        "2": { "name": "keyword.operator.ref.gdx" },
-        "3": { "name": "punctuation.definition.set-target.begin.gdx" },
-        "4": { "name": "keyword.operator.ref.gdx" },
-        "5": { "name": "keyword.operator.edge.gdx" },
-        "6": { "name": "storage.type.prefix.gdx" },
-        "7": { "name": "keyword.operator.set.gdx" },
-        "8": { "name": "punctuation.definition.set-target.end.gdx" },
+        "2": { "name": "storage.type.prefix.gdx" },
+        "3": { "name": "keyword.operator.ref.gdx" },
+        "4": { "name": "punctuation.definition.set-target.begin.gdx" },
+        "5": { "name": "storage.type.prefix.gdx" },
+        "6": { "name": "keyword.operator.ref.gdx" },
+        "7": { "name": "keyword.operator.edge.gdx" },
+        "8": { "name": "storage.type.prefix.gdx" },
         "9": { "name": "keyword.operator.set.gdx" },
-        "10": { "name": "keyword.operator.ref.gdx" },
-        "11": { "name": "keyword.operator.edge.gdx" },
+        "10": { "name": "punctuation.definition.set-target.end.gdx" },
+        "11": { "name": "keyword.operator.set.gdx" },
         "12": { "name": "storage.type.prefix.gdx" },
-        "13": { "name": "keyword.operator.set.gdx" }
+        "13": { "name": "keyword.operator.ref.gdx" },
+        "14": { "name": "keyword.operator.edge.gdx" },
+        "15": { "name": "storage.type.prefix.gdx" },
+        "16": { "name": "keyword.operator.set.gdx" }
       },
       "end": ">",
       "endCaptures": {
