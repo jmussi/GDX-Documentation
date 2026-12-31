@@ -337,9 +337,11 @@ The `%OBJ` is a **reference**: the slot `customer` doesn't contain a customer, i
 This looks a lot like the edge from the last step — both end in `@bob`, both point at an entity. But they do genuinely different jobs, and GDX keeps them firmly apart:
 
 - An **edge** (`@`) *asserts a relationship*: bob **knows** alice. It's a statement about how two entities relate, and it carries a label (`#knows`) saying what the relationship is.
-- A **reference** (`%`) *fills a slot*: this order's customer **is** bob. It isn't asserting a relationship about Bob — it's saying "the thing that goes in this slot is over there."
+- A **reference** (`%`) *fills a slot*: this order's customer **is** bob. It says "the thing that goes in this slot is over there." There is no separate relationship to describe.
 
 The prefix keeps the two from blurring: a prefix starting with `@` means "asserts a relationship," a prefix starting with `%` means "fills a slot with a handle." They're never interchangeable, and once you read them that way, a dense line tells you immediately which kind of pointing you're looking at. (The `@bob` in the Resource, the *target*, means the same thing under both: the root whose Id is `bob`. What differs is what the element does with it.) The question to ask is simply: *am I stating how two things relate (edge), or saying what goes in this slot (reference)?*
+
+One more difference helps when you are unsure: what you may write *under* each. Under an edge, you describe the connection: `<@OBJ #knows : @alice <INT since : 2019>>` says since when they have known each other. Under a reference, you describe the thing it points at. So as soon as there is something to say about the connection itself, use an edge. The Cookbook (Pattern 38) has a short list of questions and worked examples.
 
 One affordance falls out here. For `order-1001` to point at `bob`, Bob has to be findable. An Object's Id already provides that. But sometimes the thing you want to point at is not a whole Object. It may be an element tucked inside one, and its position might shift as the document is edited. A reference can reach inside, which an edge never does, and there are two ways to do it.
 

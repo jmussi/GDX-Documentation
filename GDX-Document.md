@@ -1,8 +1,8 @@
 # GDoc — the GDX Document Format — Specification
 
-- **Status:** Draft v0.4.0 (companion to GDX Core Specification v0.34.0, working draft)
-- **Date:** 2026-12-09
-- **Companion to:** GDX Core Specification v0.34.0; GDX Path Expressions v0.13
+- **Status:** Draft v0.4.1 (companion to GDX Core Specification v0.41.0, working draft)
+- **Date:** 2026-12-29
+- **Companion to:** GDX Core Specification v0.41.0; GDX Path Expressions v0.13
 - **Authors:** Julian Mussi
 
 
@@ -248,7 +248,7 @@ A run links to another element of the same document (a section, as a Markdown li
 <NSTR text : "the plan" <%N xref : &s-plan>>
 ```
 
-The target MUST be a Node element in the same Id scope, named by the Id form (`&Id`, GDX-Path §5). The REF is written `%N` whatever the target's Node prefix (an `NSTR para` is reached by `%N` too). Other target forms are reserved.
+The target MUST be a Node element in the same Id scope, named by the Id form (`&Id`, GDX-Path §5). The REF is written `%N` whatever the target's Node prefix (an `NSTR para` is reached by `%N` too). Other target forms are reserved. An `xref` holds no Node children: what stands under a REF is a claim about its target (Core Spec §6.16 R3), so words written there would be claimed of the section and would not be the words of the link. Those are the run's own value.
 
 A run has at most one link: an `href` to an address or an `xref` to an element, never both. The two have different Names because they are different things: an `href` is hypertext, an address outside the document, while an `xref` reaches inside it. The Core Specification already forbids two `href`s or two `xref`s on one run (Core Spec §4.4.4); C11 forbids one of each.
 
@@ -329,7 +329,7 @@ A field says what its predicate or label names, and the value, **in the context 
 
 GDoc therefore names no subject for a field. That a field is in a section does not say it is *about* the section, and a reader MUST NOT report it as a statement whose subject is the element that holds it, unless the definition of the field's predicate says so, as `spec.gdx.doc:done` does (§8.5). A GDoc library reports a field with its predicate, label and values and the element that holds it, which is where it sits.
 
-This agrees with core: to the Core Specification a `#predicate` on anything but an @-edge aligns its element and asserts nothing (Core Spec §6.16, R4), so a core query for statements (E7) finds a body's edges and not its fields. A statement whose subject matters is made where the subject is explicit: one about the whole holding document belongs on its root, as a member of the holding type or an @-edge there; one that reaches another root is an @-edge on the element it is about (`<@OBJ #ex:attendee : @p-1>`). So a `val` holds no REF and no @-edge, and neither does a `label`.
+This agrees with core: a `#predicate` on a Node-element child of a Node element says what that content means and leaves its subject open to the format (Core Spec §3.1.1), so a core query for statements (E7) finds a body's edges and not its fields. A statement whose subject matters is made where the subject is explicit: one about the whole holding document belongs on its root, as a member of the holding type or an @-edge there; one that reaches another root is an @-edge on the element it is about (`<@OBJ #ex:attendee : @p-1>`). So a `val` holds no REF and no @-edge, and neither does a `label`.
 
 A field matches no Template, as no Node element does (Core Spec §6.12). Whether a definition can say which fields the elements it tags should have is reserved (§13).
 
@@ -373,7 +373,7 @@ A GDoc body conforms to this version when every element of a known kind follows 
 - **C8.** A `table` holds zero or more `field`s, then one or more `row`s, each holding one or more `cell`s; every row holds the same number of cells, and only the first row may carry `.BOOL header : true`.
 - **C9.** A `media` holds zero or more `field`s, then at most one `description`, and carries exactly one REF named `src` whose target is an `&Id` (§7.3).
 - **C10.** A `field` carries a `Predicate`, holds a `label`, or both; it holds at most one `label`, then one or more `val`s. A `label` is an `NSTR` with no Node children. A `val` is a scalar Node element with no Node children, or an `N` holding one or more content kinds. Neither a `label` nor a `val` carries a REF or an @-edge.
-- **C11.** A GDoc Qualifier or Extension (§6) sits only on the kinds its row names, and takes only the values its row admits. An `xref` targets a Node element of the same root by `&Id` (§7.2), and a run carries at most one of `href` and `xref`.
+- **C11.** A GDoc Qualifier or Extension (§6) sits only on the kinds its row names, and takes only the values its row admits. An `xref` targets a Node element of the same root by `&Id` (§7.2) and holds no Node children, and a run carries at most one of `href` and `xref`.
 - **C12.** A known kind is written only with the Node prefixes its row of §5 lists (two for `title`, `para`, `entry`, `cell`, `description`, `attribution` and `citation`, six for `val`, one for every other kind); any other prefix is a break.
 - **C13.** A body is a bare `N` (§4.2).
 
@@ -652,6 +652,8 @@ Each of these is well-formed GDX and breaks a GDoc rule:
 
 
 ## Appendix B — Revision History
+
+**v0.4.1 (2026-12-29).** Aligned with Core v0.41.0. The reason a field names no subject now cites Core §3.1.1 (§8.3). An `xref` holds no Node children (§7.2, C11), which core refused until v0.41.0. A body that conforms to 0.4.0 conforms to 0.4.1.
 
 **v0.4.0 (2026-12-09).** The kind `quote` is named `excerpt`: a passage of a book or a paper is words reproduced, not a quotation of someone, and the one name covers both (§5). An `excerpt` MAY say who and where its words are from: an `attribution` and a `citation`, in that order, after its content (§5, C3, C7, C12), each words or runs; and, as data, the predicates `spec.gdx.doc:attributedTo` and `spec.gdx.doc:quotedFrom` on @-edges of the excerpt (§4.3, §7.5). They sit in the excerpt itself, as a list's title and a picture's description do. An excerpt inside a paragraph is reserved (§13). A Markdown exporter writes the words as the block quote's last paragraph and reports the change (§11). A body that conforms to 0.3 and holds no `quote` conforms to 0.4; `quote` is now an unknown kind, kept and not checked (§10), and a writer renames it.
 
