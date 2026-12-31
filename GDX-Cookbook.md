@@ -18,7 +18,7 @@ Every example is a complete GDX document: its top-level elements are root-eligib
 
 ## Status of This Document
 
-This is the v0.28.0 working draft of the Cookbook, companion to the GDX Core Specification v0.42.0. v0.28.0 adds Pattern 40, which restricts a slot to certain types with Extensions that carry REFs (`_%DEFOBJ`, Core Spec v0.42.0, entry 114). In Patterns 20 and 27, what a Template says about another Template is now such an Extension, not a REF, which declared a slot (entry 115).
+This is the v0.28.0 working draft of the Cookbook, companion to the GDX Core Specification v0.42.0. v0.28.0 adds Pattern 40, which restricts a slot to certain types, with a `--type` on a REF (Core Spec v0.42.0, entry 116) or with Extensions that carry REFs (`_%DEFOBJ`, entry 114). In Patterns 20 and 27, what a Template says about another Template is now such an Extension, not a REF, which declared a slot (entry 115).
 
 The paragraphs below describe earlier revisions and are retained as written.
 
@@ -1524,7 +1524,19 @@ Nothing has to be looked up before writing this, and Bob's `name` stays as it is
 
 ## 40. Restricting a Slot to Certain Types
 
-A `--type` on a slot names one Template, and a REF or an @-edge takes no `--type` at all. To say which types such a slot accepts, or to accept several, put an Extension that carries REFs on the slot (Core Spec §6.10, §8.4):
+**One type: use `--type`.** On a slot that holds the value, it types the value. On a REF, it types the target (Core Spec §6.16 R7):
+
+```
+<DEFOBJ &acme:Invoice
+    <REC billTo --acme:Address>
+    <%OBJ customer --acme:Person>
+    <%OBJ* approvers --acme:Person>
+>
+```
+
+`customer` points at a Person, and so does every member of `approvers`. GDX checks this without a vocabulary.
+
+**Several types, or an @-edge.** A `--type` names one Template, and an @-edge takes none. Put an Extension that carries REFs on the slot (Core Spec §6.10, §8.4):
 
 ```
 <DEFOBJ &acme:Order
@@ -1584,7 +1596,5 @@ An instance looks as it always does. The Extensions stay on the Template:
     >
 >
 ```
-
-**When one type is enough** and the slot holds the value itself, use `--type`: `<REC address --acme:Address>`. GDX checks that without a vocabulary.
 
 **Without the `_`**, a `<%DEFOBJ …>` inside a Template is a slot that every instance has to fill.
